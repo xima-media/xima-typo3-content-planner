@@ -13,6 +13,9 @@ declare(strict_types=1);
 
 namespace Xima\XimaTypo3ContentPlanner\Widgets;
 
+use TYPO3\CMS\Core\Page\JavaScriptModuleInstruction;
+use Xima\XimaTypo3ContentPlanner\Configuration;
+
 /**
  * ContentCommentWidget.
  *
@@ -32,5 +35,16 @@ class ContentCommentWidget extends AbstractWidget
                 'icon' => 'content-message',
             ],
         );
+    }
+
+    /**
+     * @return list<JavaScriptModuleInstruction>
+     */
+    public function getJavaScriptModuleInstructions(): array
+    {
+        return [
+            ...parent::getJavaScriptModuleInstructions(),
+            JavaScriptModuleInstruction::create(Configuration::JAVASCRIPT_MODULE_PREFIX.'comment-mention-card.js'),
+        ];
     }
 }
