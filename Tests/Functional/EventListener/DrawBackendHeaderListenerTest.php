@@ -14,9 +14,11 @@ declare(strict_types=1);
 namespace Xima\XimaTypo3ContentPlanner\Tests\Functional\EventListener;
 
 use PHPUnit\Framework\Attributes\Test;
+use TYPO3\CMS\Backend\Context\{PageContext, PageContextFactory};
 use TYPO3\CMS\Backend\Controller\Event\ModifyPageLayoutContentEvent;
 use TYPO3\CMS\Backend\Routing\Route;
 use TYPO3\CMS\Backend\Template\ModuleTemplateFactory;
+use TYPO3\CMS\Core\Site\Entity\NullSite;
 use Xima\XimaTypo3ContentPlanner\EventListener\DrawBackendHeaderListener;
 use Xima\XimaTypo3ContentPlanner\Tests\Functional\AbstractFunctionalTestCase;
 
@@ -74,9 +76,19 @@ final class DrawBackendHeaderListenerTest extends AbstractFunctionalTestCase
         $request = $this->setUpBackendRequest('web_layout', ['id' => $pageId])
             ->withAttribute('route', new Route('/dummy', ['packageName' => 'typo3/cms-backend']));
 
-        return new ModifyPageLayoutContentEvent(
-            $request,
-            $this->get(ModuleTemplateFactory::class)->create($request),
+        $moduleTemplate = $this->get(ModuleTemplateFactory::class)->create($request);
+
+        // TYPO3 14.3.12 added the page context as third constructor argument, 13.4 does not know it
+        if (!class_exists(PageContext::class)) {
+            return new ModifyPageLayoutContentEvent($request, $moduleTemplate);
+        }
+
+        $pageContext = $this->get(PageContextFactory::class)->createFromRequest(
+            $request->withAttribute('site', new NullSite()),
+            $pageId,
+            $GLOBALS['BE_USER'],
         );
+
+        return new ModifyPageLayoutContentEvent($request, $moduleTemplate, $pageContext);
     }
 }
