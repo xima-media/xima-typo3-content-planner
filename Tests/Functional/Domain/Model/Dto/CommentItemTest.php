@@ -224,10 +224,14 @@ final class CommentItemTest extends AbstractFunctionalTestCase
     {
         $item = CommentItem::create($this->rootCommentRow());
         $first = $item->getRelatedRecord();
+        self::assertIsArray($first);
 
+        $backendUser = $GLOBALS['BE_USER'];
         $GLOBALS['BE_USER'] = $this->backendUserThatMustNotBeAsked();
+        $second = $item->getRelatedRecord();
+        $GLOBALS['BE_USER'] = $backendUser;
 
-        self::assertSame($first, $item->getRelatedRecord());
+        self::assertSame($first, $second);
     }
 
     private function initBackendRequest(): void

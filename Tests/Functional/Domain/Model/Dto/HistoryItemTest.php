@@ -301,10 +301,14 @@ final class HistoryItemTest extends AbstractFunctionalTestCase
     {
         $item = HistoryItem::create($this->pageHistoryRow());
         $first = $item->getRelatedRecord();
+        self::assertIsArray($first);
 
+        $backendUser = $GLOBALS['BE_USER'];
         $GLOBALS['BE_USER'] = $this->backendUserThatMustNotBeAsked();
+        $second = $item->getRelatedRecord();
+        $GLOBALS['BE_USER'] = $backendUser;
 
-        self::assertSame($first, $item->getRelatedRecord());
+        self::assertSame($first, $second);
     }
 
     private function initBackendRequest(): void
