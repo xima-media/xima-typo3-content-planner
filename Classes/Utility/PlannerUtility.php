@@ -15,6 +15,7 @@ namespace Xima\XimaTypo3ContentPlanner\Utility;
 
 use Doctrine\DBAL\Exception;
 use InvalidArgumentException;
+use RuntimeException;
 use TYPO3\CMS\Core\DataHandling\DataHandler;
 use TYPO3\CMS\Core\Utility\{GeneralUtility, StringUtility};
 use Xima\XimaTypo3ContentPlanner\Configuration;
@@ -133,6 +134,7 @@ class PlannerUtility
      *
      * @throws Exception
      * @throws InvalidArgumentException
+     * @throws RuntimeException         if DataHandler rejects the write, for example due to missing permissions
      */
     public static function addCommentsToRecord(string $table, int $uid, array|string $comments, BackendUser|int|string|null $author = null, int $parentUid = 0): void
     {
@@ -178,6 +180,10 @@ class PlannerUtility
         $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
         $dataHandler->start($data, []);
         $dataHandler->process_datamap();
+
+        if ([] !== $dataHandler->errorLog) {
+            throw new RuntimeException('Comments could not be saved: '.implode(' ', $dataHandler->errorLog), 4723563573);
+        }
     }
 
     /**

@@ -15,6 +15,7 @@ namespace Xima\XimaTypo3ContentPlanner\Tests\Functional\Utility;
 
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\Test;
+use RuntimeException;
 use Xima\XimaTypo3ContentPlanner\Configuration;
 use Xima\XimaTypo3ContentPlanner\Domain\Model\Dto\CommentItem;
 use Xima\XimaTypo3ContentPlanner\Domain\Model\Status;
@@ -252,6 +253,18 @@ final class PlannerUtilityTest extends AbstractFunctionalTestCase
 
         self::assertCount(1, $new);
         self::assertSame(2, (int) $new[0]['author']);
+    }
+
+    #[Test]
+    public function addCommentsToRecordThrowsWhenDataHandlerRejectsWrite(): void
+    {
+        // The editor has no group, so DataHandler denies the insert into the comment table.
+        $this->setUpBackendUser(2);
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionCode(4723563573);
+
+        PlannerUtility::addCommentsToRecord('pages', 1, 'Rejected comment', 'admin');
     }
 
     #[Test]
