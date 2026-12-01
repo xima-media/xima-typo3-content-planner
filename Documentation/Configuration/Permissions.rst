@@ -102,6 +102,8 @@ Allowed Tables
 
 Similarly, you can restrict which record tables (pages, tt_content, sys_file_metadata, etc.) a group can manage with Content Planner features.
 
+Restrictions of subgroups are inherited by users of the parent group.
+
 Migration from Previous Versions
 ================================
 
