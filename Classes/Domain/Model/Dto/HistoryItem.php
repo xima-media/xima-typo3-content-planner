@@ -41,6 +41,8 @@ final class HistoryItem
     /** @var array<string, mixed>|bool|null */
     public array|bool|null $relatedRecord = [];
 
+    private bool $relatedRecordResolved = false;
+
     /**
      * @param array<string, mixed> $sysHistoryRow
      */
@@ -98,6 +100,10 @@ final class HistoryItem
      */
     public function getRelatedRecord(): array|bool
     {
+        if ($this->relatedRecordResolved) {
+            return $this->relatedRecord;
+        }
+
         if ([] === $this->relatedRecord || false === $this->relatedRecord) {
             $this->loadRelatedRecord();
         }
@@ -105,6 +111,7 @@ final class HistoryItem
         if (!PermissionUtility::checkAccessForRecord($this->data['tablename'], $this->relatedRecord)) {
             $this->relatedRecord = false;
         }
+        $this->relatedRecordResolved = true;
 
         return $this->relatedRecord;
     }

@@ -44,6 +44,8 @@ final class CommentItem
 
     public ?Status $status = null;
 
+    private bool $relatedRecordResolved = false;
+
     /**
      * @param array<string, mixed> $row
      */
@@ -69,6 +71,10 @@ final class CommentItem
      */
     public function getRelatedRecord(): array|bool
     {
+        if ($this->relatedRecordResolved) {
+            return $this->relatedRecord;
+        }
+
         if ([] === $this->relatedRecord || false === $this->relatedRecord) {
             $this->relatedRecord = ContentUtility::getExtensionRecord($this->data['foreign_table'], (int) $this->data['foreign_uid']);
         }
@@ -76,6 +82,7 @@ final class CommentItem
         if (!PermissionUtility::checkAccessForRecord($this->data['foreign_table'], $this->relatedRecord)) {
             $this->relatedRecord = false;
         }
+        $this->relatedRecordResolved = true;
 
         return $this->relatedRecord;
     }
