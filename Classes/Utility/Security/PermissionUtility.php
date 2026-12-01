@@ -34,10 +34,10 @@ use function is_array;
 class PermissionUtility
 {
     /**
-     * Static cache for allowed values from user groups (per-request memoization).
-     * Key: column name, Value: resolved allowed values array.
+     * Static cache for allowed values from user groups.
+     * Keyed by backend user uid and column name, so a process serving several users does not share one user's values with the next.
      *
-     * @var array<string, array<int, mixed>>
+     * @var array<int, array<string, array<int, mixed>>>
      */
     private static array $allowedValuesCache = [];
 
@@ -392,16 +392,19 @@ class PermissionUtility
      */
     private static function getAllowedValuesFromUserGroups(string $column, callable $explodeFunc): array
     {
-        if (isset(self::$allowedValuesCache[$column])) {
-            return self::$allowedValuesCache[$column];
+        $user = self::getBackendUser()->user;
+        $userUid = (int) ($user['uid'] ?? 0);
+
+        if (isset(self::$allowedValuesCache[$userUid][$column])) {
+            return self::$allowedValuesCache[$userUid][$column];
         }
 
-        $userGroupIds = GeneralUtility::intExplode(',', (string) (self::getBackendUser()->user['usergroup'] ?? ''), true);
+        $userGroupIds = GeneralUtility::intExplode(',', (string) ($user['usergroup'] ?? ''), true);
 
         if ([] === $userGroupIds) {
-            self::$allowedValuesCache[$column] = [];
+            self::$allowedValuesCache[$userUid][$column] = [];
 
-            return self::$allowedValuesCache[$column];
+            return [];
         }
 
         $allowedValues = [];
@@ -425,8 +428,8 @@ class PermissionUtility
             $allowedValues = [...$allowedValues, ...$values];
         }
 
-        self::$allowedValuesCache[$column] = array_unique($allowedValues);
+        self::$allowedValuesCache[$userUid][$column] = array_unique($allowedValues);
 
-        return self::$allowedValuesCache[$column];
+        return self::$allowedValuesCache[$userUid][$column];
     }
 }
