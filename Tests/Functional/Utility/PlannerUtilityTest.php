@@ -264,7 +264,13 @@ final class PlannerUtilityTest extends AbstractFunctionalTestCase
         $this->expectException(RuntimeException::class);
         $this->expectExceptionCode(4723563573);
 
-        PlannerUtility::addCommentsToRecord('pages', 1, 'Rejected comment', 'admin');
+        try {
+            PlannerUtility::addCommentsToRecord('pages', 1, 'Rejected comment', 'admin');
+        } catch (RuntimeException $exception) {
+            self::assertSame(1, $this->get(CommentRepository::class)->countAllByRecord(1, 'pages'));
+
+            throw $exception;
+        }
     }
 
     #[Test]

@@ -57,7 +57,7 @@ The :php:`PlannerUtility` can be used to easily interact programmatically with t
 
     ..  php:method:: addCommentsToRecord($table, $uid, $comments, $author = null, $parentUid = 0)
 
-        Simple function to add comment(s) to a content planner record. If the DataHandler rejects the write, for example because the current backend user lacks permission, a :php:`\RuntimeException` is thrown.
+        Simple function to add comment(s) to a content planner record. If the DataHandler rejects the write, for example because the current backend user lacks permission, a :php:`\RuntimeException` is thrown. DataHandler saves record by record, so when several comments are passed, those accepted before the error stay saved.
 
         :param string $table: Table name of the record.
         :param int $uid: UID of the record.
