@@ -16,7 +16,6 @@ namespace Xima\XimaTypo3ContentPlanner\Tests\Unit\Domain\Repository;
 use Doctrine\DBAL\Result;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use TYPO3\CMS\Core\Cache\Frontend\FrontendInterface;
 use TYPO3\CMS\Core\Configuration\ExtensionConfiguration;
 use TYPO3\CMS\Core\Database\{Connection, ConnectionPool};
 use TYPO3\CMS\Core\Database\Query\QueryBuilder;
@@ -67,9 +66,7 @@ final class RecordRepositoryTest extends TestCase
         $connectionPool = $this->createMock(ConnectionPool::class);
         $connectionPool->method('getQueryBuilderForTable')->with('pages')->willReturn($queryBuilder);
 
-        $cache = $this->createMock(FrontendInterface::class);
-
-        $subject = new RecordRepository($cache, $connectionPool);
+        $subject = new RecordRepository($connectionPool);
 
         self::assertSame([], $subject->findAllByFilter(null, null, null, null, null, 5));
     }

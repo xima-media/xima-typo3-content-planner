@@ -57,21 +57,7 @@ final class DataHandlerHookTest extends TestCase
         );
     }
 
-    public function testClearCachePostProcAddsPageIdTagWhenTableAndUidPagePresent(): void
-    {
-        $cache = $this->createMock(FrontendInterface::class);
-        $cache->expects(self::once())
-            ->method('flushByTags')
-            ->with(self::identicalTo(['existing', 'pages__pageId__5']));
-
-        $this->createHook($cache)->clearCachePostProc([
-            'tags' => ['existing'],
-            'table' => 'pages',
-            'uid_page' => 5,
-        ]);
-    }
-
-    public function testClearCachePostProcForwardsOnlyCoreTagsWhenPageInfoAbsent(): void
+    public function testClearCachePostProcForwardsCoreTags(): void
     {
         $cache = $this->createMock(FrontendInterface::class);
         $cache->expects(self::once())
