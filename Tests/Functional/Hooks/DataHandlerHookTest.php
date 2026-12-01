@@ -15,7 +15,6 @@ namespace Xima\XimaTypo3ContentPlanner\Tests\Functional\Hooks;
 
 use PHPUnit\Framework\Attributes\Test;
 use Psr\EventDispatcher\EventDispatcherInterface;
-use TYPO3\CMS\Core\Cache\CacheManager;
 use TYPO3\CMS\Core\Cache\Frontend\FrontendInterface;
 use TYPO3\CMS\Core\DataHandling\DataHandler;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -119,7 +118,7 @@ final class DataHandlerHookTest extends AbstractFunctionalTestCase
         // Warm the listing cache while page 1 still reports status 1.
         self::assertSame(1, $this->cachedStatusOfPage($recordRepository, 1));
 
-        $this->deleteStatusWithRealCache(1);
+        $this->deleteStatus(1);
 
         // The clearing is a raw write, so without an explicit flush the listing keeps
         // serving a status whose record is gone.
@@ -561,37 +560,16 @@ final class DataHandlerHookTest extends AbstractFunctionalTestCase
         self::expectNotToPerformAssertions();
     }
 
+    /**
+     * Goes through the real DataHandler as the admin from setUp(), so the hook instance and its
+     * cache come from the container, as in production.
+     */
     private function deleteStatus(int $uid): void
     {
         $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
-        $unused = null;
-        $this->createHook()->processCmdmap_preProcess(
-            'delete',
-            self::STATUS_TABLE,
-            $uid,
-            $unused,
-            $dataHandler,
-            null,
-        );
-    }
-
-    /**
-     * The other cases mock the cache away; this one needs the real one, because the flush
-     * is the thing under test.
-     */
-    private function deleteStatusWithRealCache(int $uid): void
-    {
-        $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
-        $unused = null;
-        $hook = new DataHandlerHook(
-            $this->get(CacheManager::class)->getCache(Configuration::CACHE_IDENTIFIER.'_cache'),
-            $this->get(StatusChangeManager::class),
-            $this->get(RecordRepository::class),
-            $this->get(CommentRepository::class),
-            $this->get(EventDispatcherInterface::class),
-        );
-
-        $hook->processCmdmap_preProcess('delete', self::STATUS_TABLE, $uid, $unused, $dataHandler, null);
+        $dataHandler->start([], [self::STATUS_TABLE => [$uid => ['delete' => 1]]]);
+        $dataHandler->process_cmdmap();
+        self::assertSame([], $dataHandler->errorLog);
     }
 
     private function cachedStatusOfPage(RecordRepository $recordRepository, int $uid): ?int

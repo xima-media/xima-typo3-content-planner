@@ -20,6 +20,8 @@ use TYPO3\CMS\Backend\Utility\BackendUtility;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Cache\Frontend\FrontendInterface;
 use TYPO3\CMS\Core\DataHandling\DataHandler;
+use TYPO3\CMS\Core\SysLog\Action\Database as SystemLogDatabaseAction;
+use TYPO3\CMS\Core\SysLog\Error as SystemLogErrorClassification;
 use TYPO3\CMS\Core\Utility\MathUtility;
 use Xima\XimaTypo3ContentPlanner\Configuration;
 use Xima\XimaTypo3ContentPlanner\Domain\Repository\{CommentRepository, RecordRepository};
@@ -78,21 +80,42 @@ final readonly class DataHandlerHook // @phpstan-ignore-line complexity.classLik
     }
 
     /**
-     * Hook: processCmdmap_preProcess.
+     * Hook: processCmdmap_deleteAction.
      *
-     * @param string     $command
-     * @param string     $table
-     * @param string|int $id
-     * @param mixed      $value
-     * @param mixed      $pasteUpdate
+     * The only place that can veto a delete: the core iterates over a copy of the cmdmap, so
+     * removing a command from it has no effect, while a record flagged as deleted is skipped.
+     * Only explicit comment deletes are checked. The core also lands here when it cascades the
+     * delete of a tracked record to its inline comments, and that delete is already authorized.
+     *
+     * @param array<string, mixed> $record
      */
-    public function processCmdmap_preProcess($command, $table, $id, &$value, DataHandler $parentObject, $pasteUpdate): void
+    public function processCmdmap_deleteAction(string $table, int $id, array $record, bool &$recordWasDeleted, DataHandler $dataHandler): void
     {
-        if (!MathUtility::canBeInterpretedAsInteger($id) || 'delete' !== $command) {
+        if (Configuration::TABLE_COMMENT === $table
+            && isset($dataHandler->cmdmap[Configuration::TABLE_COMMENT][$id]['delete'])
+            && $this->denyCommentDeletion($id, $record, $dataHandler)
+        ) {
+            $recordWasDeleted = true;
+        }
+    }
+
+    /**
+     * Hook: processCmdmap_postProcess.
+     *
+     * The cascades are raw writes the DataHandler cannot roll back, so they only run once the
+     * record is really gone: a denied delete leaves the row, a workspace delete only adds a
+     * placeholder and leaves the live row.
+     */
+    public function processCmdmap_postProcess(string $command, string $table, string|int $id, mixed $value, DataHandler $dataHandler): void
+    {
+        if ('delete' !== $command || !MathUtility::canBeInterpretedAsInteger($id)) {
             return;
         }
 
-        // Cascade-delete comments when a tracked record is deleted
+        if (null !== BackendUtility::getRecord($table, (int) $id)) {
+            return;
+        }
+
         if (ExtensionUtility::isRegisteredRecordTable($table)) {
             $this->commentRepository->deleteAllCommentsByRecord((int) $id, $table);
         }
@@ -111,7 +134,7 @@ final readonly class DataHandlerHook // @phpstan-ignore-line complexity.classLik
         }
 
         if (Configuration::TABLE_COMMENT === $table) {
-            $this->guardCommentDeletion((int) $id, $parentObject);
+            $this->commentRepository->deleteRepliesByParentUid((int) $id);
         }
     }
 
@@ -339,22 +362,28 @@ final readonly class DataHandlerHook // @phpstan-ignore-line complexity.classLik
     }
 
     /**
-     * Drops the delete command when the user may not delete the comment, cascades to its replies otherwise.
+     * Logs the denial when the user may not delete the comment.
+     *
+     * @param array<string, mixed> $comment
      */
-    private function guardCommentDeletion(int $id, DataHandler $dataHandler): void
+    private function denyCommentDeletion(int $id, array $comment, DataHandler $dataHandler): bool
     {
-        $comment = $this->commentRepository->findByUid($id);
-        if (!$comment) {
-            return;
+        if (PermissionUtility::canDeleteComment($comment)) {
+            return false;
         }
 
-        if (!PermissionUtility::canDeleteComment($comment)) {
-            unset($dataHandler->cmdmap[Configuration::TABLE_COMMENT][$id]);
+        $dataHandler->log(
+            Configuration::TABLE_COMMENT,
+            $id,
+            SystemLogDatabaseAction::DELETE,
+            null,
+            SystemLogErrorClassification::USER_ERROR,
+            'Attempt to delete comment "{table}:{uid}" without permission',
+            null,
+            ['table' => Configuration::TABLE_COMMENT, 'uid' => $id],
+        );
 
-            return;
-        }
-
-        $this->commentRepository->deleteRepliesByParentUid($id);
+        return true;
     }
 
     private function updateCommentTodo(DataHandler $dataHandler): void
