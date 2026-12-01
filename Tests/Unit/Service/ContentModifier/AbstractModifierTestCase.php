@@ -30,7 +30,7 @@ abstract class AbstractModifierTestCase extends TestCase
 
     /**
      * Without JIT, a backtrack limit of 1 makes the modifier patterns fail with PREG_BACKTRACK_LIMIT_ERROR.
-     * Re-enabling JIT afterwards leaves PCRE matching wrongly, so callers must run in a separate process.
+     * PHP caches compiled patterns per process and the ini changes are not restored, so callers must run in a separate process.
      */
     final protected function forcePcreFailure(): void
     {
