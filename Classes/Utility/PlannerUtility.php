@@ -139,19 +139,7 @@ class PlannerUtility
     public static function addCommentsToRecord(string $table, int $uid, array|string $comments, BackendUser|int|string|null $author = null, int $parentUid = 0): void
     {
         $record = self::preCheckRecordTable($table, $uid);
-
-        $authorId = $author;
-        if ($author instanceof BackendUser) {
-            $authorId = $author->getUid();
-        } elseif (is_string($author)) {
-            $backendUserRepository = GeneralUtility::makeInstance(BackendUserRepository::class);
-            $user = $backendUserRepository->findByUsername($author);
-            $authorId = is_array($user) && isset($user['uid']) ? (int) $user['uid'] : null;
-        }
-
-        if (!is_int($authorId) || 0 === $authorId) {
-            throw new InvalidArgumentException('Author "'.$authorId.'" is not a valid backend user.', 4723563571);
-        }
+        $authorId = self::resolveAuthorId($author);
 
         self::preCheckParentComment($table, $uid, $parentUid);
 
@@ -230,6 +218,24 @@ class PlannerUtility
         return isset($record[Configuration::FIELD_COMMENTS])
             && is_numeric($record[Configuration::FIELD_COMMENTS])
             && $record[Configuration::FIELD_COMMENTS] > 0;
+    }
+
+    private static function resolveAuthorId(BackendUser|int|string|null $author): int
+    {
+        $authorId = $author;
+        if ($author instanceof BackendUser) {
+            $authorId = $author->getUid();
+        } elseif (is_string($author)) {
+            $backendUserRepository = GeneralUtility::makeInstance(BackendUserRepository::class);
+            $user = $backendUserRepository->findByUsername($author);
+            $authorId = is_array($user) && isset($user['uid']) ? (int) $user['uid'] : null;
+        }
+
+        if (!is_int($authorId) || 0 === $authorId) {
+            throw new InvalidArgumentException('Author "'.$authorId.'" is not a valid backend user.', 4723563571);
+        }
+
+        return $authorId;
     }
 
     /**
