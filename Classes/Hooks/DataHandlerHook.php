@@ -22,7 +22,7 @@ use TYPO3\CMS\Core\Cache\Frontend\FrontendInterface;
 use TYPO3\CMS\Core\DataHandling\DataHandler;
 use TYPO3\CMS\Core\SysLog\Action\Database as SystemLogDatabaseAction;
 use TYPO3\CMS\Core\SysLog\Error as SystemLogErrorClassification;
-use TYPO3\CMS\Core\Utility\MathUtility;
+use TYPO3\CMS\Core\Utility\{GeneralUtility, MathUtility};
 use Xima\XimaTypo3ContentPlanner\Configuration;
 use Xima\XimaTypo3ContentPlanner\Domain\Repository\{CommentRepository, RecordRepository};
 use Xima\XimaTypo3ContentPlanner\Event\{CommentCreatedEvent, CommentResolvedEvent};
@@ -31,6 +31,9 @@ use Xima\XimaTypo3ContentPlanner\Utility\ExtensionUtility;
 use Xima\XimaTypo3ContentPlanner\Utility\Security\PermissionUtility;
 
 use function array_key_exists;
+use function is_array;
+use function is_string;
+use function strlen;
 
 /**
  * DataHandlerHook.
@@ -71,6 +74,12 @@ final readonly class DataHandlerHook // @phpstan-ignore-line complexity.classLik
             $incomingFieldArray = $this->updateCommentTodo($incomingFieldArray);
             $incomingFieldArray = $this->checkCommentResolved($incomingFieldArray);
             $incomingFieldArray = $this->fixNewCommentEntry($incomingFieldArray, $id);
+        }
+
+        // The inline comments field of a record, not a comment row: its list is filtered, see below.
+        // Keyed on the field instead of the registered tables, so a table without registration is covered too.
+        if (isset($GLOBALS['TCA'][$table]['columns'][Configuration::FIELD_COMMENTS])) {
+            $incomingFieldArray = $this->dropForeignInlineComments($incomingFieldArray, $table, $id, $dataHandler);
         }
 
         if (!MathUtility::canBeInterpretedAsInteger($id)) {
@@ -426,6 +435,61 @@ final readonly class DataHandlerHook // @phpstan-ignore-line complexity.classLik
         }
 
         return array_diff_key($fields, array_flip(self::COMMENT_ORIGIN_FIELDS));
+    }
+
+    /**
+     * The core writes foreign_uid and foreign_table of every comment listed in the inline field
+     * straight to the database, past the comment hooks. Only comments that already belong to this
+     * record and new ones (their origin is set by the inline relation itself) may stay in the list.
+     *
+     * @param array<string, mixed> $fields
+     *
+     * @return array<string, mixed>
+     *
+     * @throws Exception
+     */
+    private function dropForeignInlineComments(array $fields, string $table, string|int $id, DataHandler $dataHandler): array
+    {
+        // A core copy submits the uids of the freshly copied comments for the new record, which still
+        // has a temporary id. Paste updates and history rollbacks set the same flag, but carry request
+        // or history data for an existing record, so the flag alone must not skip the filter.
+        $isCopiedRecord = $dataHandler->dontProcessTransformations && !MathUtility::canBeInterpretedAsInteger($id);
+        if ($isCopiedRecord || !array_key_exists(Configuration::FIELD_COMMENTS, $fields)) {
+            return $fields;
+        }
+
+        $items = is_string($fields[Configuration::FIELD_COMMENTS]) ? GeneralUtility::trimExplode(',', $fields[Configuration::FIELD_COMMENTS], true) : [];
+        // Comments are not workspace aware and keep the live uid of their record
+        $liveId = MathUtility::canBeInterpretedAsInteger($id) ? (BackendUtility::getLiveVersionIdOfRecord($table, (int) $id) ?? (int) $id) : null;
+        $ownItems = array_filter($items, fn (string $item): bool => $this->isOwnOrNewComment($item, $table, $liveId));
+
+        if ([] === $ownItems) {
+            // An empty list would still reset the stored comment count of the record to zero
+            unset($fields[Configuration::FIELD_COMMENTS]);
+
+            return $fields;
+        }
+
+        return [...$fields, Configuration::FIELD_COMMENTS => implode(',', $ownItems)];
+    }
+
+    /**
+     * @throws Exception
+     */
+    private function isOwnOrNewComment(string $item, string $table, ?int $liveId): bool
+    {
+        if (str_starts_with($item, 'NEW')) {
+            return true;
+        }
+
+        $uid = str_starts_with($item, Configuration::TABLE_COMMENT.'_') ? substr($item, strlen(Configuration::TABLE_COMMENT) + 1) : $item;
+        if (null === $liveId || !MathUtility::canBeInterpretedAsInteger($uid)) {
+            return false;
+        }
+
+        $comment = $this->commentRepository->findByUid((int) $uid);
+
+        return is_array($comment) && $comment['foreign_table'] === $table && (int) $comment['foreign_uid'] === $liveId;
     }
 
     /**
