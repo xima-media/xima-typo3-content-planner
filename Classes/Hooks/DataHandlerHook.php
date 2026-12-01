@@ -73,7 +73,7 @@ final readonly class DataHandlerHook // @phpstan-ignore-line complexity.classLik
             $incomingFieldArray = $this->checkCommentEdited($incomingFieldArray, $id);
             $incomingFieldArray = $this->updateCommentTodo($incomingFieldArray);
             $incomingFieldArray = $this->checkCommentResolved($incomingFieldArray);
-            $incomingFieldArray = $this->fixNewCommentEntry($incomingFieldArray, $id);
+            $incomingFieldArray = $this->fixNewCommentEntry($incomingFieldArray, $id, $dataHandler);
         }
 
         // The inline comments field of a record, not a comment row: its list is filtered, see below.
@@ -229,19 +229,20 @@ final readonly class DataHandlerHook // @phpstan-ignore-line complexity.classLik
      *
      * @return array<string, mixed>
      */
-    private function fixNewCommentEntry(array $fields, string|int $id): array
+    private function fixNewCommentEntry(array $fields, string|int $id, DataHandler $dataHandler): array
     {
         if (MathUtility::canBeInterpretedAsInteger($id)) {
             return $fields;
         }
 
-        // The comment form never submits an author (the field is passthrough), so the current user
-        // is the author there. Programmatic writes like PlannerUtility::addCommentsToRecord() do
-        // provide one, and that attribution must survive. An empty or zero value is no attribution
-        // and must not leave the comment authorless.
-        if (0 === (int) ($fields['author'] ?? 0)) {
-            /** @var BackendUserAuthentication $backendUser */
-            $backendUser = $GLOBALS['BE_USER'];
+        $backendUser = $dataHandler->BE_USER;
+
+        // The comment form never submits an author (the field is passthrough), so the acting user is
+        // the author there. Only admins, which includes the CLI user, may attribute a comment to
+        // someone else: that is what PlannerUtility::addCommentsToRecord() relies on. An empty or
+        // zero value is no attribution and must not leave the comment authorless. The user is the one
+        // the DataHandler authorises the write for, which can differ from $GLOBALS['BE_USER'].
+        if (!$backendUser->isAdmin() || 0 === (int) ($fields['author'] ?? 0)) {
             $fields['author'] = $backendUser->getUserId();
         }
 
@@ -250,6 +251,8 @@ final readonly class DataHandlerHook // @phpstan-ignore-line complexity.classLik
 
     /**
      * Flatten nested replies: if parent_uid points to a reply, redirect to the root comment.
+     * A parent on another record would show the reply in a thread the author may not access, so
+     * it is demoted to a root comment.
      *
      * @param array<string, mixed> $fields
      *
@@ -263,8 +266,7 @@ final readonly class DataHandlerHook // @phpstan-ignore-line complexity.classLik
         }
 
         $parentComment = $this->commentRepository->findByUid($parentUid);
-        if (!$parentComment) {
-            // Parent deleted — demote to root comment
+        if (!$parentComment || !$this->belongsToSameRecord($parentComment, $fields)) {
             return [...$fields, 'parent_uid' => 0];
         }
 
@@ -273,6 +275,16 @@ final readonly class DataHandlerHook // @phpstan-ignore-line complexity.classLik
         }
 
         return $fields;
+    }
+
+    /**
+     * @param array<string, mixed> $parentComment
+     * @param array<string, mixed> $fields
+     */
+    private function belongsToSameRecord(array $parentComment, array $fields): bool
+    {
+        return ($parentComment['foreign_table'] ?? null) === ($fields['foreign_table'] ?? null)
+            && (int) ($parentComment['foreign_uid'] ?? 0) === (int) ($fields['foreign_uid'] ?? 0);
     }
 
     /**

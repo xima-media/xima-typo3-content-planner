@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Xima\XimaTypo3ContentPlanner\Tests\Functional\Hooks;
 
 use PHPUnit\Framework\Attributes\{DataProvider, Test};
+use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\DataHandling\DataHandler;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use Xima\XimaTypo3ContentPlanner\Configuration;
@@ -142,6 +143,65 @@ final class DataHandlerHookDatamapTest extends AbstractFunctionalTestCase
 
     #[Test]
     #[DataProvider('datamapOrders')]
+    public function newCommentOfANonAdminIgnoresAForeignAuthor(bool $pageFirst): void
+    {
+        $this->loginBackendUser(self::COMMENTER);
+
+        $dataHandler = $this->save($pageFirst, ['NEW1' => $this->newComment(['author' => self::ADMIN])]);
+
+        self::assertSame(self::COMMENTER, (int) $this->comment((int) $dataHandler->substNEWwithIDs['NEW1'])['author']);
+    }
+
+    #[Test]
+    public function newCommentFollowsTheUserOfTheDataHandlerNotTheGlobalOne(): void
+    {
+        // The DataHandler authorises the write for the user passed to start(), here a non-admin,
+        // while the global backend user is an admin.
+        $commenter = $this->loginBackendUser(self::COMMENTER);
+        $this->setUpBackendUser(self::ADMIN);
+
+        $dataHandler = $this->save(true, ['NEW1' => $this->newComment(['author' => 2])], $commenter);
+
+        self::assertSame(self::COMMENTER, (int) $this->comment((int) $dataHandler->substNEWwithIDs['NEW1'])['author']);
+    }
+
+    #[Test]
+    public function newCommentOfAnAdminDataHandlerUserKeepsItsAuthorWhileTheGlobalUserIsNoAdmin(): void
+    {
+        $admin = $this->loginBackendUser(self::ADMIN);
+        $this->setUpBackendUser(self::COMMENTER);
+
+        $dataHandler = $this->save(true, ['NEW1' => $this->newComment(['author' => 2])], $admin);
+
+        self::assertSame(2, (int) $this->comment((int) $dataHandler->substNEWwithIDs['NEW1'])['author']);
+    }
+
+    #[Test]
+    #[DataProvider('usersAndDatamapOrders')]
+    public function replyToACommentOfAnotherRecordBecomesARootComment(int $user, bool $pageFirst): void
+    {
+        $this->loginBackendUser($user);
+
+        $dataHandler = $this->save($pageFirst, ['NEW1' => $this->newComment(['author' => $user, 'parent_uid' => 4])]);
+
+        self::assertSame(0, (int) $this->comment((int) $dataHandler->substNEWwithIDs['NEW1'])['parent_uid']);
+    }
+
+    /**
+     * @return array<string, array{int, bool}>
+     */
+    public static function usersAndDatamapOrders(): array
+    {
+        return [
+            'commenter, comment table first' => [self::COMMENTER, false],
+            'commenter, comment table second' => [self::COMMENTER, true],
+            'admin, comment table first' => [self::ADMIN, false],
+            'admin, comment table second' => [self::ADMIN, true],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('datamapOrders')]
     public function replyToAReplyIsAttachedToTheRootComment(bool $pageFirst): void
     {
         $this->loginBackendUser(self::ADMIN);
@@ -205,14 +265,14 @@ final class DataHandlerHookDatamapTest extends AbstractFunctionalTestCase
     /**
      * @param array<string|int, array<string, mixed>> $comments
      */
-    private function save(bool $pageFirst, array $comments): DataHandler
+    private function save(bool $pageFirst, array $comments, ?BackendUserAuthentication $actingUser = null): DataHandler
     {
         $datamap = $pageFirst
             ? ['pages' => [10 => ['title' => 'Touched']], Configuration::TABLE_COMMENT => $comments]
             : [Configuration::TABLE_COMMENT => $comments, 'pages' => [10 => ['title' => 'Touched']]];
 
         $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
-        $dataHandler->start($datamap, []);
+        $dataHandler->start($datamap, [], $actingUser);
         $dataHandler->process_datamap();
 
         return $dataHandler;

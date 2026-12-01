@@ -3,3 +3,4 @@
 ,1,10,10,"pages","Root comment",1,0,0,0,0,0,0,1000,0
 ,2,10,10,"pages","Reply to root",1,0,0,0,0,0,1,2000,0
 ,3,10,10,"pages","Own comment",3,0,0,0,0,0,0,3000,0
+,4,20,20,"pages","Comment of another page",1,0,0,0,0,0,0,4000,0
