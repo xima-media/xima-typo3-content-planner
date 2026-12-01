@@ -44,6 +44,8 @@ Comment Permissions
 ..  note::
     Comment permissions require that users also have **Tables (modify)** (`tables_modify`) permission for the `Content Planner Comment [tx_ximatypo3contentplanner_comment]` table in TYPO3's standard access rights.
 
+    Author, record and thread of a comment are set on creation and cannot be changed afterwards, not even by administrators.
+
 **Create Comments** (`tx_ximatypo3contentplanner:comment-create`)
     Allow creating new comments on records.
 
