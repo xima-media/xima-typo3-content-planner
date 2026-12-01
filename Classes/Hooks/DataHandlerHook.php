@@ -70,7 +70,7 @@ final readonly class DataHandlerHook // @phpstan-ignore-line complexity.classLik
             $incomingFieldArray = $this->checkCommentEdited($incomingFieldArray, $id);
             $incomingFieldArray = $this->updateCommentTodo($incomingFieldArray);
             $incomingFieldArray = $this->checkCommentResolved($incomingFieldArray);
-            $incomingFieldArray = $this->fixNewCommentEntry($incomingFieldArray, $id);
+            $incomingFieldArray = $this->fixNewCommentEntry($incomingFieldArray, $id, $dataHandler);
         }
 
         if (!MathUtility::canBeInterpretedAsInteger($id)) {
@@ -220,18 +220,19 @@ final readonly class DataHandlerHook // @phpstan-ignore-line complexity.classLik
      *
      * @return array<string, mixed>
      */
-    private function fixNewCommentEntry(array $fields, string|int $id): array
+    private function fixNewCommentEntry(array $fields, string|int $id, DataHandler $dataHandler): array
     {
         if (MathUtility::canBeInterpretedAsInteger($id)) {
             return $fields;
         }
 
-        // The comment form never submits an author (the field is passthrough), so the current user
-        // is the author there. Only admins, which includes the CLI user, may attribute a comment to
+        $backendUser = $dataHandler->BE_USER;
+
+        // The comment form never submits an author (the field is passthrough), so the acting user is
+        // the author there. Only admins, which includes the CLI user, may attribute a comment to
         // someone else: that is what PlannerUtility::addCommentsToRecord() relies on. An empty or
-        // zero value is no attribution and must not leave the comment authorless.
-        /** @var BackendUserAuthentication $backendUser */
-        $backendUser = $GLOBALS['BE_USER'];
+        // zero value is no attribution and must not leave the comment authorless. The user is the one
+        // the DataHandler authorises the write for, which can differ from $GLOBALS['BE_USER'].
         if (!$backendUser->isAdmin() || 0 === (int) ($fields['author'] ?? 0)) {
             $fields['author'] = $backendUser->getUserId();
         }

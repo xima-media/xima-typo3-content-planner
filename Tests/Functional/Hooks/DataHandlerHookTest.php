@@ -175,7 +175,7 @@ final class DataHandlerHookTest extends AbstractFunctionalTestCase
     public function flattenNestedReplyRedirectsToRootWhenParentIsAlreadyAReply(): void
     {
         $this->importCSVDataSet(__DIR__.'/Fixtures/comments.csv');
-        $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
+        $dataHandler = $this->startedDataHandler();
         // Comment uid 2 is itself a reply to root comment uid 1.
         $fields = ['content' => 'reply to a reply', 'foreign_table' => 'pages', 'foreign_uid' => 10, 'parent_uid' => 2];
 
@@ -188,7 +188,7 @@ final class DataHandlerHookTest extends AbstractFunctionalTestCase
     public function flattenNestedReplyDemotesToRootWhenParentWasDeleted(): void
     {
         $this->importCSVDataSet(__DIR__.'/Fixtures/comments.csv');
-        $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
+        $dataHandler = $this->startedDataHandler();
         // Comment uid 3 is deleted, so findByUid() cannot resolve it.
         $fields = ['content' => 'orphaned reply', 'parent_uid' => 3];
 
@@ -201,7 +201,7 @@ final class DataHandlerHookTest extends AbstractFunctionalTestCase
     public function flattenNestedReplyLeavesRootParentUnchanged(): void
     {
         $this->importCSVDataSet(__DIR__.'/Fixtures/comments.csv');
-        $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
+        $dataHandler = $this->startedDataHandler();
         // Comment uid 1 is a root comment (parent_uid 0), so no redirection is needed.
         $fields = ['content' => 'reply to root', 'foreign_table' => 'pages', 'foreign_uid' => 10, 'parent_uid' => 1];
 
@@ -213,7 +213,7 @@ final class DataHandlerHookTest extends AbstractFunctionalTestCase
     #[Test]
     public function fixNewCommentEntrySetsCurrentUserAsAuthorWhenNoneIsGiven(): void
     {
-        $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
+        $dataHandler = $this->startedDataHandler();
         $fields = ['content' => 'comment from the form', 'parent_uid' => 0];
 
         $this->createHook()->processDatamap_preProcessFieldArray($fields, Configuration::TABLE_COMMENT, 'NEW4', $dataHandler);
@@ -224,7 +224,7 @@ final class DataHandlerHookTest extends AbstractFunctionalTestCase
     #[Test]
     public function fixNewCommentEntryKeepsAuthorProvidedByProgrammaticWrite(): void
     {
-        $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
+        $dataHandler = $this->startedDataHandler();
         $fields = ['content' => 'comment from the API', 'parent_uid' => 0, 'author' => 2];
 
         $this->createHook()->processDatamap_preProcessFieldArray($fields, Configuration::TABLE_COMMENT, 'NEW5', $dataHandler);
@@ -237,7 +237,7 @@ final class DataHandlerHookTest extends AbstractFunctionalTestCase
     {
         // isset() would accept these as "an author was provided" and leave the comment authorless.
         foreach ([0, '0', ''] as $index => $emptyAuthor) {
-            $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
+            $dataHandler = $this->startedDataHandler();
             $newId = 'NEW6'.$index;
             $fields = ['content' => 'comment', 'parent_uid' => 0, 'author' => $emptyAuthor];
 
@@ -420,6 +420,17 @@ final class DataHandlerHookTest extends AbstractFunctionalTestCase
             ->fetchOne();
 
         return null === $value || 0 === (int) $value ? null : (int) $value;
+    }
+
+    /**
+     * The core starts the DataHandler before any hook runs, which is what hands it the acting user.
+     */
+    private function startedDataHandler(): DataHandler
+    {
+        $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
+        $dataHandler->start([], []);
+
+        return $dataHandler;
     }
 
     private function createHook(): DataHandlerHook
