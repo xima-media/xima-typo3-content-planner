@@ -131,6 +131,45 @@ final class DataHandlerHookInlineCommentsTest extends AbstractFunctionalTestCase
         self::assertSame(10, (int) $this->comment(1)['foreign_uid']);
     }
 
+    #[Test]
+    public function rejectedCommentsDoNotResetTheStoredCommentCount(): void
+    {
+        $this->loginBackendUser(self::COMMENTER);
+
+        $this->save(['pages' => [10 => [Configuration::FIELD_COMMENTS => '2']]]);
+
+        self::assertSame(1, (int) $this->page(10)[Configuration::FIELD_COMMENTS]);
+    }
+
+    #[Test]
+    public function copiedPageKeepsItsCopiedComments(): void
+    {
+        $this->loginBackendUser(self::ADMIN);
+
+        $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
+        $dataHandler->start([], ['pages' => [10 => ['copy' => 20]]]);
+        $dataHandler->process_cmdmap();
+
+        $newUid = (int) $dataHandler->copyMappingArray_merged['pages'][10];
+        $copiedComments = $this->getConnectionPool()->getConnectionForTable(Configuration::TABLE_COMMENT)
+            ->count('*', Configuration::TABLE_COMMENT, ['foreign_uid' => $newUid, 'foreign_table' => 'pages']);
+        self::assertSame(1, $copiedComments);
+        self::assertSame(1, (int) $this->page($newUid)[Configuration::FIELD_COMMENTS]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function page(int $uid): array
+    {
+        $row = $this->getConnectionPool()->getConnectionForTable('pages')
+            ->executeQuery('SELECT * FROM pages WHERE uid = ?', [$uid])
+            ->fetchAssociative();
+        self::assertIsArray($row);
+
+        return $row;
+    }
+
     /**
      * @param array<string, array<string|int, array<string, mixed>>> $datamap
      */

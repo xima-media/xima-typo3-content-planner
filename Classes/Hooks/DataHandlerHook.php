@@ -77,7 +77,7 @@ final readonly class DataHandlerHook // @phpstan-ignore-line complexity.classLik
         }
 
         if (ExtensionUtility::isRegisteredRecordTable($table)) {
-            $incomingFieldArray = $this->dropForeignInlineComments($incomingFieldArray, $table, $id);
+            $incomingFieldArray = $this->dropForeignInlineComments($incomingFieldArray, $table, $id, $dataHandler);
         }
 
         if (!MathUtility::canBeInterpretedAsInteger($id)) {
@@ -446,14 +446,23 @@ final readonly class DataHandlerHook // @phpstan-ignore-line complexity.classLik
      *
      * @throws Exception
      */
-    private function dropForeignInlineComments(array $fields, string $table, string|int $id): array
+    private function dropForeignInlineComments(array $fields, string $table, string|int $id, DataHandler $dataHandler): array
     {
-        if (!array_key_exists(Configuration::FIELD_COMMENTS, $fields)) {
+        // The core copies a record through a nested DataHandler that is the only one to set this
+        // flag, and submits the uids of the freshly copied comments for the new record.
+        if ($dataHandler->dontProcessTransformations || !array_key_exists(Configuration::FIELD_COMMENTS, $fields)) {
             return $fields;
         }
 
         $items = is_string($fields[Configuration::FIELD_COMMENTS]) ? GeneralUtility::trimExplode(',', $fields[Configuration::FIELD_COMMENTS], true) : [];
         $ownItems = array_filter($items, fn (string $item): bool => $this->isOwnOrNewComment($item, $table, $id));
+
+        if ([] === $ownItems) {
+            // An empty list would still reset the stored comment count of the record to zero
+            unset($fields[Configuration::FIELD_COMMENTS]);
+
+            return $fields;
+        }
 
         return [...$fields, Configuration::FIELD_COMMENTS => implode(',', $ownItems)];
     }
@@ -473,8 +482,10 @@ final readonly class DataHandlerHook // @phpstan-ignore-line complexity.classLik
         }
 
         $comment = $this->commentRepository->findByUid((int) $uid);
+        // Comments are not workspace aware and keep the live uid of their record
+        $liveId = BackendUtility::getLiveVersionIdOfRecord($table, (int) $id) ?? (int) $id;
 
-        return is_array($comment) && $comment['foreign_table'] === $table && (int) $comment['foreign_uid'] === (int) $id;
+        return is_array($comment) && $comment['foreign_table'] === $table && (int) $comment['foreign_uid'] === $liveId;
     }
 
     /**
