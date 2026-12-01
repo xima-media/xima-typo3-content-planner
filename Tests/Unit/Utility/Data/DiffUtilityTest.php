@@ -51,6 +51,11 @@ final class DiffUtilityTest extends TestCase
         $GLOBALS['LANG'] = $languageServiceStub;
     }
 
+    protected function tearDown(): void
+    {
+        unset($GLOBALS['LANG']);
+    }
+
     public function testTimeAgoCurrentTime(): void
     {
         $currentTimestamp = time();
