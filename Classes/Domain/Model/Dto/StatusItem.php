@@ -155,7 +155,9 @@ final class StatusItem
             return null;
         }
 
-        return $site->getAttribute('websiteTitle') ?? $site->getIdentifier();
+        $title = trim((string) ($site->getConfiguration()['websiteTitle'] ?? ''));
+
+        return '' !== $title ? $title : $site->getIdentifier();
     }
 
     public function getToDoHtml(): string
