@@ -69,10 +69,11 @@ class WebListModifier extends AbstractModifier implements ModifierInterface
             return $response;
         }
 
-        $newContent = preg_replace(
-            '/(<typo3-backend-editable-page-title\b[^>]*>.*?<\/typo3-backend-editable-page-title>)/is',
-            '$1'.$additionalContent,
+        $newContent = $this->insertAroundMatches(
+            '/<typo3-backend-editable-page-title\b[^>]*>.*?<\/typo3-backend-editable-page-title>/is',
             $content,
+            '',
+            $additionalContent,
         );
 
         return $this->replaceBody($response, $newContent);

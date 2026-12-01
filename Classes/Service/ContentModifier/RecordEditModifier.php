@@ -73,11 +73,7 @@ class RecordEditModifier extends AbstractModifier implements ModifierInterface
             return $response;
         }
 
-        $newContent = preg_replace(
-            '/(<div\s+class="typo3-TCEforms")/',
-            $additionalContent.'$1',
-            $content,
-        );
+        $newContent = $this->insertAroundMatches('/<div\s+class="typo3-TCEforms"/', $content, $additionalContent);
 
         return $this->replaceBody($response, $newContent);
     }
