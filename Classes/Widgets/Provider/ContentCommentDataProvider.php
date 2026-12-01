@@ -18,6 +18,9 @@ use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Dashboard\Widgets\ListDataProviderInterface;
 use Xima\XimaTypo3ContentPlanner\Configuration;
 use Xima\XimaTypo3ContentPlanner\Domain\Model\Dto\CommentItem;
+use Xima\XimaTypo3ContentPlanner\Utility\Data\BatchedRowFilter;
+
+use function array_map;
 
 /**
  * ContentCommentDataProvider.
@@ -27,6 +30,13 @@ use Xima\XimaTypo3ContentPlanner\Domain\Model\Dto\CommentItem;
  */
 readonly class ContentCommentDataProvider implements ListDataProviderInterface
 {
+    private const MAX_ITEMS = 10;
+
+    private const FETCH_BATCH_SIZE = 100;
+
+    // Bounds the rows inspected per request when most records are not visible to the user.
+    private const FETCH_MAX_BATCHES = 10;
+
     public function __construct(private ConnectionPool $connectionPool) {}
 
     /**
@@ -53,20 +63,34 @@ readonly class ContentCommentDataProvider implements ListDataProviderInterface
                 $queryBuilder->expr()->eq('c.deleted', 0),
                 $queryBuilder->expr()->eq('c.resolved_date', 0),
             )
-            ->setMaxResults(10)
-            ->orderBy('crdate', 'DESC');
+            // uid breaks crdate ties, otherwise offset batches could skip or repeat rows.
+            ->orderBy('c.crdate', 'DESC')
+            ->addOrderBy('c.uid', 'DESC');
 
-        $items = [];
-        $results = $query->executeQuery()
-            ->fetchAllAssociative();
+        // Record permissions can only be checked in PHP, so fetch in batches until enough
+        // visible comments are found instead of cutting a single LIMIT window.
+        return BatchedRowFilter::collect(
+            static function (int $offset, int $limit) use ($query): array {
+                $rows = $query->setFirstResult($offset)->setMaxResults($limit)->executeQuery()->fetchAllAssociative();
 
-        foreach ($results as $result) {
-            try {
-                $items[] = CommentItem::create($result);
-            } catch (Exception) {
-            }
+                return array_map(self::createItem(...), $rows);
+            },
+            static fn (?CommentItem $item): bool => null !== $item && (bool) $item->getRelatedRecord(),
+            self::MAX_ITEMS,
+            self::FETCH_BATCH_SIZE,
+            self::FETCH_MAX_BATCHES,
+        );
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     */
+    private static function createItem(array $row): ?CommentItem
+    {
+        try {
+            return CommentItem::create($row);
+        } catch (Exception) {
+            return null;
         }
-
-        return $items;
     }
 }

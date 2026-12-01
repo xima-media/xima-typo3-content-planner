@@ -76,7 +76,7 @@ final class CommentItem
         }
 
         if ([] === $this->relatedRecord || false === $this->relatedRecord) {
-            $this->relatedRecord = ContentUtility::getExtensionRecord($this->data['foreign_table'], (int) $this->data['foreign_uid']);
+            $this->relatedRecord = ContentUtility::getExtensionRecord($this->data['foreign_table'], (int) $this->data['foreign_uid']) ?? false;
         }
 
         if (!PermissionUtility::checkAccessForRecord($this->data['foreign_table'], $this->relatedRecord)) {
