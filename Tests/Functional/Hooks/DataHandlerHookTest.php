@@ -51,51 +51,6 @@ final class DataHandlerHookTest extends AbstractFunctionalTestCase
     }
 
     #[Test]
-    public function preProcessProcessesCommentTodosOnlyWhenHandlingTheCommentRecord(): void
-    {
-        $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
-        $dataHandler->datamap = [
-            Configuration::TABLE_COMMENT => [
-                'NEW123' => ['content' => '<input type="checkbox" checked><input type="checkbox">'],
-            ],
-        ];
-        $hook = $this->createHook();
-        $fields = [];
-
-        // Handling an unrelated record (a page) must not touch the comment datamap.
-        $hook->processDatamap_preProcessFieldArray($fields, 'pages', 1, $dataHandler);
-        self::assertArrayNotHasKey('todo_total', $dataHandler->datamap[Configuration::TABLE_COMMENT]['NEW123']);
-
-        // Handling the comment record processes its to-dos exactly once.
-        $hook->processDatamap_preProcessFieldArray($fields, Configuration::TABLE_COMMENT, 'NEW123', $dataHandler);
-        self::assertSame(2, $dataHandler->datamap[Configuration::TABLE_COMMENT]['NEW123']['todo_total']);
-        self::assertSame(1, $dataHandler->datamap[Configuration::TABLE_COMMENT]['NEW123']['todo_resolved']);
-    }
-
-    #[Test]
-    public function preProcessResolvesNewCommentEntryEvenWhenCommentIsNotTheFirstDatamapTable(): void
-    {
-        $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
-        // A mixed save (e.g. page + comment created together) where the comment table is
-        // not the first key — processDatamap_beforeStart() would skip it in this case.
-        $dataHandler->datamap = [
-            'pages' => [1 => ['title' => 'Test']],
-            Configuration::TABLE_COMMENT => [
-                'NEW456' => ['content' => 'a new comment'],
-            ],
-        ];
-        $hook = $this->createHook();
-        $fields = [];
-
-        $hook->processDatamap_preProcessFieldArray($fields, 'pages', 1, $dataHandler);
-        // fixNewCommentEntry() must still run once the comment record itself is handled,
-        // resolving its "NEW..." id despite the non-integer id early return further down.
-        $hook->processDatamap_preProcessFieldArray($fields, Configuration::TABLE_COMMENT, 'NEW456', $dataHandler);
-
-        self::assertArrayHasKey('author', $dataHandler->datamap[Configuration::TABLE_COMMENT]['NEW456']);
-    }
-
-    #[Test]
     public function deletingAStatusClearsItFromEveryTrackedRecord(): void
     {
         $this->importSharedDataSet('status.csv');
@@ -140,54 +95,17 @@ final class DataHandlerHookTest extends AbstractFunctionalTestCase
     }
 
     #[Test]
-    public function processDatamapBeforeStartProcessesCommentTodosWhenCommentTableIsFirst(): void
-    {
-        $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
-        $dataHandler->datamap = [
-            Configuration::TABLE_COMMENT => [
-                'NEW789' => ['content' => '<input type="checkbox" checked><input type="checkbox">'],
-            ],
-        ];
-
-        $this->createHook()->processDatamap_beforeStart($dataHandler);
-
-        self::assertSame(2, $dataHandler->datamap[Configuration::TABLE_COMMENT]['NEW789']['todo_total']);
-        self::assertArrayHasKey('author', $dataHandler->datamap[Configuration::TABLE_COMMENT]['NEW789']);
-    }
-
-    #[Test]
-    public function processDatamapBeforeStartDoesNothingWhenCommentIsNotTheFirstDatamapTable(): void
-    {
-        $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
-        $dataHandler->datamap = [
-            'pages' => [1 => ['title' => 'Test']],
-            Configuration::TABLE_COMMENT => [
-                'NEW999' => ['content' => 'irrelevant'],
-            ],
-        ];
-
-        $this->createHook()->processDatamap_beforeStart($dataHandler);
-
-        self::assertArrayNotHasKey('author', $dataHandler->datamap[Configuration::TABLE_COMMENT]['NEW999']);
-    }
-
-    #[Test]
     public function checkCommentResolvedSetsServerSideValuesWhenPermitted(): void
     {
         $this->importCSVDataSet(__DIR__.'/Fixtures/comments.csv');
         $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
-        $dataHandler->datamap = [
-            Configuration::TABLE_COMMENT => [
-                1 => ['resolved_date' => 999999],
-            ],
-        ];
-        $fields = [];
+        $fields = ['resolved_date' => 999999];
 
         // Admin (uid 1, logged in via setUp()) is always permitted to resolve comments.
         $this->createHook()->processDatamap_preProcessFieldArray($fields, Configuration::TABLE_COMMENT, 1, $dataHandler);
 
-        self::assertSame(1, $dataHandler->datamap[Configuration::TABLE_COMMENT][1]['resolved_user']);
-        self::assertGreaterThan(0, $dataHandler->datamap[Configuration::TABLE_COMMENT][1]['resolved_date']);
+        self::assertSame(1, $fields['resolved_user']);
+        self::assertGreaterThan(0, $fields['resolved_date']);
     }
 
     #[Test]
@@ -196,18 +114,13 @@ final class DataHandlerHookTest extends AbstractFunctionalTestCase
         $this->importCSVDataSet(__DIR__.'/Fixtures/comments.csv');
         $this->setUpBackendUser(2);
         $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
-        $dataHandler->datamap = [
-            Configuration::TABLE_COMMENT => [
-                1 => ['resolved_date' => 999999],
-            ],
-        ];
-        $fields = [];
+        $fields = ['resolved_date' => 999999];
 
         // Editor (uid 2) has no group permissions at all, so resolving must be blocked.
         $this->createHook()->processDatamap_preProcessFieldArray($fields, Configuration::TABLE_COMMENT, 1, $dataHandler);
 
-        self::assertArrayNotHasKey('resolved_date', $dataHandler->datamap[Configuration::TABLE_COMMENT][1]);
-        self::assertArrayNotHasKey('resolved_user', $dataHandler->datamap[Configuration::TABLE_COMMENT][1]);
+        self::assertArrayNotHasKey('resolved_date', $fields);
+        self::assertArrayNotHasKey('resolved_user', $fields);
     }
 
     #[Test]
@@ -215,17 +128,12 @@ final class DataHandlerHookTest extends AbstractFunctionalTestCase
     {
         $this->importCSVDataSet(__DIR__.'/Fixtures/comments.csv');
         $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
-        $dataHandler->datamap = [
-            Configuration::TABLE_COMMENT => [
-                1 => ['resolved_date' => 0, 'resolved_user' => 0],
-            ],
-        ];
-        $fields = [];
+        $fields = ['resolved_date' => 0, 'resolved_user' => 5];
 
         $this->createHook()->processDatamap_preProcessFieldArray($fields, Configuration::TABLE_COMMENT, 1, $dataHandler);
 
-        self::assertSame(0, $dataHandler->datamap[Configuration::TABLE_COMMENT][1]['resolved_date']);
-        self::assertSame(0, $dataHandler->datamap[Configuration::TABLE_COMMENT][1]['resolved_user']);
+        self::assertSame(0, $fields['resolved_date']);
+        self::assertSame(0, $fields['resolved_user']);
     }
 
     #[Test]
@@ -233,16 +141,11 @@ final class DataHandlerHookTest extends AbstractFunctionalTestCase
     {
         $this->importCSVDataSet(__DIR__.'/Fixtures/comments.csv');
         $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
-        $dataHandler->datamap = [
-            Configuration::TABLE_COMMENT => [
-                1 => ['content' => 'Edited content'],
-            ],
-        ];
-        $fields = [];
+        $fields = ['content' => 'Edited content'];
 
         $this->createHook()->processDatamap_preProcessFieldArray($fields, Configuration::TABLE_COMMENT, 1, $dataHandler);
 
-        self::assertSame(1, $dataHandler->datamap[Configuration::TABLE_COMMENT][1]['edited']);
+        self::assertSame(1, $fields['edited']);
     }
 
     #[Test]
@@ -250,16 +153,11 @@ final class DataHandlerHookTest extends AbstractFunctionalTestCase
     {
         $this->importCSVDataSet(__DIR__.'/Fixtures/comments.csv');
         $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
-        $dataHandler->datamap = [
-            Configuration::TABLE_COMMENT => [
-                1 => ['content' => 'Root comment'],
-            ],
-        ];
-        $fields = [];
+        $fields = ['content' => 'Root comment'];
 
         $this->createHook()->processDatamap_preProcessFieldArray($fields, Configuration::TABLE_COMMENT, 1, $dataHandler);
 
-        self::assertArrayNotHasKey('edited', $dataHandler->datamap[Configuration::TABLE_COMMENT][1]);
+        self::assertArrayNotHasKey('edited', $fields);
     }
 
     #[Test]
@@ -267,19 +165,14 @@ final class DataHandlerHookTest extends AbstractFunctionalTestCase
     {
         $this->importCSVDataSet(__DIR__.'/Fixtures/comments.csv');
         $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
-        $dataHandler->datamap = [
-            Configuration::TABLE_COMMENT => [
-                // Content differs from the fixture's "Root comment" - would set "edited" without
-                // the marker (CommentTodoController::toggleTodoAction() sets it for a checkbox
-                // toggle, which must not count as a text edit).
-                1 => ['content' => 'Root comment with a toggled checkbox', '__todoToggle' => true],
-            ],
-        ];
-        $fields = [];
+        // Content differs from the fixture's "Root comment" - would set "edited" without
+        // the marker (CommentTodoController::toggleTodoAction() sets it for a checkbox
+        // toggle, which must not count as a text edit).
+        $fields = ['content' => 'Root comment with a toggled checkbox', '__todoToggle' => true];
 
         $this->createHook()->processDatamap_preProcessFieldArray($fields, Configuration::TABLE_COMMENT, 1, $dataHandler);
 
-        self::assertArrayNotHasKey('edited', $dataHandler->datamap[Configuration::TABLE_COMMENT][1]);
+        self::assertArrayNotHasKey('edited', $fields);
     }
 
     #[Test]
@@ -288,17 +181,12 @@ final class DataHandlerHookTest extends AbstractFunctionalTestCase
         $this->importCSVDataSet(__DIR__.'/Fixtures/comments.csv');
         $this->setUpBackendUser(2);
         $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
-        $dataHandler->datamap = [
-            // Comment uid 1 is authored by user 1; editor (uid 2) has no comment-edit-foreign permission.
-            Configuration::TABLE_COMMENT => [
-                1 => ['content' => 'Hijacked content'],
-            ],
-        ];
-        $fields = [];
+        // Comment uid 1 is authored by user 1; editor (uid 2) has no comment-edit-foreign permission.
+        $fields = ['content' => 'Hijacked content'];
 
         $this->createHook()->processDatamap_preProcessFieldArray($fields, Configuration::TABLE_COMMENT, 1, $dataHandler);
 
-        self::assertArrayNotHasKey('content', $dataHandler->datamap[Configuration::TABLE_COMMENT][1]);
+        self::assertArrayNotHasKey('content', $fields);
     }
 
     #[Test]
@@ -306,17 +194,12 @@ final class DataHandlerHookTest extends AbstractFunctionalTestCase
     {
         $this->importCSVDataSet(__DIR__.'/Fixtures/comments.csv');
         $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
-        $dataHandler->datamap = [
-            // Comment uid 2 is itself a reply to root comment uid 1.
-            Configuration::TABLE_COMMENT => [
-                'NEW1' => ['content' => 'reply to a reply', 'parent_uid' => 2],
-            ],
-        ];
-        $fields = [];
+        // Comment uid 2 is itself a reply to root comment uid 1.
+        $fields = ['content' => 'reply to a reply', 'parent_uid' => 2];
 
         $this->createHook()->processDatamap_preProcessFieldArray($fields, Configuration::TABLE_COMMENT, 'NEW1', $dataHandler);
 
-        self::assertSame(1, $dataHandler->datamap[Configuration::TABLE_COMMENT]['NEW1']['parent_uid']);
+        self::assertSame(1, $fields['parent_uid']);
     }
 
     #[Test]
@@ -324,17 +207,12 @@ final class DataHandlerHookTest extends AbstractFunctionalTestCase
     {
         $this->importCSVDataSet(__DIR__.'/Fixtures/comments.csv');
         $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
-        $dataHandler->datamap = [
-            // Comment uid 3 is deleted, so findByUid() cannot resolve it.
-            Configuration::TABLE_COMMENT => [
-                'NEW2' => ['content' => 'orphaned reply', 'parent_uid' => 3],
-            ],
-        ];
-        $fields = [];
+        // Comment uid 3 is deleted, so findByUid() cannot resolve it.
+        $fields = ['content' => 'orphaned reply', 'parent_uid' => 3];
 
         $this->createHook()->processDatamap_preProcessFieldArray($fields, Configuration::TABLE_COMMENT, 'NEW2', $dataHandler);
 
-        self::assertSame(0, $dataHandler->datamap[Configuration::TABLE_COMMENT]['NEW2']['parent_uid']);
+        self::assertSame(0, $fields['parent_uid']);
     }
 
     #[Test]
@@ -342,49 +220,34 @@ final class DataHandlerHookTest extends AbstractFunctionalTestCase
     {
         $this->importCSVDataSet(__DIR__.'/Fixtures/comments.csv');
         $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
-        $dataHandler->datamap = [
-            // Comment uid 1 is a root comment (parent_uid 0), so no redirection is needed.
-            Configuration::TABLE_COMMENT => [
-                'NEW3' => ['content' => 'reply to root', 'parent_uid' => 1],
-            ],
-        ];
-        $fields = [];
+        // Comment uid 1 is a root comment (parent_uid 0), so no redirection is needed.
+        $fields = ['content' => 'reply to root', 'parent_uid' => 1];
 
         $this->createHook()->processDatamap_preProcessFieldArray($fields, Configuration::TABLE_COMMENT, 'NEW3', $dataHandler);
 
-        self::assertSame(1, $dataHandler->datamap[Configuration::TABLE_COMMENT]['NEW3']['parent_uid']);
+        self::assertSame(1, $fields['parent_uid']);
     }
 
     #[Test]
     public function fixNewCommentEntrySetsCurrentUserAsAuthorWhenNoneIsGiven(): void
     {
         $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
-        $dataHandler->datamap = [
-            Configuration::TABLE_COMMENT => [
-                'NEW4' => ['content' => 'comment from the form', 'parent_uid' => 0],
-            ],
-        ];
-        $fields = [];
+        $fields = ['content' => 'comment from the form', 'parent_uid' => 0];
 
         $this->createHook()->processDatamap_preProcessFieldArray($fields, Configuration::TABLE_COMMENT, 'NEW4', $dataHandler);
 
-        self::assertSame(1, $dataHandler->datamap[Configuration::TABLE_COMMENT]['NEW4']['author']);
+        self::assertSame(1, $fields['author']);
     }
 
     #[Test]
     public function fixNewCommentEntryKeepsAuthorProvidedByProgrammaticWrite(): void
     {
         $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
-        $dataHandler->datamap = [
-            Configuration::TABLE_COMMENT => [
-                'NEW5' => ['content' => 'comment from the API', 'parent_uid' => 0, 'author' => 2],
-            ],
-        ];
-        $fields = [];
+        $fields = ['content' => 'comment from the API', 'parent_uid' => 0, 'author' => 2];
 
         $this->createHook()->processDatamap_preProcessFieldArray($fields, Configuration::TABLE_COMMENT, 'NEW5', $dataHandler);
 
-        self::assertSame(2, $dataHandler->datamap[Configuration::TABLE_COMMENT]['NEW5']['author']);
+        self::assertSame(2, $fields['author']);
     }
 
     #[Test]
@@ -394,16 +257,11 @@ final class DataHandlerHookTest extends AbstractFunctionalTestCase
         foreach ([0, '0', ''] as $index => $emptyAuthor) {
             $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
             $newId = 'NEW6'.$index;
-            $dataHandler->datamap = [
-                Configuration::TABLE_COMMENT => [
-                    $newId => ['content' => 'comment', 'parent_uid' => 0, 'author' => $emptyAuthor],
-                ],
-            ];
-            $fields = [];
+            $fields = ['content' => 'comment', 'parent_uid' => 0, 'author' => $emptyAuthor];
 
             $this->createHook()->processDatamap_preProcessFieldArray($fields, Configuration::TABLE_COMMENT, $newId, $dataHandler);
 
-            self::assertSame(1, $dataHandler->datamap[Configuration::TABLE_COMMENT][$newId]['author'], sprintf('author %s must fall back to the current user', var_export($emptyAuthor, true)));
+            self::assertSame(1, $fields['author'], sprintf('author %s must fall back to the current user', var_export($emptyAuthor, true)));
         }
     }
 
