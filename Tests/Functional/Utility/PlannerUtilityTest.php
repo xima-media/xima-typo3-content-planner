@@ -130,6 +130,16 @@ final class PlannerUtilityTest extends AbstractFunctionalTestCase
     }
 
     #[Test]
+    public function updateStatusForRecordThrowsOnUnknownStatusTitle(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionCode(9220772840);
+        $this->expectExceptionMessage('Status "Unknown status" is not a valid content planner status.');
+
+        PlannerUtility::updateStatusForRecord('pages', 2, 'Unknown status');
+    }
+
+    #[Test]
     public function updateStatusForRecordThrowsOnUnregisteredTable(): void
     {
         $this->expectException(InvalidArgumentException::class);
