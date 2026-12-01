@@ -36,6 +36,7 @@ final class DataHandlerHookNewCommentTest extends AbstractFunctionalTestCase
     private const ADMIN = 1;
     private const COMMENTER = 6;
     private const VIEWER_WITHOUT_COMMENT_CREATE = 5;
+    private const SUBTREE_CREATOR = 8;
     private const CLI = 9;
 
     protected function setUp(): void
@@ -238,6 +239,19 @@ final class DataHandlerHookNewCommentTest extends AbstractFunctionalTestCase
         $dataHandler = $this->save($pageFirst, $this->newComment(2));
 
         $this->assertDenied($dataHandler, 'pages:2');
+    }
+
+    #[Test]
+    #[DataProvider('datamapOrders')]
+    public function creatorMayCommentOnTheRootOfTheirMount(bool $pageFirst): void
+    {
+        // The mount is page 10, its parent page 1 is outside the mount and not readable
+        $this->loginBackendUser(self::SUBTREE_CREATOR);
+
+        $dataHandler = $this->save($pageFirst, $this->newComment(10));
+
+        self::assertSame([], $dataHandler->errorLog);
+        self::assertSame(1, $this->commentCount());
     }
 
     #[Test]

@@ -15,7 +15,11 @@ namespace Xima\XimaTypo3ContentPlanner\Utility\Security;
 
 use TYPO3\CMS\Backend\Utility\BackendUtility;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
+use TYPO3\CMS\Core\Type\Bitmask\Permission;
+use Xima\XimaTypo3ContentPlanner\Configuration;
 use Xima\XimaTypo3ContentPlanner\Utility\ExtensionUtility;
+
+use function in_array;
 
 /**
  * Decides whether a user may store a new comment with the given fields.
@@ -25,6 +29,8 @@ use Xima\XimaTypo3ContentPlanner\Utility\ExtensionUtility;
  */
 final class CommentCreationGuard
 {
+    private const RECORDS_WITHOUT_A_PAGE = ['sys_file_metadata', Configuration::TABLE_FOLDER];
+
     /**
      * Admins, which includes the CLI user, skip the permission and access checks. The target of the
      * comment must be a real record for everyone, so nobody stores a comment that no record shows.
@@ -54,22 +60,27 @@ final class CommentCreationGuard
         $GLOBALS['BE_USER'] = $backendUser;
         try {
             return PermissionUtility::canCreateComment()
-                && (null === $record || self::isNotBoundToAPage($foreignTable, $record) || PermissionUtility::checkAccessForRecord($foreignTable, $record));
+                && (null === $record || self::canSee($foreignTable, $record, $backendUser));
         } finally {
             $GLOBALS['BE_USER'] = $previousUser;
         }
     }
 
     /**
-     * Folder status rows and file metadata sit on pid 0, which no page permission covers, so the page
-     * based access check would reject them for every non-admin. The UI offers comments there on the
-     * create permission alone.
-     *
      * @param array<string, mixed> $record
      */
-    private static function isNotBoundToAPage(string $table, array $record): bool
+    private static function canSee(string $table, array $record, BackendUserAuthentication $backendUser): bool
     {
-        return 'pages' !== $table && 0 === (int) ($record['pid'] ?? 0);
+        // checkAccessForRecord() also demands that the parent page is readable, which a user with a
+        // mount on a subtree does not have for the root of the mount.
+        if ('pages' === $table) {
+            return $backendUser->check('tables_select', 'pages') && $backendUser->doesUserHaveAccess($record, Permission::PAGE_SHOW);
+        }
+
+        // Folder status rows and file metadata sit on pid 0, which no page permission covers, so the
+        // page based check would reject them for every non-admin. The UI offers comments there on the
+        // create permission alone.
+        return in_array($table, self::RECORDS_WITHOUT_A_PAGE, true) || PermissionUtility::checkAccessForRecord($table, $record);
     }
 
     /**

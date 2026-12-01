@@ -6,4 +6,5 @@
 ,"uid","pid","username","admin","realName","usergroup","db_mountpoints","disable","deleted"
 ,5,0,"viewer",0,"Viewer","2","1",0,0
 ,6,0,"creator",0,"Creator","3","1",0,0
+,8,0,"subtree",0,"Subtree creator","3","10",0,0
 ,9,0,"_cli_",1,"CLI","","",0,0
