@@ -54,7 +54,6 @@ final class DiffUtilityTest extends TestCase
     protected function tearDown(): void
     {
         unset($GLOBALS['LANG']);
-        parent::tearDown();
     }
 
     public function testTimeAgoCurrentTime(): void
