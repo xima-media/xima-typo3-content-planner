@@ -20,7 +20,7 @@ use TYPO3\CMS\Core\Database\Query\Restriction\{EndTimeRestriction, HiddenRestric
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Extbase\DomainObject\AbstractEntity;
 use Xima\XimaTypo3ContentPlanner\Configuration;
-use Xima\XimaTypo3ContentPlanner\Utility\Data\RecordRestrictionUtility;
+use Xima\XimaTypo3ContentPlanner\Utility\Data\{BatchedRowFilter, RecordRestrictionUtility};
 use Xima\XimaTypo3ContentPlanner\Utility\ExtensionUtility;
 use Xima\XimaTypo3ContentPlanner\Utility\Security\PermissionUtility;
 
@@ -37,6 +37,11 @@ use function sprintf;
  */
 class RecordRepository
 {
+    private const FILTER_BATCH_SIZE = 100;
+
+    // Bounds the rows inspected per request when most records are not visible to the user.
+    private const FILTER_MAX_BATCHES = 10;
+
     /** @var string[] */
     private array $defaultSelects = [
         'uid',
@@ -56,22 +61,25 @@ class RecordRepository
      */
     public function findAllByFilter(?string $search = null, ?int $status = null, ?int $assignee = null, ?string $type = null, ?bool $todo = null, int $maxResults = 20, bool $openComments = false): array|bool
     {
-        $queryBuilder = $this->connectionPool->getQueryBuilderForTable('pages');
+        $connection = $this->connectionPool->getQueryBuilderForTable('pages')->getConnection();
 
-        $baseWhere = '';
-        $additionalParams = ['limit' => $maxResults];
-
-        [$baseWhere, $additionalParams] = $this->applyFilterConditions($baseWhere, $additionalParams, $search, $status, $assignee);
+        [$baseWhere, $params] = $this->applyFilterConditions('', [], $search, $status, $assignee);
 
         $sqlArray = $this->buildUnionQueriesForTables($baseWhere, $type, $todo, $search, $openComments);
-        // UNION ALL avoids an unnecessary de-duplication pass: each sub-query carries a distinct
-        // tablename literal, so cross-table duplicates cannot occur.
-        $sql = implode(' UNION ALL ', $sqlArray).' ORDER BY tstamp DESC LIMIT :limit';
+        // UNION ALL is safe because each sub-query carries a distinct tablename literal.
+        // tablename and uid break tstamp ties, otherwise offset batches could skip or repeat rows.
+        $sql = implode(' UNION ALL ', $sqlArray).' ORDER BY tstamp DESC, tablename ASC, uid ASC LIMIT :limit OFFSET :offset';
+        $types = ['limit' => Connection::PARAM_INT, 'offset' => Connection::PARAM_INT];
 
-        $statement = $queryBuilder->getConnection()->executeQuery($sql, $additionalParams, ['limit' => Connection::PARAM_INT]);
-        $results = $statement->fetchAllAssociative();
-
-        return $this->filterResultsByPermission($results);
+        // Record permissions can only be checked in PHP, so fetch in batches until enough
+        // visible rows are found instead of filtering a single LIMIT window.
+        return BatchedRowFilter::collect(
+            static fn (int $offset, int $limit): array => $connection->executeQuery($sql, [...$params, 'limit' => $limit, 'offset' => $offset], $types)->fetchAllAssociative(),
+            static fn (array $record): bool => PermissionUtility::checkAccessForRecord($record['tablename'], $record),
+            $maxResults,
+            max($maxResults, self::FILTER_BATCH_SIZE),
+            self::FILTER_MAX_BATCHES,
+        );
     }
 
     /**
@@ -333,22 +341,6 @@ class RecordRepository
         }
 
         return $where;
-    }
-
-    /**
-     * @param array<int, array<string, mixed>> $results
-     *
-     * @return array<int, array<string, mixed>>
-     */
-    private function filterResultsByPermission(array $results): array
-    {
-        foreach ($results as $key => $record) {
-            if (!PermissionUtility::checkAccessForRecord($record['tablename'], $record)) {
-                unset($results[$key]);
-            }
-        }
-
-        return $results;
     }
 
     private function getSqlByTable(string $table, string $additionalWhere): string

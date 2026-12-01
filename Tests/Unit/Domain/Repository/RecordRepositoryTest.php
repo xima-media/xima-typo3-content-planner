@@ -50,7 +50,7 @@ final class RecordRepositoryTest extends TestCase
     }
 
     #[Test]
-    public function findAllByFilterBindsLimitParameterAsInteger(): void
+    public function findAllByFilterFetchesFirstBatchWithStableOrderAndIntegerBounds(): void
     {
         $result = $this->createMock(Result::class);
         $result->method('fetchAllAssociative')->willReturn([]);
@@ -58,7 +58,11 @@ final class RecordRepositoryTest extends TestCase
         $connection = $this->createMock(Connection::class);
         $connection->expects(self::once())
             ->method('executeQuery')
-            ->with(self::isType('string'), ['limit' => 5], ['limit' => Connection::PARAM_INT])
+            ->with(
+                self::stringEndsWith(' ORDER BY tstamp DESC, tablename ASC, uid ASC LIMIT :limit OFFSET :offset'),
+                ['limit' => 100, 'offset' => 0],
+                ['limit' => Connection::PARAM_INT, 'offset' => Connection::PARAM_INT],
+            )
             ->willReturn($result);
 
         $queryBuilder = $this->createMock(QueryBuilder::class);
