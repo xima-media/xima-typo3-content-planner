@@ -16,6 +16,7 @@ namespace Xima\XimaTypo3ContentPlanner\Tests\Functional;
 use Psr\Http\Message\{ResponseInterface, ServerRequestInterface};
 use Psr\Http\Server\RequestHandlerInterface;
 use TYPO3\CMS\Backend\Routing\{Route, RouteResult};
+use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Configuration\ExtensionConfiguration;
 use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
 use TYPO3\CMS\Core\Http\{NormalizedParams, Response, ServerRequest};
@@ -112,11 +113,13 @@ abstract class AbstractFunctionalTestCase extends FunctionalTestCase
     /**
      * Import the shared backend user fixture and authenticate as the given user.
      */
-    protected function loginBackendUser(int $userUid = 1): void
+    protected function loginBackendUser(int $userUid = 1): BackendUserAuthentication
     {
         $this->importSharedDataSet('be_users.csv');
         $backendUser = $this->setUpBackendUser($userUid);
         $GLOBALS['LANG'] = $this->get(LanguageServiceFactory::class)->createFromUserPreferences($backendUser);
+
+        return $backendUser;
     }
 
     /**

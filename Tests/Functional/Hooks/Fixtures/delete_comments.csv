@@ -1,0 +1,9 @@
+"tx_ximatypo3contentplanner_comment"
+,"uid","pid","foreign_uid","foreign_table","content","author","edited","resolved_user","resolved_date","todo_resolved","todo_total","parent_uid","crdate","deleted"
+,1,10,10,"pages","Root comment by admin",1,0,0,0,0,0,0,1000,0
+,2,10,10,"pages","Reply by commenter",3,0,0,0,0,0,1,2000,0
+,4,10,10,"pages","Root comment by commenter",3,0,0,0,0,0,0,3000,0
+,5,10,10,"pages","Reply by admin",1,0,0,0,0,0,4,4000,0
+,8,11,10,"pages","Root comment by admin stored outside the page",1,0,0,0,0,0,0,4500,0
+,6,11,11,"pages","Root comment on protected page",1,0,0,0,0,0,0,5000,0
+,7,11,11,"pages","Reply on protected page",1,0,0,0,0,0,6,6000,0
