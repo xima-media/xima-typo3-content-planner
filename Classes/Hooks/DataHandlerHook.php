@@ -91,24 +91,12 @@ final readonly class DataHandlerHook // @phpstan-ignore-line complexity.classLik
      */
     public function processCmdmap_deleteAction(string $table, int $id, array $record, bool &$recordWasDeleted, DataHandler $dataHandler): void
     {
-        if (Configuration::TABLE_COMMENT !== $table
-            || !isset($dataHandler->cmdmap[Configuration::TABLE_COMMENT][$id]['delete'])
-            || PermissionUtility::canDeleteComment($record)
+        if (Configuration::TABLE_COMMENT === $table
+            && isset($dataHandler->cmdmap[Configuration::TABLE_COMMENT][$id]['delete'])
+            && $this->denyCommentDeletion($id, $record, $dataHandler)
         ) {
-            return;
+            $recordWasDeleted = true;
         }
-
-        $recordWasDeleted = true;
-        $dataHandler->log(
-            $table,
-            $id,
-            SystemLogDatabaseAction::DELETE,
-            null,
-            SystemLogErrorClassification::USER_ERROR,
-            'Attempt to delete comment "{table}:{uid}" without permission',
-            null,
-            ['table' => $table, 'uid' => $id],
-        );
     }
 
     /**
@@ -371,6 +359,31 @@ final readonly class DataHandlerHook // @phpstan-ignore-line complexity.classLik
             (int) $id,
             (int) $resolvedBackendUser->getUserId(),
         ));
+    }
+
+    /**
+     * Logs the denial when the user may not delete the comment.
+     *
+     * @param array<string, mixed> $comment
+     */
+    private function denyCommentDeletion(int $id, array $comment, DataHandler $dataHandler): bool
+    {
+        if (PermissionUtility::canDeleteComment($comment)) {
+            return false;
+        }
+
+        $dataHandler->log(
+            Configuration::TABLE_COMMENT,
+            $id,
+            SystemLogDatabaseAction::DELETE,
+            null,
+            SystemLogErrorClassification::USER_ERROR,
+            'Attempt to delete comment "{table}:{uid}" without permission',
+            null,
+            ['table' => Configuration::TABLE_COMMENT, 'uid' => $id],
+        );
+
+        return true;
     }
 
     private function updateCommentTodo(DataHandler $dataHandler): void
