@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Xima\XimaTypo3ContentPlanner\Tests\Functional\Domain\Model\Dto;
 
 use PHPUnit\Framework\Attributes\Test;
+use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
 use TYPO3\CMS\Core\Http\{NormalizedParams, ServerRequest};
 use Xima\XimaTypo3ContentPlanner\Domain\Model\Dto\CommentItem;
@@ -218,6 +219,17 @@ final class CommentItemTest extends AbstractFunctionalTestCase
         self::assertNotSame('', $item->getLastReplyTimeAgo());
     }
 
+    #[Test]
+    public function getRelatedRecordChecksAccessOnlyOncePerInstance(): void
+    {
+        $item = CommentItem::create($this->rootCommentRow());
+        $first = $item->getRelatedRecord();
+
+        $GLOBALS['BE_USER'] = $this->backendUserThatMustNotBeAsked();
+
+        self::assertSame($first, $item->getRelatedRecord());
+    }
+
     private function initBackendRequest(): void
     {
         $request = (new ServerRequest('https://example.com/typo3/', 'GET'))
@@ -269,5 +281,15 @@ final class CommentItemTest extends AbstractFunctionalTestCase
             'crdate' => 1700000050,
             'tstamp' => 1700000300,
         ];
+    }
+
+    private function backendUserThatMustNotBeAsked(): BackendUserAuthentication
+    {
+        $backendUser = $this->createMock(BackendUserAuthentication::class);
+        $backendUser->user = ['uid' => 1, 'username' => 'admin'];
+        $backendUser->expects(self::never())->method('getPagePermsClause');
+        $backendUser->expects(self::never())->method('check');
+
+        return $backendUser;
     }
 }
