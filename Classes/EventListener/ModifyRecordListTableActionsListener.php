@@ -13,21 +13,16 @@ declare(strict_types=1);
 
 namespace Xima\XimaTypo3ContentPlanner\EventListener;
 
-use Psr\Http\Message\UriInterface;
 use TYPO3\CMS\Backend\RecordList\Event\ModifyRecordListTableActionsEvent;
-use TYPO3\CMS\Backend\Routing\UriBuilder;
 use TYPO3\CMS\Core\Attribute\AsEventListener;
 use TYPO3\CMS\Core\Imaging\IconFactory;
 use TYPO3\CMS\Core\Localization\LanguageService;
+use TYPO3\CMS\Core\Page\PageRenderer;
 use Xima\XimaTypo3ContentPlanner\Configuration;
-use Xima\XimaTypo3ContentPlanner\Domain\Model\Status;
-use Xima\XimaTypo3ContentPlanner\Domain\Repository\StatusRepository;
-use Xima\XimaTypo3ContentPlanner\Utility\Compatibility\RouteUtility;
-use Xima\XimaTypo3ContentPlanner\Utility\ExtensionUtility;
+use Xima\XimaTypo3ContentPlanner\Service\SelectionBuilder\ListSelectionService;
 use Xima\XimaTypo3ContentPlanner\Utility\Rendering\IconUtility;
-use Xima\XimaTypo3ContentPlanner\Utility\Security\PermissionUtility;
 
-use function count;
+use function sprintf;
 
 /**
  * ModifyRecordListTableActionsListener.
@@ -40,88 +35,44 @@ final readonly class ModifyRecordListTableActionsListener
 {
     public function __construct(
         private IconFactory $iconFactory,
-        private UriBuilder $uriBuilder,
-        private StatusRepository $statusRepository,
+        private ListSelectionService $listSelectionService,
+        private PageRenderer $pageRenderer,
     ) {}
 
     public function __invoke(ModifyRecordListTableActionsEvent $event): void
     {
-        if (!PermissionUtility::checkContentStatusVisibility()) {
+        if ($event->hasAction('Status')) {
             return;
         }
 
-        $table = $event->getTable();
-
-        if (!ExtensionUtility::isRegisteredRecordTable($table) || $event->hasAction('Status')) {
+        $selectionEntries = $this->listSelectionService->generateBulkSelection($event->getTable());
+        if ([] === $selectionEntries) {
             return;
         }
 
-        $allStatus = $this->statusRepository->findAll();
-        if (0 === count($allStatus)) {
-            return;
-        }
-
-        $action = '<div class="btn-group" style="margin-left:10px;">
-                <button type="button" class="btn btn-sm btn-default dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" title="'.$this->getLanguageService()->sL('LLL:EXT:xima_typo3_content_planner/Resources/Private/Language/locallang_be.xlf:status').'">'.
-            $this->iconFactory->getIcon('flag-gray', IconUtility::getDefaultIconSize())->render().'</button><ul class="dropdown-menu">';
-
-        $actionsToAdd = [];
-
-        foreach ($allStatus as $statusEntry) {
-            $url = $this->buildUri($event, $statusEntry);
-            $actionsToAdd[$statusEntry->getUid()] = '<li><a class="dropdown-item dropdown-item-spaced" href="'.htmlspecialchars((string) $url, \ENT_QUOTES | \ENT_HTML5).'" title="'.$statusEntry->getTitle().'">'
-                .$this->iconFactory->getIcon($statusEntry->getColoredIcon(), IconUtility::getDefaultIconSize())->render().$statusEntry->getTitle().'</a></li>';
-        }
-        $actionsToAdd['divider'] = '<li><hr class="dropdown-divider"></li>';
-
-        // reset
-        $url = $this->buildUri($event, null);
-        $actionsToAdd['reset'] = '<li><a class="dropdown-item dropdown-item-spaced" href="'.htmlspecialchars((string) $url, \ENT_QUOTES | \ENT_HTML5).'" title="'.$this->getLanguageService()->sL('LLL:EXT:xima_typo3_content_planner/Resources/Private/Language/locallang_be.xlf:reset').'">'
-            .$this->iconFactory->getIcon('actions-close', IconUtility::getDefaultIconSize())->render().$this->getLanguageService()->sL('LLL:EXT:xima_typo3_content_planner/Resources/Private/Language/locallang_be.xlf:reset').'</a></li>';
-
-        foreach ($actionsToAdd as $actionToAdd) {
-            $action .= $actionToAdd;
-        }
-        $action .= '</ul>';
-        $action .= '</div>';
+        $label = htmlspecialchars(
+            $this->getLanguageService()->sL('LLL:EXT:'.Configuration::EXT_KEY.'/Resources/Private/Language/locallang_be.xlf:status'),
+            \ENT_QUOTES | \ENT_HTML5,
+            'UTF-8',
+        );
 
         $event->setAction(
-            $action,
+            sprintf(
+                '<div class="btn-group" style="margin-left:10px;"><button type="button" class="btn btn-sm btn-default dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" title="%1$s" aria-label="%1$s">%2$s</button><ul class="dropdown-menu">%3$s</ul></div>',
+                $label,
+                $this->iconFactory->getIcon('flag-gray', IconUtility::getDefaultIconSize())->render(),
+                implode('', $selectionEntries),
+            ),
             'Status',
             '',
             'edit',
         );
+
+        $this->pageRenderer->loadJavaScriptModule('@xima/ximatypo3contentplanner/record-list-status.js');
     }
 
     private function getLanguageService(): LanguageService
     {
         return $GLOBALS['LANG'];
-    }
-
-    private function buildUri(ModifyRecordListTableActionsEvent $event, ?Status $statusEntry): UriInterface
-    {
-        $dataArray = [
-            $event->getTable() => [],
-        ];
-        $routeArray = [
-            'id' => $event->getRecordList()->id,
-        ];
-
-        if ('' !== $event->getRecordList()->table) {
-            $routeArray['table'] = $event->getRecordList()->table;
-        }
-        foreach ($event->getRecordIds() as $recordId) {
-            $dataArray[$event->getTable()][$recordId] = [
-                Configuration::FIELD_STATUS => $statusEntry instanceof Status ? $statusEntry->getUid() : '',
-            ];
-        }
-
-        return $this->uriBuilder->buildUriFromRoute(
-            'tce_db',
-            [
-                'data' => $dataArray,
-                'redirect' => (string) $this->uriBuilder->buildUriFromRoute(RouteUtility::getRecordListRouteIdentifier(), $routeArray),
-            ],
-        );
     }
 }
