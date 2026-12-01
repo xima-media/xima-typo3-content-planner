@@ -255,6 +255,18 @@ final class DataHandlerHookNewCommentTest extends AbstractFunctionalTestCase
     }
 
     #[Test]
+    public function creatorMayCommentOnAMountedSiteRoot(): void
+    {
+        // Page 1 has pid 0 and is the mount of this user
+        $this->loginBackendUser(self::COMMENTER);
+
+        $dataHandler = $this->save(false, $this->newComment(1));
+
+        self::assertSame([], $dataHandler->errorLog);
+        self::assertSame(1, $this->commentCount());
+    }
+
+    #[Test]
     public function creatorMayCommentOnAFolder(): void
     {
         $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS'][Configuration::EXT_KEY]['enableFilelistSupport'] = 1;

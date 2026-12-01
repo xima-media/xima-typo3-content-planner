@@ -32,8 +32,9 @@ final class CommentCreationGuard
     private const RECORDS_WITHOUT_A_PAGE = ['sys_file_metadata', Configuration::TABLE_FOLDER];
 
     /**
-     * Admins, which includes the CLI user, skip the permission and access checks. The target of the
-     * comment must be a real record for everyone, so nobody stores a comment that no record shows.
+     * Admins, which includes the CLI user, skip the permission and access checks. A comment that names
+     * a target needs a real record for everyone. A comment without any target is the inline comment
+     * form: the inline relation sets the target from the record being saved, which the core authorizes.
      *
      * @param array<string, mixed> $fields
      */
