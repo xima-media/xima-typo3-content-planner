@@ -489,6 +489,19 @@ final class PermissionUtilityTest extends TestCase
         self::assertFalse(PermissionUtility::isTableAllowedForUser('tx_news_domain_model_news'));
     }
 
+    public function testAllowedValuesAreResolvedPerBackendUser(): void
+    {
+        $column = 'tx_ximatypo3contentplanner_allowed_tables';
+
+        $GLOBALS['BE_USER'] = $this->createMockBackendUser(false, ['uid' => 1, 'usergroup' => '1']);
+        $this->mockConnectionPoolReturningGroupColumnValues($column, ['pages']);
+        self::assertFalse(PermissionUtility::isTableAllowedForUser('tt_content'));
+
+        $GLOBALS['BE_USER'] = $this->createMockBackendUser(false, ['uid' => 2, 'usergroup' => '2']);
+        $this->mockConnectionPoolReturningGroupColumnValues($column, ['tt_content']);
+        self::assertTrue(PermissionUtility::isTableAllowedForUser('tt_content'));
+    }
+
     // ==================== canChangeStatus with specific status Tests ====================
 
     public function testCanChangeStatusReturnsTrueWhenSpecificStatusAllowed(): void

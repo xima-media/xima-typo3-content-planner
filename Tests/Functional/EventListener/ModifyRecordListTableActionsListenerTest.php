@@ -44,7 +44,6 @@ final class ModifyRecordListTableActionsListenerTest extends AbstractFunctionalT
 
     protected function tearDown(): void
     {
-        // The permission cache is static and not keyed by user, so restricted users must not leak into later tests.
         PermissionUtility::resetCache();
         parent::tearDown();
     }
