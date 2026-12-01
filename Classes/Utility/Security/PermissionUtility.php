@@ -392,14 +392,15 @@ class PermissionUtility
      */
     private static function getAllowedValuesFromUserGroups(string $column, callable $explodeFunc): array
     {
-        $user = self::getBackendUser()->user;
-        $userUid = (int) ($user['uid'] ?? 0);
+        $backendUser = self::getBackendUser();
+        $userUid = (int) ($backendUser->user['uid'] ?? 0);
 
         if (isset(self::$allowedValuesCache[$userUid][$column])) {
             return self::$allowedValuesCache[$userUid][$column];
         }
 
-        $userGroupIds = GeneralUtility::intExplode(',', (string) ($user['usergroup'] ?? ''), true);
+        // Resolved by the core including subgroups, unlike the raw usergroup column
+        $userGroupIds = $backendUser->userGroupsUID;
 
         if ([] === $userGroupIds) {
             self::$allowedValuesCache[$userUid][$column] = [];

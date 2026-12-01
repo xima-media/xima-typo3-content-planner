@@ -441,7 +441,7 @@ final class PermissionUtilityTest extends TestCase
 
     public function testIsStatusAllowedForUserReturnsTrueWhenAllowedListEmpty(): void
     {
-        $GLOBALS['BE_USER'] = $this->createMockBackendUser(false, ['usergroup' => '1,2']);
+        $GLOBALS['BE_USER'] = $this->createMockBackendUser(false, []);
         $this->mockConnectionPoolReturningGroupColumnValues('tx_ximatypo3contentplanner_allowed_statuses', []);
 
         self::assertTrue(PermissionUtility::isStatusAllowedForUser(5));
@@ -449,7 +449,7 @@ final class PermissionUtilityTest extends TestCase
 
     public function testIsStatusAllowedForUserReturnsTrueWhenStatusInAllowedList(): void
     {
-        $GLOBALS['BE_USER'] = $this->createMockBackendUser(false, ['usergroup' => '1,2']);
+        $GLOBALS['BE_USER'] = $this->createMockBackendUser(false, []);
         $this->mockConnectionPoolReturningGroupColumnValues('tx_ximatypo3contentplanner_allowed_statuses', ['1,3']);
 
         self::assertTrue(PermissionUtility::isStatusAllowedForUser(3));
@@ -457,7 +457,7 @@ final class PermissionUtilityTest extends TestCase
 
     public function testIsStatusAllowedForUserReturnsFalseWhenStatusNotInAllowedList(): void
     {
-        $GLOBALS['BE_USER'] = $this->createMockBackendUser(false, ['usergroup' => '1,2']);
+        $GLOBALS['BE_USER'] = $this->createMockBackendUser(false, []);
         $this->mockConnectionPoolReturningGroupColumnValues('tx_ximatypo3contentplanner_allowed_statuses', ['1,3']);
 
         self::assertFalse(PermissionUtility::isStatusAllowedForUser(9));
@@ -467,7 +467,7 @@ final class PermissionUtilityTest extends TestCase
 
     public function testIsTableAllowedForUserReturnsTrueWhenAllowedListEmpty(): void
     {
-        $GLOBALS['BE_USER'] = $this->createMockBackendUser(false, ['usergroup' => '1,2']);
+        $GLOBALS['BE_USER'] = $this->createMockBackendUser(false, []);
         $this->mockConnectionPoolReturningGroupColumnValues('tx_ximatypo3contentplanner_allowed_tables', []);
 
         self::assertTrue(PermissionUtility::isTableAllowedForUser('pages'));
@@ -475,7 +475,7 @@ final class PermissionUtilityTest extends TestCase
 
     public function testIsTableAllowedForUserReturnsTrueWhenTableInAllowedList(): void
     {
-        $GLOBALS['BE_USER'] = $this->createMockBackendUser(false, ['usergroup' => '1,2']);
+        $GLOBALS['BE_USER'] = $this->createMockBackendUser(false, []);
         $this->mockConnectionPoolReturningGroupColumnValues('tx_ximatypo3contentplanner_allowed_tables', ['pages,tt_content']);
 
         self::assertTrue(PermissionUtility::isTableAllowedForUser('tt_content'));
@@ -483,7 +483,7 @@ final class PermissionUtilityTest extends TestCase
 
     public function testIsTableAllowedForUserReturnsFalseWhenTableNotInAllowedList(): void
     {
-        $GLOBALS['BE_USER'] = $this->createMockBackendUser(false, ['usergroup' => '1,2']);
+        $GLOBALS['BE_USER'] = $this->createMockBackendUser(false, []);
         $this->mockConnectionPoolReturningGroupColumnValues('tx_ximatypo3contentplanner_allowed_tables', ['pages,tt_content']);
 
         self::assertFalse(PermissionUtility::isTableAllowedForUser('tx_news_domain_model_news'));
@@ -493,11 +493,11 @@ final class PermissionUtilityTest extends TestCase
     {
         $column = 'tx_ximatypo3contentplanner_allowed_tables';
 
-        $GLOBALS['BE_USER'] = $this->createMockBackendUser(false, ['uid' => 1, 'usergroup' => '1']);
+        $GLOBALS['BE_USER'] = $this->createMockBackendUser(false, ['uid' => 1]);
         $this->mockConnectionPoolReturningGroupColumnValues($column, ['pages']);
         self::assertFalse(PermissionUtility::isTableAllowedForUser('tt_content'));
 
-        $GLOBALS['BE_USER'] = $this->createMockBackendUser(false, ['uid' => 2, 'usergroup' => '2']);
+        $GLOBALS['BE_USER'] = $this->createMockBackendUser(false, ['uid' => 2]);
         $this->mockConnectionPoolReturningGroupColumnValues($column, ['tt_content']);
         self::assertTrue(PermissionUtility::isTableAllowedForUser('tt_content'));
     }
@@ -506,7 +506,7 @@ final class PermissionUtilityTest extends TestCase
 
     public function testCanChangeStatusReturnsTrueWhenSpecificStatusAllowed(): void
     {
-        $GLOBALS['BE_USER'] = $this->createMockBackendUser(false, ['usergroup' => '1,2'], [
+        $GLOBALS['BE_USER'] = $this->createMockBackendUser(false, [], [
             'custom_options:tx_ximatypo3contentplanner:status-change' => true,
         ]);
         $this->mockConnectionPoolReturningGroupColumnValues('tx_ximatypo3contentplanner_allowed_statuses', ['1,3']);
@@ -516,7 +516,7 @@ final class PermissionUtilityTest extends TestCase
 
     public function testCanChangeStatusReturnsFalseWhenSpecificStatusNotAllowed(): void
     {
-        $GLOBALS['BE_USER'] = $this->createMockBackendUser(false, ['usergroup' => '1,2'], [
+        $GLOBALS['BE_USER'] = $this->createMockBackendUser(false, [], [
             'custom_options:tx_ximatypo3contentplanner:status-change' => true,
         ]);
         $this->mockConnectionPoolReturningGroupColumnValues('tx_ximatypo3contentplanner_allowed_statuses', ['1,3']);
@@ -564,6 +564,9 @@ final class PermissionUtilityTest extends TestCase
             /** @var array<string, mixed> */
             public array $user;
 
+            /** @var array<int, int> */
+            public array $userGroupsUID = [1, 2];
+
             /**
              * @param array<string, mixed> $user
              * @param array<string, bool>  $permissions
@@ -573,7 +576,6 @@ final class PermissionUtilityTest extends TestCase
                 $this->user = array_merge([
                     'uid' => 1,
                     'username' => 'test_user',
-                    'usergroup' => '1,2',
                     'tx_ximatypo3contentplanner_hide' => 0,
                 ], $user);
             }

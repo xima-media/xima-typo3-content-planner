@@ -1,0 +1,8 @@
+"be_groups"
+,"uid","pid","title","subgroup","tx_ximatypo3contentplanner_allowed_statuses","tx_ximatypo3contentplanner_allowed_tables","deleted","hidden"
+,1,0,"Parent group","2","","",0,0
+,2,0,"Restricted subgroup","","1","pages",0,0
+"be_users"
+,"uid","pid","username","admin","usergroup","disable","deleted"
+,3,0,"via-subgroup",0,"1",0,0
+,4,0,"direct-group",0,"2",0,0
