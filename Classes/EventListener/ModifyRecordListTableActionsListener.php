@@ -41,7 +41,8 @@ final readonly class ModifyRecordListTableActionsListener
 
     public function __invoke(ModifyRecordListTableActionsEvent $event): void
     {
-        if ($event->hasAction('Status')) {
+        // The core adds "edit" only if the user may edit records of this table on this page
+        if ($event->hasAction('Status') || !$event->hasAction('edit')) {
             return;
         }
 

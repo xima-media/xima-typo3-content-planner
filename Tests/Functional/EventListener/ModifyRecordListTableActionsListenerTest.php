@@ -151,6 +151,16 @@ final class ModifyRecordListTableActionsListenerTest extends AbstractFunctionalT
     }
 
     #[Test]
+    public function addsNoActionWhenCoreOffersNoEditAction(): void
+    {
+        $event = $this->createEvent('pages', [1], []);
+
+        $this->subject->__invoke($event);
+
+        self::assertFalse($event->hasAction('Status'));
+    }
+
+    #[Test]
     public function addsNoActionWithoutTablePermission(): void
     {
         $this->loginRestrictedUser(33);
@@ -183,14 +193,15 @@ final class ModifyRecordListTableActionsListenerTest extends AbstractFunctionalT
     }
 
     /**
-     * @param int[] $recordIds
+     * @param int[]                 $recordIds
+     * @param array<string, string> $actions
      */
-    private function createEvent(string $table, array $recordIds = [1]): ModifyRecordListTableActionsEvent
+    private function createEvent(string $table, array $recordIds = [1], array $actions = ['edit' => '<button>edit</button>']): ModifyRecordListTableActionsEvent
     {
         $recordList = $this->get(DatabaseRecordList::class);
         $recordList->id = 1;
         $recordList->table = '';
 
-        return new ModifyRecordListTableActionsEvent([], $table, $recordIds, $recordList);
+        return new ModifyRecordListTableActionsEvent($actions, $table, $recordIds, $recordList);
     }
 }

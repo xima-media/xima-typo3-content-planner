@@ -1,8 +1,8 @@
 /**
 * Module: @xima/ximatypo3contentplanner/record-list-status
 *
-* Handles status changes in record list dropdowns via AJAX
-* to ensure proper page refresh after status change.
+* Handles status changes in record list dropdowns and in the
+* multi-record selection bar via AJAX, then refreshes the list.
 */
 import AjaxRequest from "@typo3/core/ajax/ajax-request.js"
 import RegularEvent from "@typo3/core/event/regular-event.js"
@@ -24,7 +24,6 @@ class RecordListStatus {
 
     // The core dispatches this for the multi-record selection bar with the checked rows only
     new RegularEvent('multiRecordSelection:action:' + BULK_STATUS_ACTION, event => {
-      event.preventDefault()
       this.changeStatusOfSelection(event.detail)
     }).bindTo(document)
   }
@@ -67,6 +66,10 @@ class RecordListStatus {
       .post({data: {[tableName]: records}})
       .then(async result => {
         const response = await result.resolve()
+        if (response.hasErrors) {
+          response.messages.forEach(message => top.TYPO3.Notification.error(message.title, message.message))
+        }
+        // Records without errors are already saved, so the list is refreshed either way
         this.handleResult(!response.hasErrors, isReset)
       })
       .catch(error => this.handleError(error, isReset))
@@ -78,11 +81,9 @@ class RecordListStatus {
       success ? "success" : "failure"
     )
 
-    if (success) {
-      top.document.dispatchEvent(new CustomEvent("typo3:pagetree:refresh"))
-      top.document.dispatchEvent(new CustomEvent("typo3:filestoragetree:refresh"))
-      Viewport.ContentContainer.refresh()
-    }
+    top.document.dispatchEvent(new CustomEvent("typo3:pagetree:refresh"))
+    top.document.dispatchEvent(new CustomEvent("typo3:filestoragetree:refresh"))
+    Viewport.ContentContainer.refresh()
   }
 
   handleError(error, isReset) {
