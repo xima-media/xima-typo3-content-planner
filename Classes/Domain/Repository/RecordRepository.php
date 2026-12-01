@@ -14,19 +14,15 @@ declare(strict_types=1);
 namespace Xima\XimaTypo3ContentPlanner\Domain\Repository;
 
 use Doctrine\DBAL\Exception;
-use TYPO3\CMS\Core\Cache\Frontend\FrontendInterface;
 use TYPO3\CMS\Core\Database\{Connection, ConnectionPool};
 use TYPO3\CMS\Core\Database\Query\Restriction\{EndTimeRestriction, HiddenRestriction, StartTimeRestriction};
 use TYPO3\CMS\Core\Utility\GeneralUtility;
-use TYPO3\CMS\Extbase\DomainObject\AbstractEntity;
 use Xima\XimaTypo3ContentPlanner\Configuration;
 use Xima\XimaTypo3ContentPlanner\Utility\Data\{BatchedRowFilter, RecordRestrictionUtility};
 use Xima\XimaTypo3ContentPlanner\Utility\ExtensionUtility;
 use Xima\XimaTypo3ContentPlanner\Utility\Security\PermissionUtility;
 
-use function count;
 use function in_array;
-use function is_array;
 use function sprintf;
 
 /**
@@ -52,7 +48,7 @@ class RecordRepository
         Configuration::FIELD_COMMENTS,
     ];
 
-    public function __construct(private readonly FrontendInterface $cache, private readonly ConnectionPool $connectionPool) {}
+    public function __construct(private readonly ConnectionPool $connectionPool) {}
 
     /**
      * @return array<int, array<string, mixed>>|bool
@@ -128,12 +124,6 @@ class RecordRepository
      */
     public function findByPid(string $table, ?int $pid = null, bool $orderByTstamp = true, bool $ignoreVisibilityRestriction = false): array
     {
-        $cacheIdentifier = sprintf('%s--%s--p%s', Configuration::CACHE_IDENTIFIER, $table, $pid);
-        $cachedResult = $this->cache->get($cacheIdentifier);
-        if (is_array($cachedResult)) {
-            return $cachedResult;
-        }
-
         $queryBuilder = $this->connectionPool->getQueryBuilderForTable($table);
 
         if ($ignoreVisibilityRestriction) {
@@ -162,14 +152,8 @@ class RecordRepository
             );
         }
 
-        $result = $query->executeQuery()
+        return $query->executeQuery()
             ->fetchAllAssociative();
-
-        if (count($result) > 0) {
-            $this->cache->set($cacheIdentifier, $result, $this->collectCacheTags($table, $result, $pid));
-        }
-
-        return $result;
     }
 
     /**
@@ -418,27 +402,5 @@ class RecordRepository
         ];
 
         return '(SELECT '.implode(',', $selects).' FROM '.$table.' x WHERE tx_ximatypo3contentplanner_status IS NOT NULL AND tx_ximatypo3contentplanner_status != 0'.RecordRestrictionUtility::buildLiveRestrictionSql($table).$additionalWhere.')';
-    }
-
-    /**
-     * @param array<int, array<string, mixed>> $data
-     *
-     * @return string[]
-     */
-    private function collectCacheTags(string $table, array $data, ?int $pid): array
-    {
-        $tags = [];
-        /* @var $item AbstractEntity */
-        foreach ($data as $item) {
-            if (null !== $item['uid']) {
-                $tags[] = $table.'_'.$item['uid'];
-            }
-        }
-
-        if ((bool) $pid) {
-            $tags[] = $table.'__pageId__'.$pid;
-        }
-
-        return $tags;
     }
 }

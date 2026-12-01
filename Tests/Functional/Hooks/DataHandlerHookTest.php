@@ -64,23 +64,6 @@ final class DataHandlerHookTest extends AbstractFunctionalTestCase
     }
 
     #[Test]
-    public function deletingAStatusIsVisibleToTheNextCachedRead(): void
-    {
-        $this->importSharedDataSet('status.csv');
-        $this->importCSVDataSet(__DIR__.'/Fixtures/status_pages.csv');
-        $recordRepository = $this->get(RecordRepository::class);
-
-        // Warm the listing cache while page 1 still reports status 1.
-        self::assertSame(1, $this->cachedStatusOfPage($recordRepository, 1));
-
-        $this->deleteStatus(1);
-
-        // The clearing is a raw write, so without an explicit flush the listing keeps
-        // serving a status whose record is gone.
-        self::assertNull($this->cachedStatusOfPage($recordRepository, 1), 'findByPid() served a deleted status');
-    }
-
-    #[Test]
     public function deletingAStatusLeavesOtherStatusesAlone(): void
     {
         $this->importSharedDataSet('status.csv');
@@ -428,17 +411,6 @@ final class DataHandlerHookTest extends AbstractFunctionalTestCase
         $dataHandler->start([], [self::STATUS_TABLE => [$uid => ['delete' => 1]]]);
         $dataHandler->process_cmdmap();
         self::assertSame([], $dataHandler->errorLog);
-    }
-
-    private function cachedStatusOfPage(RecordRepository $recordRepository, int $uid): ?int
-    {
-        foreach ($recordRepository->findByPid('pages', 0) as $row) {
-            if ((int) $row['uid'] === $uid) {
-                return null === $row[Configuration::FIELD_STATUS] ? null : (int) $row[Configuration::FIELD_STATUS];
-            }
-        }
-
-        return null;
     }
 
     private function statusOfPage(int $uid): ?int

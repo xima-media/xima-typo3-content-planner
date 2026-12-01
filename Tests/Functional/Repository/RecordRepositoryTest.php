@@ -17,6 +17,7 @@ use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use Xima\XimaTypo3ContentPlanner\Domain\Repository\{CommentRepository, RecordRepository};
 use Xima\XimaTypo3ContentPlanner\Tests\Functional\AbstractFunctionalTestCase;
+use Xima\XimaTypo3ContentPlanner\Utility\PlannerUtility;
 
 /**
  * RecordRepositoryTest.
@@ -134,12 +135,25 @@ final class RecordRepositoryTest extends AbstractFunctionalTestCase
     }
 
     #[Test]
-    public function findByPidReturnsCachedResultOnSecondCall(): void
+    public function findByPidResultDependsOnVisibilityFlagAcrossCalls(): void
     {
-        $first = $this->subject->findByPid('pages', 1);
-        $second = $this->subject->findByPid('pages', 1);
+        $withoutHidden = $this->subject->findByPid('pages', 1);
+        $withHidden = $this->subject->findByPid('pages', 1, ignoreVisibilityRestriction: true);
 
-        self::assertSame($first, $second);
+        self::assertNotContains(6, array_map(static fn (array $row): int => (int) $row['uid'], $withoutHidden));
+        self::assertContains(6, array_map(static fn (array $row): int => (int) $row['uid'], $withHidden));
+    }
+
+    #[Test]
+    public function findByPidReflectsStatusUpdatedThroughPlannerUtility(): void
+    {
+        $before = $this->subject->findByPid('pages', 1);
+        self::assertNotContains(4, array_map(static fn (array $row): int => (int) $row['uid'], $before));
+
+        PlannerUtility::updateStatusForRecord('pages', 4, 2);
+
+        $after = $this->subject->findByPid('pages', 1);
+        self::assertContains(4, array_map(static fn (array $row): int => (int) $row['uid'], $after));
     }
 
     #[Test]

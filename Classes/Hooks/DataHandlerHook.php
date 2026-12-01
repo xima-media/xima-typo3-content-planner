@@ -124,13 +124,6 @@ final readonly class DataHandlerHook // @phpstan-ignore-line complexity.classLik
             foreach (ExtensionUtility::getRecordTables() as $recordTable) {
                 $this->statusChangeManager->clearStatusOfExtensionRecords($recordTable, (int) $id);
             }
-
-            // Those are raw writes, so clearCachePostProc() never hears about them: the tags
-            // the DataHandler reports describe the status record, while the cached listings
-            // are tagged by the record tables just emptied. Deleting a status is a rare
-            // administrative action, so flushing the extension's own cache wholesale is
-            // cheaper than working out which rows were touched.
-            $this->cache->flush();
         }
 
         if (Configuration::TABLE_COMMENT === $table) {
@@ -178,9 +171,6 @@ final readonly class DataHandlerHook // @phpstan-ignore-line complexity.classLik
     {
         $rawTags = $params['tags'] ?? [];
         $tags = array_is_list($rawTags) ? $rawTags : array_keys($rawTags);
-        if (array_key_exists('uid_page', $params) && array_key_exists('table', $params)) {
-            $tags[] = $params['table'].'__pageId__'.$params['uid_page'];
-        }
         $this->cache->flushByTags($tags);
     }
 
