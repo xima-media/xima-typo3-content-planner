@@ -177,7 +177,7 @@ final class DataHandlerHookTest extends AbstractFunctionalTestCase
         $this->importCSVDataSet(__DIR__.'/Fixtures/comments.csv');
         $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
         // Comment uid 2 is itself a reply to root comment uid 1.
-        $fields = ['content' => 'reply to a reply', 'parent_uid' => 2];
+        $fields = ['content' => 'reply to a reply', 'foreign_table' => 'pages', 'foreign_uid' => 10, 'parent_uid' => 2];
 
         $this->createHook()->processDatamap_preProcessFieldArray($fields, Configuration::TABLE_COMMENT, 'NEW1', $dataHandler);
 
@@ -203,7 +203,7 @@ final class DataHandlerHookTest extends AbstractFunctionalTestCase
         $this->importCSVDataSet(__DIR__.'/Fixtures/comments.csv');
         $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
         // Comment uid 1 is a root comment (parent_uid 0), so no redirection is needed.
-        $fields = ['content' => 'reply to root', 'parent_uid' => 1];
+        $fields = ['content' => 'reply to root', 'foreign_table' => 'pages', 'foreign_uid' => 10, 'parent_uid' => 1];
 
         $this->createHook()->processDatamap_preProcessFieldArray($fields, Configuration::TABLE_COMMENT, 'NEW3', $dataHandler);
 

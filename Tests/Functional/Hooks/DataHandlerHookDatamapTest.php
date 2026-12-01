@@ -142,6 +142,41 @@ final class DataHandlerHookDatamapTest extends AbstractFunctionalTestCase
 
     #[Test]
     #[DataProvider('datamapOrders')]
+    public function newCommentOfANonAdminIgnoresAForeignAuthor(bool $pageFirst): void
+    {
+        $this->loginBackendUser(self::COMMENTER);
+
+        $dataHandler = $this->save($pageFirst, ['NEW1' => $this->newComment(['author' => self::ADMIN])]);
+
+        self::assertSame(self::COMMENTER, (int) $this->comment((int) $dataHandler->substNEWwithIDs['NEW1'])['author']);
+    }
+
+    #[Test]
+    #[DataProvider('usersAndDatamapOrders')]
+    public function replyToACommentOfAnotherRecordBecomesARootComment(int $user, bool $pageFirst): void
+    {
+        $this->loginBackendUser($user);
+
+        $dataHandler = $this->save($pageFirst, ['NEW1' => $this->newComment(['author' => $user, 'parent_uid' => 4])]);
+
+        self::assertSame(0, (int) $this->comment((int) $dataHandler->substNEWwithIDs['NEW1'])['parent_uid']);
+    }
+
+    /**
+     * @return array<string, array{int, bool}>
+     */
+    public static function usersAndDatamapOrders(): array
+    {
+        return [
+            'commenter, comment table first' => [self::COMMENTER, false],
+            'commenter, comment table second' => [self::COMMENTER, true],
+            'admin, comment table first' => [self::ADMIN, false],
+            'admin, comment table second' => [self::ADMIN, true],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('datamapOrders')]
     public function replyToAReplyIsAttachedToTheRootComment(bool $pageFirst): void
     {
         $this->loginBackendUser(self::ADMIN);
