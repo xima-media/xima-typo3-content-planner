@@ -51,7 +51,7 @@ ddev composer test:coverage    # both suites, merged with phpcov into .Build/cov
 ```
 
 - Functional tests extend `Tests\Functional\AbstractFunctionalTestCase` (loads the extension, provides `loginBackendUser()` and `setUpBackendRequest()`). CSV fixtures live in `Fixtures/` subfolders.
-- `RecordRepository::findAllByFilter()` builds raw UNION SQL that is invalid on SQLite, so it and its callers (for example `StatusOverviewDataProvider`) are not covered by the functional suite.
+- `RecordRepository::findAllByFilter()` builds raw UNION SQL that is invalid on SQLite, so it and its callers (for example `StatusOverviewDataProvider`) are not covered by the functional suite. `RecordRepositoryFilterTest` skips on SQLite; run it against the DDEV database with `ddev exec env typo3DatabaseDriver=mysqli typo3DatabaseHost=db typo3DatabaseUsername=root typo3DatabasePassword=root typo3DatabaseName=ft vendor/bin/phpunit -c phpunit.functional.xml --no-coverage --filter RecordRepositoryFilterTest`.
 - CI (`.github/workflows/tests.yml`, reusable workflow) runs PHP 8.2 to 8.5 against TYPO3 13.4 and 14.3 with highest and lowest dependencies.
 
 ## Code style and static analysis

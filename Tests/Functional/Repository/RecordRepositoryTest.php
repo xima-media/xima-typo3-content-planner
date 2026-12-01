@@ -254,5 +254,6 @@ final class RecordRepositoryTest extends AbstractFunctionalTestCase
     // under SQLite (the functional test driver). It is therefore not covered here, together with
     // the private helpers it exclusively calls (applyFilterConditions, buildSearchCondition,
     // getTitleFieldForSearch, buildUnionQueriesForTables, buildWhereClauseForTable,
-    // filterResultsByPermission, getSqlByTable, getSqlForFileMetadata, getSqlForFolders).
+    // getSqlByTable, getSqlForFileMetadata, getSqlForFolders). RecordRepositoryFilterTest covers
+    // it on MySQL/MariaDB only.
 }
