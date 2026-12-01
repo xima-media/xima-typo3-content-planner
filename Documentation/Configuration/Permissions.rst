@@ -48,6 +48,7 @@ Comment Permissions
 
 **Create Comments** (`tx_ximatypo3contentplanner:comment-create`)
     Allow creating new comments on records.
+    The permission is checked when the comment is saved. A comment is also rejected if the record it belongs to does not exist, is not a content planner record or is not visible to the user (page access and *Tables (listing)* for its table). Administrators are exempt from the permission and access checks.
 
 **Edit Own Comments** (`tx_ximatypo3contentplanner:comment-edit-own`)
     Allow editing of comments created by the user themselves.

@@ -28,7 +28,7 @@ use Xima\XimaTypo3ContentPlanner\Domain\Repository\{CommentRepository, RecordRep
 use Xima\XimaTypo3ContentPlanner\Event\{CommentCreatedEvent, CommentResolvedEvent};
 use Xima\XimaTypo3ContentPlanner\Manager\StatusChangeManager;
 use Xima\XimaTypo3ContentPlanner\Utility\ExtensionUtility;
-use Xima\XimaTypo3ContentPlanner\Utility\Security\PermissionUtility;
+use Xima\XimaTypo3ContentPlanner\Utility\Security\{CommentCreationGuard, PermissionUtility};
 
 use function array_key_exists;
 use function is_array;
@@ -56,24 +56,25 @@ final readonly class DataHandlerHook // @phpstan-ignore-line complexity.classLik
     /**
      * Hook: processDatamap_preProcessFieldArray.
      *
+     * Setting $incomingFieldArray to null makes the core skip the record: it is neither written
+     * nor given an id, so a reference to it from an inline field resolves to nothing.
+     *
      * @param array<string, mixed> $incomingFieldArray
-     * @param string               $table
-     * @param string|int           $id
+     *
+     * @param-out array<string, mixed>|null $incomingFieldArray
+     *
+     * @param string     $table
+     * @param string|int $id
      *
      * @throws Exception
      */
-    public function processDatamap_preProcessFieldArray(array &$incomingFieldArray, $table, $id, DataHandler $dataHandler): void
+    public function processDatamap_preProcessFieldArray(&$incomingFieldArray, $table, $id, DataHandler $dataHandler): void
     {
-        // The core iterates over a copy of the datamap and only evaluates $incomingFieldArray, so
-        // comment fields must be changed there. Runs before the integer-id early return below,
-        // because a new comment has a "NEW..." id. The origin and edit guards go first, so to-dos are
-        // only counted from content that is actually stored.
         if (Configuration::TABLE_COMMENT === $table) {
-            $incomingFieldArray = $this->dropCommentOriginChanges($incomingFieldArray, $id);
-            $incomingFieldArray = $this->checkCommentEdited($incomingFieldArray, $id);
-            $incomingFieldArray = $this->updateCommentTodo($incomingFieldArray);
-            $incomingFieldArray = $this->checkCommentResolved($incomingFieldArray);
-            $incomingFieldArray = $this->fixNewCommentEntry($incomingFieldArray, $id, $dataHandler);
+            $incomingFieldArray = $this->processCommentFields($incomingFieldArray, $id, $dataHandler);
+            if (null === $incomingFieldArray) {
+                return;
+            }
         }
 
         // The inline comments field of a record, not a comment row: its list is filtered, see below.
@@ -184,6 +185,55 @@ final readonly class DataHandlerHook // @phpstan-ignore-line complexity.classLik
         $rawTags = $params['tags'] ?? [];
         $tags = array_is_list($rawTags) ? $rawTags : array_keys($rawTags);
         $this->cache->flushByTags($tags);
+    }
+
+    /**
+     * The core iterates over a copy of the datamap and only evaluates $incomingFieldArray, so
+     * comment fields must be changed there. A new comment has a "NEW..." id and is checked first,
+     * so a denied comment is dropped before anything else is derived from it. The origin and edit
+     * guards go before the to-do count, so to-dos are only counted from content that is stored.
+     *
+     * @param array<string, mixed> $fields
+     *
+     * @return array<string, mixed>|null null drops the comment
+     */
+    private function processCommentFields(array $fields, string|int $id, DataHandler $dataHandler): ?array
+    {
+        if ($this->denyNewComment($fields, $id, $dataHandler)) {
+            return null;
+        }
+
+        $fields = $this->dropCommentOriginChanges($fields, $id);
+        $fields = $this->checkCommentEdited($fields, $id);
+        $fields = $this->updateCommentTodo($fields);
+        $fields = $this->checkCommentResolved($fields);
+
+        return $this->fixNewCommentEntry($fields, $id, $dataHandler);
+    }
+
+    /**
+     * Logs the denial when the user may not create the comment.
+     *
+     * @param array<string, mixed> $fields
+     */
+    private function denyNewComment(array $fields, string|int $id, DataHandler $dataHandler): bool
+    {
+        if (MathUtility::canBeInterpretedAsInteger($id) || CommentCreationGuard::isAllowed($fields, $dataHandler->BE_USER)) {
+            return false;
+        }
+
+        $dataHandler->log(
+            Configuration::TABLE_COMMENT,
+            0,
+            SystemLogDatabaseAction::INSERT,
+            null,
+            SystemLogErrorClassification::USER_ERROR,
+            'Attempt to create comment on "{table}:{uid}" without permission',
+            null,
+            ['table' => (string) ($fields['foreign_table'] ?? ''), 'uid' => (int) ($fields['foreign_uid'] ?? 0)],
+        );
+
+        return true;
     }
 
     /**
