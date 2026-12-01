@@ -54,10 +54,22 @@ final class CommentCreationGuard
         $GLOBALS['BE_USER'] = $backendUser;
         try {
             return PermissionUtility::canCreateComment()
-                && (null === $record || PermissionUtility::checkAccessForRecord($foreignTable, $record));
+                && (null === $record || self::isNotBoundToAPage($foreignTable, $record) || PermissionUtility::checkAccessForRecord($foreignTable, $record));
         } finally {
             $GLOBALS['BE_USER'] = $previousUser;
         }
+    }
+
+    /**
+     * Folder status rows and file metadata sit on pid 0, which no page permission covers, so the page
+     * based access check would reject them for every non-admin. The UI offers comments there on the
+     * create permission alone.
+     *
+     * @param array<string, mixed> $record
+     */
+    private static function isNotBoundToAPage(string $table, array $record): bool
+    {
+        return 'pages' !== $table && 0 === (int) ($record['pid'] ?? 0);
     }
 
     /**

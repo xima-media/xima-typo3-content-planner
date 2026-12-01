@@ -19,7 +19,7 @@ use TYPO3\CMS\Core\DataHandling\DataHandler;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use Xima\XimaTypo3ContentPlanner\Configuration;
 use Xima\XimaTypo3ContentPlanner\Tests\Functional\AbstractFunctionalTestCase;
-use Xima\XimaTypo3ContentPlanner\Utility\PlannerUtility;
+use Xima\XimaTypo3ContentPlanner\Utility\{ExtensionUtility, PlannerUtility};
 
 use function sprintf;
 
@@ -225,6 +225,45 @@ final class DataHandlerHookNewCommentTest extends AbstractFunctionalTestCase
 
         PlannerUtility::addCommentsToRecord('pages', 20, 'Programmatic comment', 2);
 
+        self::assertSame(1, $this->commentCount());
+    }
+
+    #[Test]
+    #[DataProvider('datamapOrders')]
+    public function creatorMayNotCommentOnARootPageOutsideTheMounts(bool $pageFirst): void
+    {
+        $this->loginBackendUser(self::COMMENTER);
+
+        // Page 2 has pid 0 like a folder row, but it is a page and needs the page access check
+        $dataHandler = $this->save($pageFirst, $this->newComment(2));
+
+        $this->assertDenied($dataHandler, 'pages:2');
+    }
+
+    #[Test]
+    public function creatorMayCommentOnAFolder(): void
+    {
+        $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS'][Configuration::EXT_KEY]['enableFilelistSupport'] = 1;
+        $this->importCSVDataSet(__DIR__.'/Fixtures/newcomment_folder.csv');
+        self::assertTrue(ExtensionUtility::isRegisteredRecordTable(Configuration::TABLE_FOLDER), 'folders must be registered');
+        $this->loginBackendUser(7);
+
+        $dataHandler = $this->saveRaw([Configuration::TABLE_COMMENT => ['NEW1' => $this->newComment(1, ['foreign_table' => Configuration::TABLE_FOLDER])]]);
+
+        self::assertSame([], $dataHandler->errorLog);
+        self::assertSame(1, $this->commentCount());
+    }
+
+    #[Test]
+    public function adminMayCommentOnAFolder(): void
+    {
+        $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS'][Configuration::EXT_KEY]['enableFilelistSupport'] = 1;
+        $this->importCSVDataSet(__DIR__.'/Fixtures/newcomment_folder.csv');
+        $this->loginBackendUser(self::ADMIN);
+
+        $dataHandler = $this->saveRaw([Configuration::TABLE_COMMENT => ['NEW1' => $this->newComment(1, ['foreign_table' => Configuration::TABLE_FOLDER])]]);
+
+        self::assertSame([], $dataHandler->errorLog);
         self::assertSame(1, $this->commentCount());
     }
 
