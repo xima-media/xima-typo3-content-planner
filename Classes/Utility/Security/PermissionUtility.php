@@ -402,9 +402,8 @@ class PermissionUtility
         // Resolved by the core including subgroups, unlike the raw usergroup column
         $userGroupIds = $backendUser->userGroupsUID;
 
+        // Not cached: the groups may not be resolved yet, and the lookup costs no query
         if ([] === $userGroupIds) {
-            self::$allowedValuesCache[$userUid][$column] = [];
-
             return [];
         }
 

@@ -447,6 +447,28 @@ final class PermissionUtilityTest extends TestCase
         self::assertTrue(PermissionUtility::isStatusAllowedForUser(5));
     }
 
+    public function testIsStatusAllowedForUserSkipsTheQueryWithoutResolvedGroups(): void
+    {
+        $backendUser = $this->createMockBackendUser(false, ['uid' => 5]);
+        $backendUser->userGroupsUID = [];
+        $GLOBALS['BE_USER'] = $backendUser;
+
+        self::assertTrue(PermissionUtility::isStatusAllowedForUser(5));
+    }
+
+    public function testRestrictionAppliesOnceGroupsAreResolved(): void
+    {
+        $backendUser = $this->createMockBackendUser(false, ['uid' => 5]);
+        $backendUser->userGroupsUID = [];
+        $GLOBALS['BE_USER'] = $backendUser;
+        PermissionUtility::isStatusAllowedForUser(5);
+
+        $backendUser->userGroupsUID = [1];
+        $this->mockConnectionPoolReturningGroupColumnValues('tx_ximatypo3contentplanner_allowed_statuses', ['1,3']);
+
+        self::assertFalse(PermissionUtility::isStatusAllowedForUser(5));
+    }
+
     public function testIsStatusAllowedForUserReturnsTrueWhenStatusInAllowedList(): void
     {
         $GLOBALS['BE_USER'] = $this->createMockBackendUser(false, []);
