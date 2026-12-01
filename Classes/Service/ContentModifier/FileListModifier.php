@@ -115,23 +115,15 @@ class FileListModifier extends AbstractModifier implements ModifierInterface
             $content,
         );
 
-        if ($isContainerHidden) {
-            // Folder is empty: inject into t3-filelist-info-container instead
-            $result = preg_replace(
-                '/(<div\b[^>]*class="[^"]*t3-filelist-info-container[^"]*"[^>]*>)/is',
-                '$1'.$headerContent,
-                $content,
-            );
-        } else {
-            // Normal case: inject into t3-filelist-container
-            $result = preg_replace(
-                '/(<div\b[^>]*class="[^"]*t3-filelist-container[^"]*"[^>]*>)/is',
-                '$1'.$headerContent,
-                $content,
-            );
-        }
+        // An empty folder hides t3-filelist-container, so the header goes into t3-filelist-info-container instead
+        $containerClass = $isContainerHidden ? 't3-filelist-info-container' : 't3-filelist-container';
 
-        return $result ?? $content;
+        return $this->insertAroundMatches(
+            '/<div\b[^>]*class="[^"]*'.$containerClass.'[^"]*"[^>]*>/is',
+            $content,
+            '',
+            $headerContent,
+        );
     }
 
     private function extractFolderName(string $combinedIdentifier): string
@@ -206,8 +198,7 @@ class FileListModifier extends AbstractModifier implements ModifierInterface
             $combinedIdentifier = $subfolder['combined_identifier'];
             $dropdown = $this->buildDropdown($status, $this->listSelectionService->generateFolderSelection($combinedIdentifier));
             $pattern = '/<tr\b[^>]*data-filelist-identifier="'.preg_quote($combinedIdentifier, '/').'"[^>]*>.*?<div class="btn-group">/is';
-            // A callback instead of a replacement string, so "$1" or "\1" in a status title stays literal.
-            $content = preg_replace_callback($pattern, static fn (array $match): string => $match[0].$dropdown, $content) ?? $content;
+            $content = $this->insertAroundMatches($pattern, $content, '', $dropdown);
         }
 
         return $content;
@@ -236,20 +227,10 @@ class FileListModifier extends AbstractModifier implements ModifierInterface
 
     private function injectFileListStyles(string $content, string $css, bool $isTilesView): string
     {
-        if ($isTilesView) {
-            $result = preg_replace(
-                '/(<div\b[^>]*class="[^"]*resource-tiles[^"]*"[^>]*>)/is',
-                '<style>'.$css.'</style>$1',
-                $content,
-            );
-        } else {
-            $result = preg_replace(
-                '/(<table\b[^>]*id="typo3-filelist"[^>]*>)/is',
-                '<style>'.$css.'</style>$1',
-                $content,
-            );
-        }
+        $pattern = $isTilesView
+            ? '/<div\b[^>]*class="[^"]*resource-tiles[^"]*"[^>]*>/is'
+            : '/<table\b[^>]*id="typo3-filelist"[^>]*>/is';
 
-        return $result ?? $content;
+        return $this->insertAroundMatches($pattern, $content, '<style>'.$css.'</style>');
     }
 }
