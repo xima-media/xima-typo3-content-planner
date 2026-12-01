@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Xima\XimaTypo3ContentPlanner\Utility\Data;
 
+use function array_slice;
 use function count;
 
 /**
@@ -37,29 +38,16 @@ final class BatchedRowFilter
     public static function collect(callable $fetch, callable $accept, int $limit, int $batchSize, int $maxBatches): array
     {
         $accepted = [];
-        if ($limit < 1) {
-            return $accepted;
-        }
 
-        for ($batch = 0; $batch < $maxBatches; ++$batch) {
+        for ($batch = 0; $batch < $maxBatches && count($accepted) < $limit; ++$batch) {
             $rows = $fetch($batch * $batchSize, $batchSize);
-
-            foreach ($rows as $row) {
-                if (!$accept($row)) {
-                    continue;
-                }
-
-                $accepted[] = $row;
-                if (count($accepted) >= $limit) {
-                    return $accepted;
-                }
-            }
+            $accepted = [...$accepted, ...array_values(array_filter($rows, $accept))];
 
             if (count($rows) < $batchSize) {
                 break;
             }
         }
 
-        return $accepted;
+        return array_slice($accepted, 0, max(0, $limit));
     }
 }
