@@ -108,7 +108,11 @@ final class HistoryItem
             $this->loadRelatedRecord();
         }
 
-        if (!PermissionUtility::checkAccessForRecord($this->data['tablename'], $this->relatedRecord)) {
+        $table = $this->data['relatedRecordTablename'] ?? $this->data['tablename'];
+        // A comment row also shows the comment itself, so the comment table has to be readable as well
+        $granted = PermissionUtility::checkAccessForRecord($table, $this->relatedRecord)
+            && ($table === $this->data['tablename'] || PermissionUtility::checkAccessForRecord($this->data['tablename'], $this->relatedRecord));
+        if (!$granted) {
             $this->relatedRecord = false;
         }
         $this->relatedRecordResolved = true;
