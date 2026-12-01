@@ -152,6 +152,57 @@ final class DataHandlerHookDatamapTest extends AbstractFunctionalTestCase
     }
 
     /**
+     * @return array<string, array{int, int, bool}>
+     */
+    public static function usersCommentsAndDatamapOrders(): array
+    {
+        return [
+            'foreign comment, comment table first' => [self::COMMENTER, 1, false],
+            'foreign comment, comment table second' => [self::COMMENTER, 1, true],
+            'own comment, comment table first' => [self::COMMENTER, 3, false],
+            'own comment, comment table second' => [self::COMMENTER, 3, true],
+            'admin, comment table first' => [self::ADMIN, 1, false],
+            'admin, comment table second' => [self::ADMIN, 1, true],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('usersCommentsAndDatamapOrders')]
+    public function originOfAnExistingCommentCannotBeChanged(int $user, int $uid, bool $pageFirst): void
+    {
+        $this->loginBackendUser($user);
+        $before = $this->comment($uid);
+
+        $this->save($pageFirst, [$uid => [
+            'author' => 2,
+            'foreign_table' => 'tt_content',
+            'foreign_uid' => 99,
+            'parent_uid' => 2,
+        ]]);
+
+        $comment = $this->comment($uid);
+        self::assertSame((int) $before['author'], (int) $comment['author']);
+        self::assertSame('pages', $comment['foreign_table']);
+        self::assertSame(10, (int) $comment['foreign_uid']);
+        self::assertSame(0, (int) $comment['parent_uid']);
+    }
+
+    #[Test]
+    #[DataProvider('datamapOrders')]
+    public function newCommentStoresItsOrigin(bool $pageFirst): void
+    {
+        $this->loginBackendUser(self::COMMENTER);
+
+        $dataHandler = $this->save($pageFirst, ['NEW1' => $this->newComment(['author' => self::COMMENTER, 'parent_uid' => 1])]);
+
+        $comment = $this->comment((int) $dataHandler->substNEWwithIDs['NEW1']);
+        self::assertSame(self::COMMENTER, (int) $comment['author']);
+        self::assertSame('pages', $comment['foreign_table']);
+        self::assertSame(10, (int) $comment['foreign_uid']);
+        self::assertSame(1, (int) $comment['parent_uid']);
+    }
+
+    /**
      * @param array<string|int, array<string, mixed>> $comments
      */
     private function save(bool $pageFirst, array $comments): DataHandler

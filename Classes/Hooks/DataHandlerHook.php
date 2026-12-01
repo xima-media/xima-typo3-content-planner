@@ -40,6 +40,8 @@ use function array_key_exists;
  */
 final readonly class DataHandlerHook // @phpstan-ignore-line complexity.classLike
 {
+    private const COMMENT_ORIGIN_FIELDS = ['author', 'foreign_table', 'foreign_uid', 'parent_uid'];
+
     public function __construct(
         private FrontendInterface $cache,
         private StatusChangeManager $statusChangeManager,
@@ -61,9 +63,10 @@ final readonly class DataHandlerHook // @phpstan-ignore-line complexity.classLik
     {
         // The core iterates over a copy of the datamap and only evaluates $incomingFieldArray, so
         // comment fields must be changed there. Runs before the integer-id early return below,
-        // because a new comment has a "NEW..." id. The edit guard goes first, so to-dos are only
-        // counted from content that is actually stored.
+        // because a new comment has a "NEW..." id. The origin and edit guards go first, so to-dos are
+        // only counted from content that is actually stored.
         if (Configuration::TABLE_COMMENT === $table) {
+            $incomingFieldArray = $this->dropCommentOriginChanges($incomingFieldArray, $id);
             $incomingFieldArray = $this->checkCommentEdited($incomingFieldArray, $id);
             $incomingFieldArray = $this->updateCommentTodo($incomingFieldArray);
             $incomingFieldArray = $this->checkCommentResolved($incomingFieldArray);
@@ -406,6 +409,23 @@ final readonly class DataHandlerHook // @phpstan-ignore-line complexity.classLik
 
         // Unresolving: clear both fields
         return [...$fields, 'resolved_user' => 0, 'resolved_date' => 0];
+    }
+
+    /**
+     * Set on creation only, also for admins: a later change would bypass the reply flattening and
+     * leave comment counts and reply threads on the old record.
+     *
+     * @param array<string, mixed> $fields
+     *
+     * @return array<string, mixed>
+     */
+    private function dropCommentOriginChanges(array $fields, string|int $id): array
+    {
+        if (!MathUtility::canBeInterpretedAsInteger($id)) {
+            return $fields;
+        }
+
+        return array_diff_key($fields, array_flip(self::COMMENT_ORIGIN_FIELDS));
     }
 
     /**
