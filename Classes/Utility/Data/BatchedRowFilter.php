@@ -13,7 +13,6 @@ declare(strict_types=1);
 
 namespace Xima\XimaTypo3ContentPlanner\Utility\Data;
 
-use function array_slice;
 use function count;
 
 /**
@@ -41,13 +40,41 @@ final class BatchedRowFilter
 
         for ($batch = 0; $batch < $maxBatches && count($accepted) < $limit; ++$batch) {
             $rows = $fetch($batch * $batchSize, $batchSize);
-            $accepted = [...$accepted, ...array_values(array_filter($rows, $accept))];
+            $accepted = [...$accepted, ...self::acceptUpTo($rows, $accept, $limit - count($accepted))];
 
             if (count($rows) < $batchSize) {
                 break;
             }
         }
 
-        return array_slice($accepted, 0, max(0, $limit));
+        return $accepted;
+    }
+
+    /**
+     * Stops at $remaining accepted rows: $accept can be expensive (record permissions), so the
+     * rest of the batch is not evaluated.
+     *
+     * @template T
+     *
+     * @param list<T>           $rows
+     * @param callable(T): bool $accept
+     *
+     * @return list<T>
+     */
+    private static function acceptUpTo(array $rows, callable $accept, int $remaining): array
+    {
+        $accepted = [];
+
+        foreach ($rows as $row) {
+            if (count($accepted) >= $remaining) {
+                break;
+            }
+
+            if ($accept($row)) {
+                $accepted[] = $row;
+            }
+        }
+
+        return $accepted;
     }
 }

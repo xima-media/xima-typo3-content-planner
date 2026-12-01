@@ -50,8 +50,30 @@ final class ContentCommentDataProviderAccessTest extends AbstractFunctionalTestC
     }
 
     #[Test]
-    public function editorSeesAccessibleCommentBehindFirstFetchWindow(): void
+    public function editorSeesAccessibleCommentBehindTheDisplayLimit(): void
     {
+        $this->loginAs(2);
+
+        $items = (new ContentCommentDataProvider($this->get(ConnectionPool::class)))->getItems();
+
+        self::assertSame([31], $this->foreignUids($items));
+    }
+
+    #[Test]
+    public function editorSeesAccessibleCommentInASecondBatch(): void
+    {
+        // 100 newer comments on a page the editor may not see fill the whole first batch.
+        $connection = $this->get(ConnectionPool::class)->getConnectionForTable(Configuration::TABLE_COMMENT);
+        for ($i = 0; $i < 100; ++$i) {
+            $connection->insert(Configuration::TABLE_COMMENT, [
+                'pid' => 0,
+                'foreign_uid' => 2,
+                'foreign_table' => 'pages',
+                'content' => 'Newer '.$i,
+                'author' => 1,
+                'crdate' => 300000 + $i,
+            ]);
+        }
         $this->loginAs(2);
 
         $items = (new ContentCommentDataProvider($this->get(ConnectionPool::class)))->getItems();
@@ -70,7 +92,7 @@ final class ContentCommentDataProviderAccessTest extends AbstractFunctionalTestC
     }
 
     #[Test]
-    public function commentOfDeletedRecordBehindTheDisplayedRowsDoesNotBreakTheWidget(): void
+    public function commentOfDeletedRecordIsSkipped(): void
     {
         $this->get(ConnectionPool::class)->getConnectionForTable(Configuration::TABLE_COMMENT)->insert(Configuration::TABLE_COMMENT, [
             'pid' => 0,

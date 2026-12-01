@@ -54,8 +54,33 @@ final class ContentUpdateDataProviderAccessTest extends AbstractFunctionalTestCa
     }
 
     #[Test]
-    public function editorSeesAccessibleHistoryRowBehindFirstFetchWindow(): void
+    public function editorSeesAccessibleHistoryRowBehindTheDisplayLimit(): void
     {
+        $this->loginAs(2);
+
+        $items = (new ContentUpdateDataProvider($this->get(ConnectionPool::class)))->fetchUpdateData(maxItems: 15);
+
+        self::assertSame([31], $this->recordUids($items));
+    }
+
+    #[Test]
+    public function editorSeesAccessibleHistoryRowInASecondBatch(): void
+    {
+        // 100 newer rows of a page the editor may not see fill the whole first batch.
+        $connection = $this->get(ConnectionPool::class)->getConnectionForTable('sys_history');
+        for ($i = 0; $i < 100; ++$i) {
+            $connection->insert('sys_history', [
+                'tstamp' => 300000 + $i,
+                'actiontype' => 1,
+                'usertype' => 'BE',
+                'userid' => 1,
+                'recuid' => 2,
+                'tablename' => 'pages',
+                'history_data' => '{"oldRecord":{"tx_ximatypo3contentplanner_status":"0"},"newRecord":{"tx_ximatypo3contentplanner_status":"1"}}',
+                'workspace' => 0,
+                'correlation_id' => '',
+            ]);
+        }
         $this->loginAs(2);
 
         $items = (new ContentUpdateDataProvider($this->get(ConnectionPool::class)))->fetchUpdateData(maxItems: 15);

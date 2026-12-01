@@ -48,6 +48,22 @@ final class BatchedRowFilterTest extends TestCase
     }
 
     #[Test]
+    public function acceptsNoMoreRowsThanTheLimitNeeds(): void
+    {
+        $checked = 0;
+        $accept = static function (int $row) use (&$checked): bool {
+            ++$checked;
+
+            return true;
+        };
+
+        $result = BatchedRowFilter::collect($this->source(range(1, 100)), $accept, 15, 100, 10);
+
+        self::assertSame(range(1, 15), $result);
+        self::assertSame(15, $checked);
+    }
+
+    #[Test]
     public function stopsFetchingWhenSourceIsExhausted(): void
     {
         $result = BatchedRowFilter::collect($this->source(range(1, 15)), static fn (int $row): bool => 0 === $row % 2, 20, 10, 10);
