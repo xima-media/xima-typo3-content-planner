@@ -50,6 +50,7 @@ class PlannerUtility
      * \Xima\XimaTypo3ContentPlanner\Utility\PlannerUtility::updateStatusForRecord('pages', 1, 'In Progress', 'admin');.
      *
      * @throws Exception
+     * @throws InvalidArgumentException
      */
     public static function updateStatusForRecord(string $table, int $uid, Status|int|string $status, BackendUser|int|string|null $assignee = null): void
     {
@@ -60,7 +61,7 @@ class PlannerUtility
             $statusId = $status->getUid();
         } elseif (is_string($status)) {
             $statusRepository = GeneralUtility::makeInstance(StatusRepository::class);
-            $statusId = $statusRepository->findByTitle($status)->getUid();
+            $statusId = $statusRepository->findByTitle($status)?->getUid() ?? $status;
         }
 
         if (!is_int($statusId) || 0 === $statusId) {
