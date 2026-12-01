@@ -59,15 +59,15 @@ final readonly class DataHandlerHook // @phpstan-ignore-line complexity.classLik
      */
     public function processDatamap_preProcessFieldArray(array &$incomingFieldArray, $table, $id, DataHandler $dataHandler): void
     {
-        // Only process comments while the comment record itself is being handled — the hook fires
-        // once per datamap record, so guarding on the datamap alone re-ran this for every record.
-        // Must run before the integer-id early return below: a newly created comment has a "NEW..."
-        // id, which fixNewCommentEntry() specifically needs to resolve.
+        // The core iterates over a copy of the datamap and only evaluates $incomingFieldArray, so
+        // comment fields must be changed there. Runs before the integer-id early return below,
+        // because a new comment has a "NEW..." id. The edit guard goes first, so to-dos are only
+        // counted from content that is actually stored.
         if (Configuration::TABLE_COMMENT === $table) {
-            $this->updateCommentTodo($dataHandler);
-            $this->checkCommentResolved($dataHandler);
-            $this->checkCommentEdited($dataHandler);
-            $this->fixNewCommentEntry($dataHandler);
+            $incomingFieldArray = $this->checkCommentEdited($incomingFieldArray, $id);
+            $incomingFieldArray = $this->updateCommentTodo($incomingFieldArray);
+            $incomingFieldArray = $this->checkCommentResolved($incomingFieldArray);
+            $incomingFieldArray = $this->fixNewCommentEntry($incomingFieldArray, $id);
         }
 
         if (!MathUtility::canBeInterpretedAsInteger($id)) {
@@ -135,21 +135,6 @@ final readonly class DataHandlerHook // @phpstan-ignore-line complexity.classLik
 
         if (Configuration::TABLE_COMMENT === $table) {
             $this->commentRepository->deleteRepliesByParentUid((int) $id);
-        }
-    }
-
-    /**
-     * Hook: processDatamap_beforeStart.
-     */
-    public function processDatamap_beforeStart(DataHandler $dataHandler): void
-    {
-        if (Configuration::TABLE_COMMENT === array_key_first($dataHandler->datamap)) {
-            $this->updateCommentTodo($dataHandler);
-            $this->checkCommentResolved($dataHandler);
-            $this->checkCommentEdited($dataHandler);
-
-            // Workaround to solve relation of comments created within the modal
-            $this->fixNewCommentEntry($dataHandler);
         }
     }
 
@@ -237,63 +222,55 @@ final readonly class DataHandlerHook // @phpstan-ignore-line complexity.classLik
         }
     }
 
-    private function fixNewCommentEntry(DataHandler $dataHandler): void
+    /**
+     * @param array<string, mixed> $fields
+     *
+     * @return array<string, mixed>
+     */
+    private function fixNewCommentEntry(array $fields, string|int $id): array
     {
-        $id = null;
-        foreach (array_keys($dataHandler->datamap[Configuration::TABLE_COMMENT]) as $key) {
-            if (!MathUtility::canBeInterpretedAsInteger($key)) {
-                $id = $key;
-            }
+        if (MathUtility::canBeInterpretedAsInteger($id)) {
+            return $fields;
         }
 
-        if (null === $id) {
-            return;
-        }
         // The comment form never submits an author (the field is passthrough), so the current user
         // is the author there. Programmatic writes like PlannerUtility::addCommentsToRecord() do
         // provide one, and that attribution must survive. An empty or zero value is no attribution
         // and must not leave the comment authorless.
-        if (0 === (int) ($dataHandler->datamap[Configuration::TABLE_COMMENT][$id]['author'] ?? 0)) {
+        if (0 === (int) ($fields['author'] ?? 0)) {
             /** @var BackendUserAuthentication $backendUser */
             $backendUser = $GLOBALS['BE_USER'];
-            $dataHandler->datamap[Configuration::TABLE_COMMENT][$id]['author'] = $backendUser->getUserId();
+            $fields['author'] = $backendUser->getUserId();
         }
 
-        $this->flattenNestedReply($dataHandler, $id);
-
-        if (array_key_exists(Configuration::TABLE_COMMENT, $dataHandler->defaultValues)) {
-            // @ToDo: Why are default values doesn't seem to be set as expected?
-            foreach ($dataHandler->defaultValues[Configuration::TABLE_COMMENT] as $key => $value) {
-                $dataHandler->datamap[Configuration::TABLE_COMMENT][$id][$key] = $value;
-            }
-        }
+        return $this->flattenNestedReply($fields);
     }
 
     /**
      * Flatten nested replies: if parent_uid points to a reply, redirect to the root comment.
+     *
+     * @param array<string, mixed> $fields
+     *
+     * @return array<string, mixed>
      */
-    private function flattenNestedReply(DataHandler $dataHandler, string $id): void
+    private function flattenNestedReply(array $fields): array
     {
-        if (!isset($dataHandler->datamap[Configuration::TABLE_COMMENT][$id]['parent_uid'])) {
-            return;
-        }
-
-        $parentUid = (int) $dataHandler->datamap[Configuration::TABLE_COMMENT][$id]['parent_uid'];
+        $parentUid = (int) ($fields['parent_uid'] ?? 0);
         if ($parentUid <= 0) {
-            return;
+            return $fields;
         }
 
         $parentComment = $this->commentRepository->findByUid($parentUid);
         if (!$parentComment) {
             // Parent deleted — demote to root comment
-            $dataHandler->datamap[Configuration::TABLE_COMMENT][$id]['parent_uid'] = 0;
-
-            return;
+            return [...$fields, 'parent_uid' => 0];
         }
 
         if ((int) ($parentComment['parent_uid'] ?? 0) > 0) {
-            $dataHandler->datamap[Configuration::TABLE_COMMENT][$id]['parent_uid'] = $parentComment['parent_uid'];
+            return [...$fields, 'parent_uid' => $parentComment['parent_uid']];
         }
+
+        return $fields;
     }
 
     /**
@@ -386,104 +363,92 @@ final readonly class DataHandlerHook // @phpstan-ignore-line complexity.classLik
         return true;
     }
 
-    private function updateCommentTodo(DataHandler $dataHandler): void
+    /**
+     * @param array<string, mixed> $fields
+     *
+     * @return array<string, mixed>
+     */
+    private function updateCommentTodo(array $fields): array
     {
-        foreach (array_keys($dataHandler->datamap[Configuration::TABLE_COMMENT]) as $id) {
-            if (!array_key_exists('content', $dataHandler->datamap[Configuration::TABLE_COMMENT][$id])) {
-                continue;
-            }
-
-            $content = $dataHandler->datamap[Configuration::TABLE_COMMENT][$id]['content'];
-            if ('' === $content) {
-                continue;
-            }
-
-            $todos = $this->parseTodos($content);
-            $dataHandler->datamap[Configuration::TABLE_COMMENT][$id]['todo_total'] = $todos['total'];
-            $dataHandler->datamap[Configuration::TABLE_COMMENT][$id]['todo_resolved'] = $todos['resolved'];
+        $content = $fields['content'] ?? '';
+        if ('' === $content) {
+            return $fields;
         }
-    }
 
-    private function checkCommentResolved(DataHandler $dataHandler): void
-    {
-        foreach (array_keys($dataHandler->datamap[Configuration::TABLE_COMMENT]) as $id) {
-            $commentData = $dataHandler->datamap[Configuration::TABLE_COMMENT][$id];
-            $hasResolvedDateChange = array_key_exists('resolved_date', $commentData);
-            $hasResolvedUserChange = array_key_exists('resolved_user', $commentData);
+        $todos = $this->parseTodos($content);
 
-            // Guard any changes to resolved_date or resolved_user
-            if (!$hasResolvedDateChange && !$hasResolvedUserChange) {
-                continue;
-            }
-
-            // Check if user can resolve/unresolve comments
-            if (!PermissionUtility::canResolveComment()) {
-                // Remove both fields - user has no permission to change resolve state
-                unset(
-                    $dataHandler->datamap[Configuration::TABLE_COMMENT][$id]['resolved_date'],
-                    $dataHandler->datamap[Configuration::TABLE_COMMENT][$id]['resolved_user'],
-                );
-                continue;
-            }
-
-            // User has permission - determine if resolving or unresolving
-            $isResolving = $hasResolvedDateChange && 0 !== (int) $commentData['resolved_date'];
-
-            if ($isResolving) {
-                // Resolving: set server-side values (never trust client values)
-                /** @var BackendUserAuthentication $resolvedBackendUser */
-                $resolvedBackendUser = $GLOBALS['BE_USER'];
-                $dataHandler->datamap[Configuration::TABLE_COMMENT][$id]['resolved_user'] = $resolvedBackendUser->user['uid'];
-                $dataHandler->datamap[Configuration::TABLE_COMMENT][$id]['resolved_date'] = time();
-            } else {
-                // Unresolving: clear both fields
-                $dataHandler->datamap[Configuration::TABLE_COMMENT][$id]['resolved_user'] = 0;
-                $dataHandler->datamap[Configuration::TABLE_COMMENT][$id]['resolved_date'] = 0;
-            }
-        }
+        return [...$fields, 'todo_total' => $todos['total'], 'todo_resolved' => $todos['resolved']];
     }
 
     /**
-     * @throws Exception
+     * @param array<string, mixed> $fields
+     *
+     * @return array<string, mixed>
      */
-    private function checkCommentEdited(DataHandler $dataHandler): void
+    private function checkCommentResolved(array $fields): array
     {
-        foreach (array_keys($dataHandler->datamap[Configuration::TABLE_COMMENT]) as $id) {
-            if (MathUtility::canBeInterpretedAsInteger($id)) {
-                $this->checkSingleCommentEdited($dataHandler, $id);
-            }
+        $hasResolvedDateChange = array_key_exists('resolved_date', $fields);
+        $hasResolvedUserChange = array_key_exists('resolved_user', $fields);
+
+        // Guard any changes to resolved_date or resolved_user
+        if (!$hasResolvedDateChange && !$hasResolvedUserChange) {
+            return $fields;
         }
+
+        // Check if user can resolve/unresolve comments
+        if (!PermissionUtility::canResolveComment()) {
+            // Remove both fields - user has no permission to change resolve state
+            unset($fields['resolved_date'], $fields['resolved_user']);
+
+            return $fields;
+        }
+
+        // User has permission - determine if resolving or unresolving
+        $isResolving = $hasResolvedDateChange && 0 !== (int) $fields['resolved_date'];
+
+        if ($isResolving) {
+            // Resolving: set server-side values (never trust client values)
+            /** @var BackendUserAuthentication $resolvedBackendUser */
+            $resolvedBackendUser = $GLOBALS['BE_USER'];
+
+            return [...$fields, 'resolved_user' => $resolvedBackendUser->user['uid'], 'resolved_date' => time()];
+        }
+
+        // Unresolving: clear both fields
+        return [...$fields, 'resolved_user' => 0, 'resolved_date' => 0];
     }
 
     /**
+     * @param array<string, mixed> $fields
+     *
+     * @return array<string, mixed>
+     *
      * @throws Exception
      */
-    private function checkSingleCommentEdited(DataHandler $dataHandler, string|int $id): void
+    private function checkCommentEdited(array $fields, string|int $id): array
     {
-        $commentData = $dataHandler->datamap[Configuration::TABLE_COMMENT][$id];
-
-        // Internal marker set by CommentTodoController::toggleTodoAction() (CP-30, #389) -
-        // not a TCA column, never persisted. Ticking a to-do checkbox changes the `content`
-        // string but isn't a text edit, so it must not trip the "edited" flag the way a real
-        // content rewrite does. Left in place rather than unset: this hook runs twice per
-        // save (processDatamap_beforeStart and _preProcessFieldArray), and only the first
-        // pass would see an unset marker.
-        if (!array_key_exists('content', $commentData) || true === ($commentData['__todoToggle'] ?? false)) {
-            return;
+        // Internal marker set by CommentTodoController::toggleTodoAction() (CP-30, #389), not a
+        // TCA column, so the core ignores it on write. Ticking a to-do checkbox changes `content`
+        // but is not a text edit, so it must not trip the "edited" flag.
+        if (!MathUtility::canBeInterpretedAsInteger($id)
+            || !array_key_exists('content', $fields)
+            || true === ($fields['__todoToggle'] ?? false)
+        ) {
+            return $fields;
         }
 
         $originalRecord = $this->commentRepository->findByUid((int) $id);
-        if (!$originalRecord || $originalRecord['content'] === $commentData['content']) {
-            return;
+        if (!$originalRecord || $originalRecord['content'] === $fields['content']) {
+            return $fields;
         }
 
         if (!PermissionUtility::canEditComment($originalRecord)) {
-            unset($dataHandler->datamap[Configuration::TABLE_COMMENT][$id]['content']);
+            unset($fields['content']);
 
-            return;
+            return $fields;
         }
 
-        $dataHandler->datamap[Configuration::TABLE_COMMENT][$id]['edited'] = 1;
+        return [...$fields, 'edited' => 1];
     }
 
     /**
