@@ -311,6 +311,45 @@ final class HistoryItemTest extends AbstractFunctionalTestCase
         self::assertSame($first, $second);
     }
 
+    #[Test]
+    public function getRelatedRecordForCommentDeniesPageTheEditorMayNotShow(): void
+    {
+        $this->loginRestrictedEditor();
+
+        $item = HistoryItem::create($this->commentHistoryRow(3));
+
+        self::assertFalse($item->getRelatedRecord());
+    }
+
+    #[Test]
+    public function getRelatedRecordForCommentReturnsPageTheEditorMayShow(): void
+    {
+        $this->loginRestrictedEditor();
+
+        $item = HistoryItem::create($this->commentHistoryRow(4));
+
+        $record = $item->getRelatedRecord();
+
+        self::assertIsArray($record);
+        self::assertSame(4, (int) $record['uid']);
+    }
+
+    #[Test]
+    public function getRelatedRecordForCommentDeniesEditorWithoutCommentTableAccess(): void
+    {
+        $this->loginRestrictedEditor(23);
+
+        $item = HistoryItem::create($this->commentHistoryRow(4));
+
+        self::assertFalse($item->getRelatedRecord());
+    }
+
+    private function loginRestrictedEditor(int $userUid = 22): void
+    {
+        $this->importCSVDataSet(__DIR__.'/Fixtures/restricted_editor.csv');
+        $this->setUpBackendUser($userUid);
+    }
+
     private function initBackendRequest(): void
     {
         $request = (new ServerRequest('https://example.com/typo3/', 'GET'))
@@ -345,7 +384,7 @@ final class HistoryItemTest extends AbstractFunctionalTestCase
     /**
      * @return array<string, mixed>
      */
-    private function commentHistoryRow(): array
+    private function commentHistoryRow(int $pageUid = 1): array
     {
         return [
             'uid' => 101,
@@ -358,12 +397,12 @@ final class HistoryItemTest extends AbstractFunctionalTestCase
             'history_data' => json_encode([
                 'newRecord' => [
                     'foreign_table' => 'pages',
-                    'foreign_uid' => 1,
+                    'foreign_uid' => $pageUid,
                     'resolved_date' => 0,
                     'parent_uid' => 0,
                 ],
                 'foreign_table' => 'pages',
-                'foreign_uid' => 1,
+                'foreign_uid' => $pageUid,
             ]),
         ];
     }
