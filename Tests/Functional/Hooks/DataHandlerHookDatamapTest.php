@@ -37,7 +37,7 @@ final class DataHandlerHookDatamapTest extends AbstractFunctionalTestCase
     {
         parent::setUp();
         $this->importCSVDataSet(__DIR__.'/Fixtures/datamap_be_users.csv');
-        $this->importCSVDataSet(__DIR__.'/Fixtures/pages.csv');
+        $this->importCSVDataSet(__DIR__.'/Fixtures/datamap_pages.csv');
         $this->importCSVDataSet(__DIR__.'/Fixtures/datamap_comments.csv');
     }
 

@@ -175,6 +175,7 @@ final class DataHandlerHookTest extends AbstractFunctionalTestCase
     public function flattenNestedReplyRedirectsToRootWhenParentIsAlreadyAReply(): void
     {
         $this->importCSVDataSet(__DIR__.'/Fixtures/comments.csv');
+        $this->importCSVDataSet(__DIR__.'/Fixtures/pages.csv');
         $dataHandler = $this->startedDataHandler();
         // Comment uid 2 is itself a reply to root comment uid 1.
         $fields = ['content' => 'reply to a reply', 'foreign_table' => 'pages', 'foreign_uid' => 10, 'parent_uid' => 2];
@@ -201,6 +202,7 @@ final class DataHandlerHookTest extends AbstractFunctionalTestCase
     public function flattenNestedReplyLeavesRootParentUnchanged(): void
     {
         $this->importCSVDataSet(__DIR__.'/Fixtures/comments.csv');
+        $this->importCSVDataSet(__DIR__.'/Fixtures/pages.csv');
         $dataHandler = $this->startedDataHandler();
         // Comment uid 1 is a root comment (parent_uid 0), so no redirection is needed.
         $fields = ['content' => 'reply to root', 'foreign_table' => 'pages', 'foreign_uid' => 10, 'parent_uid' => 1];
