@@ -31,6 +31,7 @@ final class DataHandlerHookInlineCommentsTest extends AbstractFunctionalTestCase
 {
     private const ADMIN = 1;
     private const COMMENTER = 3;
+    private const EDITOR_OF_BOTH_PAGES = 4;
 
     protected function setUp(): void
     {
@@ -83,6 +84,40 @@ final class DataHandlerHookInlineCommentsTest extends AbstractFunctionalTestCase
 
         $this->save(['pages' => [10 => [Configuration::FIELD_COMMENTS => Configuration::TABLE_COMMENT.'_2']]]);
 
+        self::assertSame(20, (int) $this->comment(2)['foreign_uid']);
+    }
+
+    #[Test]
+    public function ownCommentWithTablePrefixCountsTowardsTheStoredCommentCount(): void
+    {
+        $this->loginBackendUser(self::COMMENTER);
+
+        // A dropped own comment changes no row, only the stored count would come out too low
+        $this->save([
+            'pages' => [10 => [Configuration::FIELD_COMMENTS => Configuration::TABLE_COMMENT.'_1,NEW1']],
+            Configuration::TABLE_COMMENT => ['NEW1' => ['pid' => 10, 'content' => 'Added inline']],
+        ]);
+
+        self::assertSame(2, (int) $this->page(10)[Configuration::FIELD_COMMENTS]);
+    }
+
+    #[Test]
+    public function commentOfAnotherRecordIsNotAttachedThroughAPasteUpdate(): void
+    {
+        $this->importCSVDataSet(__DIR__.'/Fixtures/inline_be_users.csv');
+        $this->loginBackendUser(self::EDITOR_OF_BOTH_PAGES);
+
+        // The core handles the update of a paste command with a flagged nested DataHandler
+        $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
+        $dataHandler->start([], ['pages' => [10 => ['copy' => [
+            'action' => 'paste',
+            'target' => 20,
+            'update' => [Configuration::FIELD_COMMENTS => '2'],
+        ]]]]);
+        $dataHandler->process_cmdmap();
+
+        self::assertArrayHasKey(10, $dataHandler->copyMappingArray_merged['pages'] ?? [], 'the page must have been copied');
+        self::assertSame([], $dataHandler->errorLog);
         self::assertSame(20, (int) $this->comment(2)['foreign_uid']);
     }
 

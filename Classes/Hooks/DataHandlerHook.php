@@ -76,7 +76,9 @@ final readonly class DataHandlerHook // @phpstan-ignore-line complexity.classLik
             $incomingFieldArray = $this->fixNewCommentEntry($incomingFieldArray, $id);
         }
 
-        if (ExtensionUtility::isRegisteredRecordTable($table)) {
+        // The inline comments field of a record, not a comment row: its list is filtered, see below.
+        // Keyed on the field instead of the registered tables, so a table without registration is covered too.
+        if (isset($GLOBALS['TCA'][$table]['columns'][Configuration::FIELD_COMMENTS])) {
             $incomingFieldArray = $this->dropForeignInlineComments($incomingFieldArray, $table, $id, $dataHandler);
         }
 
@@ -448,14 +450,18 @@ final readonly class DataHandlerHook // @phpstan-ignore-line complexity.classLik
      */
     private function dropForeignInlineComments(array $fields, string $table, string|int $id, DataHandler $dataHandler): array
     {
-        // The core copies a record through a nested DataHandler that is the only one to set this
-        // flag, and submits the uids of the freshly copied comments for the new record.
-        if ($dataHandler->dontProcessTransformations || !array_key_exists(Configuration::FIELD_COMMENTS, $fields)) {
+        // A core copy submits the uids of the freshly copied comments for the new record, which still
+        // has a temporary id. Paste updates and history rollbacks set the same flag, but carry request
+        // or history data for an existing record, so the flag alone must not skip the filter.
+        $isCopiedRecord = $dataHandler->dontProcessTransformations && !MathUtility::canBeInterpretedAsInteger($id);
+        if ($isCopiedRecord || !array_key_exists(Configuration::FIELD_COMMENTS, $fields)) {
             return $fields;
         }
 
         $items = is_string($fields[Configuration::FIELD_COMMENTS]) ? GeneralUtility::trimExplode(',', $fields[Configuration::FIELD_COMMENTS], true) : [];
-        $ownItems = array_filter($items, fn (string $item): bool => $this->isOwnOrNewComment($item, $table, $id));
+        // Comments are not workspace aware and keep the live uid of their record
+        $liveId = MathUtility::canBeInterpretedAsInteger($id) ? (BackendUtility::getLiveVersionIdOfRecord($table, (int) $id) ?? (int) $id) : null;
+        $ownItems = array_filter($items, fn (string $item): bool => $this->isOwnOrNewComment($item, $table, $liveId));
 
         if ([] === $ownItems) {
             // An empty list would still reset the stored comment count of the record to zero
@@ -470,20 +476,18 @@ final readonly class DataHandlerHook // @phpstan-ignore-line complexity.classLik
     /**
      * @throws Exception
      */
-    private function isOwnOrNewComment(string $item, string $table, string|int $id): bool
+    private function isOwnOrNewComment(string $item, string $table, ?int $liveId): bool
     {
         if (str_starts_with($item, 'NEW')) {
             return true;
         }
 
         $uid = str_starts_with($item, Configuration::TABLE_COMMENT.'_') ? substr($item, strlen(Configuration::TABLE_COMMENT) + 1) : $item;
-        if (!MathUtility::canBeInterpretedAsInteger($uid) || !MathUtility::canBeInterpretedAsInteger($id)) {
+        if (null === $liveId || !MathUtility::canBeInterpretedAsInteger($uid)) {
             return false;
         }
 
         $comment = $this->commentRepository->findByUid((int) $uid);
-        // Comments are not workspace aware and keep the live uid of their record
-        $liveId = BackendUtility::getLiveVersionIdOfRecord($table, (int) $id) ?? (int) $id;
 
         return is_array($comment) && $comment['foreign_table'] === $table && (int) $comment['foreign_uid'] === $liveId;
     }
