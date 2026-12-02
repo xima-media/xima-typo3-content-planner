@@ -101,24 +101,27 @@ class StatusChangeManager
     /**
      * Runs the side effects collected by processContentPlannerFields(). Only call this once the
      * core has written the record, so a write it rejected leaves comments and listeners untouched.
+     * $writtenFields is the field array the core stored: it only holds changed fields, so a status
+     * that was unchanged or dropped by the core triggers nothing.
+     *
+     * @param array<string, mixed> $writtenFields
      *
      * @throws Exception
      */
-    public function applyStatusChangeSideEffects(string $table, int $id): void
+    public function applyStatusChangeSideEffects(string $table, int $id, array $writtenFields): void
     {
         $pending = $this->pendingSideEffects[$table.':'.$id] ?? null;
-        if (null === $pending) {
+        unset($this->pendingSideEffects[$table.':'.$id]);
+
+        if (null === $pending || !array_key_exists(Configuration::FIELD_STATUS, $writtenFields)) {
             return;
         }
-        unset($this->pendingSideEffects[$table.':'.$id]);
 
         if (null === $pending['fieldArray'][Configuration::FIELD_STATUS] && ExtensionUtility::isFeatureEnabled(Configuration::FEATURE_CLEAR_COMMENTS_ON_STATUS_RESET)) {
             $this->commentRepository->deleteAllCommentsByRecord($id, $table);
         }
 
-        if (is_array($pending['preRecord'])) {
-            $this->handleStatusChange($pending['fieldArray'], $pending['preRecord'], $table, $id);
-        }
+        $this->handleStatusChange($pending['fieldArray'], $pending['preRecord'], $table, $id);
     }
 
     public function clearStatusOfExtensionRecords(string $table, ?int $status = null, ?int $pid = null): void
@@ -238,14 +241,14 @@ class StatusChangeManager
     }
 
     /**
-     * @param array<string, mixed> $incomingFieldArray
-     * @param array<string, mixed> $preRecord
+     * @param array<string, mixed>       $incomingFieldArray
+     * @param array<string, mixed>|false $preRecord
      *
      * @throws Exception
      */
-    private function handleStatusChange(array $incomingFieldArray, array $preRecord, string $table, int $id): void
+    private function handleStatusChange(array $incomingFieldArray, array|false $preRecord, string $table, int $id): void
     {
-        if (!$this->isStatusFieldChanged($incomingFieldArray, $preRecord)) {
+        if (!is_array($preRecord) || !$this->isStatusFieldChanged($incomingFieldArray, $preRecord)) {
             return;
         }
 
@@ -273,15 +276,11 @@ class StatusChangeManager
     }
 
     /**
-     * @param array<string, mixed>      $incomingFieldArray
-     * @param array<string, mixed>|bool $preRecord
+     * @param array<string, mixed> $incomingFieldArray
+     * @param array<string, mixed> $preRecord
      */
-    private function isStatusFieldChanged(array $incomingFieldArray, array|bool $preRecord): bool
+    private function isStatusFieldChanged(array $incomingFieldArray, array $preRecord): bool
     {
-        if (!is_array($preRecord)) {
-            return false;
-        }
-
         return $preRecord[Configuration::FIELD_STATUS] !== $incomingFieldArray[Configuration::FIELD_STATUS];
     }
 }

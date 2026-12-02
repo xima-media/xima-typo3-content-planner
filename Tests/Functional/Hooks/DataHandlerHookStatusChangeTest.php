@@ -38,6 +38,7 @@ use Xima\XimaTypo3ContentPlanner\Tests\Functional\AbstractFunctionalTestCase;
 final class DataHandlerHookStatusChangeTest extends AbstractFunctionalTestCase
 {
     private const EDITOR = 3;
+    private const PAGE_WITHOUT_STATUS = 12;
     private const EDITABLE_PAGE = 10;
     private const PROTECTED_PAGE = 11;
 
@@ -115,6 +116,29 @@ final class DataHandlerHookStatusChangeTest extends AbstractFunctionalTestCase
         self::assertSame(1, $event->getPreviousStatus()?->getUid());
         self::assertSame(2, $event->getNewStatus()?->getUid());
         self::assertFalse($this->isCommentDeleted(1), 'a status change must not delete comments');
+    }
+
+    #[Test]
+    public function resetOfARecordWithoutStatusHasNoSideEffects(): void
+    {
+        $this->loginBackendUser(self::EDITOR);
+
+        $dataHandler = $this->saveStatus(self::PAGE_WITHOUT_STATUS, '');
+
+        self::assertSame([], $dataHandler->errorLog);
+        self::assertFalse($this->isCommentDeleted(3), 'nothing was written, so the comments stay');
+        self::assertSame([], $this->events);
+    }
+
+    #[Test]
+    public function writingTheSameStatusAgainHasNoSideEffects(): void
+    {
+        $this->loginBackendUser(self::EDITOR);
+
+        $this->saveStatus(self::EDITABLE_PAGE, '1');
+
+        self::assertSame([], $this->events);
+        self::assertFalse($this->isCommentDeleted(1));
     }
 
     #[Test]

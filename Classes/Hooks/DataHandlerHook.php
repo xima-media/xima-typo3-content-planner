@@ -163,10 +163,10 @@ final readonly class DataHandlerHook // @phpstan-ignore complexity.classLike (al
             $this->updateCommentCountRelation($status, $id, $fieldArray, $dataHandler);
         }
 
-        // Only reached for records the core has authorized and written. In a workspace the core
+        // Only reached for records the core has authorized, and $fieldArray holds just the fields it changed. In a workspace the core
         // passes the id of the versioned record, while the side effects were collected under the live id.
         if ('update' === $status && MathUtility::canBeInterpretedAsInteger($id) && ExtensionUtility::isRegisteredRecordTable($table)) {
-            $this->statusChangeManager->applyStatusChangeSideEffects($table, BackendUtility::getLiveVersionIdOfRecord($table, (int) $id) ?? (int) $id);
+            $this->statusChangeManager->applyStatusChangeSideEffects($table, BackendUtility::getLiveVersionIdOfRecord($table, (int) $id) ?? (int) $id, $fieldArray);
         }
 
         if ($this->shouldRefreshPageTree($table, $fieldArray)) {
