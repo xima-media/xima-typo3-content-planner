@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Xima\XimaTypo3ContentPlanner\Tests\Functional\Widgets\Provider;
 
 use PHPUnit\Framework\Attributes\Test;
+use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
 use Xima\XimaTypo3ContentPlanner\Configuration;
@@ -58,7 +59,7 @@ final class ContentUpdateDataProviderAccessTest extends AbstractFunctionalTestCa
     {
         $this->loginAs(2);
 
-        $items = (new ContentUpdateDataProvider($this->get(ConnectionPool::class)))->fetchUpdateData(maxItems: 15);
+        $items = (new ContentUpdateDataProvider($this->get(ConnectionPool::class), $this->get(Context::class)))->fetchUpdateData(maxItems: 15);
 
         self::assertSame([31], $this->recordUids($items));
     }
@@ -83,7 +84,7 @@ final class ContentUpdateDataProviderAccessTest extends AbstractFunctionalTestCa
         }
         $this->loginAs(2);
 
-        $items = (new ContentUpdateDataProvider($this->get(ConnectionPool::class)))->fetchUpdateData(maxItems: 15);
+        $items = (new ContentUpdateDataProvider($this->get(ConnectionPool::class), $this->get(Context::class)))->fetchUpdateData(maxItems: 15);
 
         self::assertSame([31], $this->recordUids($items));
     }
@@ -93,7 +94,7 @@ final class ContentUpdateDataProviderAccessTest extends AbstractFunctionalTestCa
     {
         $this->loginAs(1);
 
-        $items = (new ContentUpdateDataProvider($this->get(ConnectionPool::class)))->fetchUpdateData(maxItems: 15);
+        $items = (new ContentUpdateDataProvider($this->get(ConnectionPool::class), $this->get(Context::class)))->fetchUpdateData(maxItems: 15);
 
         self::assertSame(range(2, 16), $this->recordUids($items));
     }

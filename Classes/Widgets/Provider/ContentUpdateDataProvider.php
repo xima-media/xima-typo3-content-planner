@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Xima\XimaTypo3ContentPlanner\Widgets\Provider;
 
 use Doctrine\DBAL\{ArrayParameterType, Exception};
+use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Database\{Connection, ConnectionPool};
 use TYPO3\CMS\Dashboard\Widgets\ListDataProviderInterface;
 use Xima\XimaTypo3ContentPlanner\Configuration;
@@ -38,7 +39,11 @@ class ContentUpdateDataProvider implements ListDataProviderInterface
     // Bounds the rows inspected per request when most records are not visible to the user.
     private const FETCH_MAX_BATCHES = 10;
 
-    public function __construct(private readonly ConnectionPool $connectionPool) {}
+    // Without a lower bound the LIKE on history_data reads the JSON of every history row of the
+    // tracked tables. The (tablename, tstamp) index turns the window into a range scan.
+    private const WINDOW_DAYS = 30;
+
+    public function __construct(private readonly ConnectionPool $connectionPool, private readonly Context $context) {}
 
     /**
      * @return HistoryItem[]
@@ -47,7 +52,9 @@ class ContentUpdateDataProvider implements ListDataProviderInterface
      */
     public function getItems(): array
     {
-        return $this->fetchUpdateData(null, null, 15);
+        $now = (int) $this->context->getPropertyFromAspect('date', 'timestamp');
+
+        return $this->fetchUpdateData(null, $now - self::WINDOW_DAYS * 86400, 15);
     }
 
     /**

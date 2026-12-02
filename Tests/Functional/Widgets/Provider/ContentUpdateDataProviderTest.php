@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Xima\XimaTypo3ContentPlanner\Tests\Functional\Widgets\Provider;
 
 use PHPUnit\Framework\Attributes\Test;
+use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use Xima\XimaTypo3ContentPlanner\Configuration;
 use Xima\XimaTypo3ContentPlanner\Domain\Model\Dto\HistoryItem;
@@ -37,9 +38,11 @@ final class ContentUpdateDataProviderTest extends AbstractFunctionalTestCase
         $this->importSharedDataSet('status.csv');
         $this->importCSVDataSet(__DIR__.'/Fixtures/pages.csv');
         $this->importCSVDataSet(__DIR__.'/Fixtures/sys_history.csv');
+        $this->get(ConnectionPool::class)->getConnectionForTable('sys_history')
+            ->update('sys_history', ['tstamp' => time() - 3600], ['uid' => 1]);
         $this->loginBackendUser();
         $this->setUpBackendRequest('dashboard', ['id' => 1]);
-        $this->subject = new ContentUpdateDataProvider($this->get(ConnectionPool::class));
+        $this->subject = new ContentUpdateDataProvider($this->get(ConnectionPool::class), $this->get(Context::class));
     }
 
     #[Test]
@@ -52,6 +55,30 @@ final class ContentUpdateDataProviderTest extends AbstractFunctionalTestCase
             self::assertInstanceOf(HistoryItem::class, $item);
             self::assertNotSame('', $item->getHistoryData());
         }
+    }
+
+    #[Test]
+    public function getItemsOmitsHistoryOlderThanThirtyDays(): void
+    {
+        $this->setHistoryTimestamp(time() - 31 * 86400);
+
+        self::assertSame([], $this->subject->getItems());
+    }
+
+    #[Test]
+    public function getItemsReturnsHistoryInsideThirtyDays(): void
+    {
+        $this->setHistoryTimestamp(time() - 29 * 86400);
+
+        self::assertCount(1, $this->subject->getItems());
+    }
+
+    #[Test]
+    public function fetchUpdateDataHasNoTimeWindowByDefault(): void
+    {
+        $this->setHistoryTimestamp(time() - 400 * 86400);
+
+        self::assertCount(1, $this->subject->fetchUpdateData(maxItems: 15));
     }
 
     #[Test]
@@ -68,5 +95,11 @@ final class ContentUpdateDataProviderTest extends AbstractFunctionalTestCase
         $items = $this->subject->fetchUpdateData();
 
         self::assertNotEmpty($items);
+    }
+
+    private function setHistoryTimestamp(int $tstamp): void
+    {
+        $this->get(ConnectionPool::class)->getConnectionForTable('sys_history')
+            ->update('sys_history', ['tstamp' => $tstamp], ['uid' => 1]);
     }
 }
