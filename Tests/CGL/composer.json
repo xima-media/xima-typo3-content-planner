@@ -12,6 +12,7 @@
 		"helmich/typo3-typoscript-lint": "^3.3.0",
 		"konradmichalik/php-cs-fixer-preset": "^0.4.0",
 		"konradmichalik/php-doc-block-header-fixer": "^0.5.0",
+		"konradmichalik/phpstan-typo3-dead-code": "^0.3",
 		"konradmichalik/phpstan-typo3-preset": "^0.7",
 		"move-elevator/composer-translation-validator": "^1.8.0",
 		"phpstan/phpstan-phpunit": "^1.0 || ^2.0",
@@ -71,7 +72,7 @@
 		"sca": [
 			"@sca:php"
 		],
-		"sca:php": "phpstan analyse --memory-limit=2G",
+		"sca:php": "phpstan analyse --memory-limit=2G -a ../../vendor/autoload.php",
 		"sca:php:v14": "@sca:php -c phpstan-v14.neon"
 	}
 }
