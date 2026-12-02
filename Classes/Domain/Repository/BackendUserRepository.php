@@ -73,7 +73,7 @@ class BackendUserRepository
         // Build query for users
         $queryBuilder = $this->connectionPool->getQueryBuilderForTable('be_users');
         $query = $queryBuilder
-            ->select('be_users.*')
+            ->select('be_users.uid', 'be_users.username', 'be_users.realName')
             ->from('be_users')
             ->where(
                 $queryBuilder->expr()->eq('be_users.deleted', 0),
@@ -110,8 +110,9 @@ class BackendUserRepository
     {
         $queryBuilder = $this->connectionPool->getQueryBuilderForTable('be_users');
 
+        // Columns the backend avatar and its record icon read, no password hash, MFA or uc data.
         return $queryBuilder
-            ->select('*')
+            ->select('uid', 'username', 'realName', 'admin', 'disable', 'starttime', 'endtime', 'deleted')
             ->from('be_users')
             ->where(
                 $queryBuilder->expr()->eq('uid', $queryBuilder->createNamedParameter($uid, Connection::PARAM_INT)),
