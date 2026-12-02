@@ -169,9 +169,15 @@ class DiffUtility
     private static function preparePageAttributeValue(string $field, string|int $value): string|int|null
     {
         return match ($field) {
-            Configuration::FIELD_STATUS => ContentUtility::getStatus((int) $value)?->getTitle(),
+            Configuration::FIELD_STATUS => self::escape(ContentUtility::getStatus((int) $value)?->getTitle()),
             Configuration::FIELD_ASSIGNEE => ContentUtility::getBackendUsernameById((int) $value),
             default => $value,
         };
+    }
+
+    // The history text is rendered unescaped in the update widget, so values are escaped here.
+    private static function escape(?string $value): ?string
+    {
+        return null === $value ? null : htmlspecialchars($value, \ENT_QUOTES | \ENT_HTML5, 'UTF-8');
     }
 }

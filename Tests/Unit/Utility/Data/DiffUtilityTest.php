@@ -15,6 +15,10 @@ namespace Xima\XimaTypo3ContentPlanner\Tests\Unit\Utility\Data;
 
 use PHPUnit\Framework\TestCase;
 use TYPO3\CMS\Core\Localization\LanguageService;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
+use Xima\XimaTypo3ContentPlanner\Configuration;
+use Xima\XimaTypo3ContentPlanner\Domain\Model\Status;
+use Xima\XimaTypo3ContentPlanner\Domain\Repository\StatusRepository;
 use Xima\XimaTypo3ContentPlanner\Utility\Data\DiffUtility;
 
 /**
@@ -45,6 +49,7 @@ final class DiffUtilityTest extends TestCase
                 str_contains($key, 'timeAgo.minutes') => '%d minutes ago',
                 str_contains($key, 'timeAgo.minute') => '%d minute ago',
                 str_contains($key, 'timeAgo.seconds') => '%d seconds ago',
+                str_contains($key, 'history.record') => 'changed from %s to %s',
                 default => $key,
             });
 
@@ -54,6 +59,7 @@ final class DiffUtilityTest extends TestCase
     protected function tearDown(): void
     {
         unset($GLOBALS['LANG']);
+        GeneralUtility::resetSingletonInstances([]);
     }
 
     public function testTimeAgoCurrentTime(): void
@@ -216,5 +222,24 @@ final class DiffUtilityTest extends TestCase
 
         // Should return false because there are no old values to compare
         self::assertFalse($result);
+    }
+
+    public function testCheckRecordDiffEscapesStatusTitle(): void
+    {
+        $status = new Status();
+        $status->setTitle('<img src=x onerror=alert(1)> & "Done"');
+        $repository = self::createStub(StatusRepository::class);
+        $repository->method('findByUid')->willReturn($status);
+        GeneralUtility::setSingletonInstance(StatusRepository::class, $repository);
+
+        $result = DiffUtility::checkRecordDiff([
+            'oldRecord' => [Configuration::FIELD_STATUS => 1],
+            'newRecord' => [Configuration::FIELD_STATUS => 2],
+        ], 1);
+
+        self::assertSame(
+            'changed from &lt;img src=x onerror=alert(1)&gt; &amp; &quot;Done&quot; to &lt;img src=x onerror=alert(1)&gt; &amp; &quot;Done&quot;',
+            $result,
+        );
     }
 }

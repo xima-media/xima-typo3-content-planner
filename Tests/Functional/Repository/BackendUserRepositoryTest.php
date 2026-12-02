@@ -76,6 +76,18 @@ final class BackendUserRepositoryTest extends AbstractFunctionalTestCase
     }
 
     #[Test]
+    public function findByUidSelectsOnlyAvatarFields(): void
+    {
+        $result = $this->subject->findByUid(1);
+
+        self::assertIsArray($result);
+        self::assertSame(
+            ['uid', 'username', 'realName', 'admin', 'disable', 'starttime', 'endtime', 'deleted'],
+            array_keys($result),
+        );
+    }
+
+    #[Test]
     public function findByUidReturnsFalseForUnknownUid(): void
     {
         self::assertFalse($this->subject->findByUid(999));
@@ -148,5 +160,14 @@ final class BackendUserRepositoryTest extends AbstractFunctionalTestCase
         self::assertNotContains('nogroup', $usernames);
         self::assertNotContains('disabled', $usernames);
         self::assertNotContains('deleted', $usernames);
+    }
+
+    #[Test]
+    public function findAllWithPermissionSelectsOnlyDisplayFields(): void
+    {
+        $result = $this->subject->findAllWithPermission();
+
+        self::assertNotEmpty($result);
+        self::assertSame(['uid', 'username', 'realName'], array_keys($result[0]));
     }
 }
