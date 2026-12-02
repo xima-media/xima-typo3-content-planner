@@ -90,6 +90,7 @@ final class FolderControllerTest extends TestCase
     {
         $folder = $this->createMock(Folder::class);
         $folder->method('checkActionPermission')->willReturn(true);
+        $folder->method('getCombinedIdentifier')->willReturn('1:/user_upload/');
         $resourceFactory = $this->createMock(ResourceFactory::class);
         $resourceFactory->method('getFolderObjectFromCombinedIdentifier')->willReturn($folder);
 

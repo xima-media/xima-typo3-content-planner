@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace Xima\XimaTypo3ContentPlanner\Tests\Functional\Controller;
 
-use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\{DataProvider, Test};
 use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Core\Http\RedirectResponse;
 use TYPO3\CMS\Core\Resource\ResourceFactory;
@@ -118,6 +118,45 @@ final class FolderControllerTest extends AbstractFunctionalTestCase
 
         self::assertSame(200, $response->getStatusCode());
         self::assertSame(1, $this->countFolderStatusRows());
+    }
+
+    #[Test]
+    #[DataProvider('nonCanonicalIdentifierProvider')]
+    public function updateStatusActionStoresCanonicalFolderIdentifier(string $identifier): void
+    {
+        if (!is_dir($this->instancePath.'/fileadmin/user_upload/sub')) {
+            mkdir($this->instancePath.'/fileadmin/user_upload/sub', 0o777, true);
+        }
+
+        $response = $this->createController()->updateStatusAction(
+            $this->createRequest(['identifier' => $identifier, 'status' => '3']),
+        );
+
+        self::assertSame(200, $response->getStatusCode());
+        $row = $this->get(FolderStatusRepository::class)->findByCombinedIdentifier('1:/user_upload/sub/');
+        self::assertIsArray($row);
+        self::assertSame(1, $this->countFolderStatusRows());
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function nonCanonicalIdentifierProvider(): array
+    {
+        return [
+            'without trailing slash' => ['1:/user_upload/sub'],
+            'with parent segment' => ['1:/user_upload/other/../sub/'],
+        ];
+    }
+
+    #[Test]
+    public function updateStatusActionRejectsNonStringIdentifier(): void
+    {
+        $response = $this->createController()->updateStatusAction(
+            $this->createRequest(['identifier' => ['1:/user_upload/'], 'status' => '3']),
+        );
+
+        self::assertSame(400, $response->getStatusCode());
     }
 
     private function createController(): FolderController

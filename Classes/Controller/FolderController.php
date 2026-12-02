@@ -19,7 +19,7 @@ use Psr\Http\Message\{ResponseInterface, ServerRequestInterface};
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Http\{JsonResponse, RedirectResponse};
 use TYPO3\CMS\Core\Resource\Exception\InsufficientFolderAccessPermissionsException;
-use TYPO3\CMS\Core\Resource\ResourceFactory;
+use TYPO3\CMS\Core\Resource\{Folder, ResourceFactory};
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Extbase\Mvc\Controller\ActionController;
 use Xima\XimaTypo3ContentPlanner\Domain\Repository\{BackendUserRepository, FolderStatusRepository};
@@ -28,6 +28,7 @@ use Xima\XimaTypo3ContentPlanner\Utility\Security\PermissionUtility;
 
 use function in_array;
 use function is_array;
+use function is_string;
 
 /**
  * FolderController.
@@ -58,28 +59,29 @@ class FolderController extends ActionController
         $body = $request->getParsedBody() ?? [];
         $query = $request->getQueryParams();
         $identifier = $body['identifier'] ?? $query['identifier'] ?? null;
-        $statusValue = $body['status'] ?? $query['status'] ?? null;
-        $status = null !== $statusValue ? (int) $statusValue : null;
+        // Status 0 means reset and is stored as null
+        $status = (int) ($body['status'] ?? $query['status'] ?? 0) ?: null;
         $assignee = is_array($body) && isset($body['assignee']) ? (int) $body['assignee'] : null;
         $redirect = $query['redirect'] ?? null;
 
-        if (null === $identifier || '' === $identifier) {
+        if (!is_string($identifier) || '' === $identifier) {
             return new JsonResponse(['error' => 'Missing folder identifier'], 400);
-        }
-
-        // Convert status 0 to null (reset)
-        if (0 === $status) {
-            $status = null;
         }
 
         if (!$this->isChangeAllowed($status, $assignee)) {
             return new JsonResponse(['error' => 'Insufficient permissions'], 403);
         }
 
-        $errorResponse = $this->validateFolderAndAssignee($identifier, $assignee);
-        if (null !== $errorResponse) {
-            return $errorResponse;
+        $folder = $this->resolveFolder($identifier);
+        if ($folder instanceof JsonResponse) {
+            return $folder;
         }
+
+        if (!$this->isAssignable($assignee)) {
+            return new JsonResponse(['error' => 'Invalid assignee'], 400);
+        }
+
+        $identifier = $folder->getCombinedIdentifier();
 
         try {
             $uid = $this->folderStatusRepository->createOrUpdate($identifier, $status, $assignee);
@@ -91,11 +93,9 @@ class FolderController extends ActionController
     }
 
     /**
-     * Rejects unknown or unreadable folders and assignees that are not assignable.
-     *
-     * @throws Exception
+     * Resolves the canonical folder or returns the error response for unknown or unreadable folders.
      */
-    private function validateFolderAndAssignee(string $identifier, ?int $assignee): ?JsonResponse
+    private function resolveFolder(string $identifier): Folder|JsonResponse
     {
         try {
             $folder = $this->resourceFactory->getFolderObjectFromCombinedIdentifier($identifier);
@@ -105,22 +105,18 @@ class FolderController extends ActionController
             return new JsonResponse(['error' => 'Folder not found'], 404);
         }
 
-        if (!$folder->checkActionPermission('read')) {
-            return new JsonResponse(['error' => 'Access denied'], 403);
-        }
-
-        if (null !== $assignee && $assignee > 0 && !$this->isAssignable($assignee)) {
-            return new JsonResponse(['error' => 'Invalid assignee'], 400);
-        }
-
-        return null;
+        return $folder->checkActionPermission('read') ? $folder : new JsonResponse(['error' => 'Access denied'], 403);
     }
 
     /**
      * @throws Exception
      */
-    private function isAssignable(int $userUid): bool
+    private function isAssignable(?int $userUid): bool
     {
+        if (null === $userUid || $userUid <= 0) {
+            return true;
+        }
+
         $assignableUids = array_map(
             static fn (array $user): int => (int) $user['uid'],
             $this->backendUserRepository->findAllWithPermission(),
