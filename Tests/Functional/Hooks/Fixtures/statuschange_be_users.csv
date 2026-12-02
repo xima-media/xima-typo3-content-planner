@@ -1,0 +1,6 @@
+"be_groups"
+,"uid","pid","title","tables_select","tables_modify","non_exclude_fields","custom_options","deleted"
+,1,0,"Status editors","pages,tt_content,tx_ximatypo3contentplanner_comment","pages,tt_content,tx_ximatypo3contentplanner_comment","pages:tx_ximatypo3contentplanner_status,pages:tx_ximatypo3contentplanner_assignee","tx_ximatypo3contentplanner:view-only,tx_ximatypo3contentplanner:status-change,tx_ximatypo3contentplanner:status-unset",0
+"be_users"
+,"uid","pid","username","admin","realName","usergroup","db_mountpoints","disable","deleted"
+,3,0,"editor",0,"Editor","1","10,11",0,0

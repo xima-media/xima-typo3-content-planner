@@ -35,6 +35,15 @@ use function is_array;
  */
 class StatusChangeManager
 {
+    /**
+     * Side effects waiting for the core to write the record, keyed by "table:uid". They are
+     * collected while the field array is shaped, before the core checks the permissions, and
+     * run by applyStatusChangeSideEffects() once the write has happened.
+     *
+     * @var array<string, array{fieldArray: array<string, mixed>, preRecord: array<string, mixed>|false}>
+     */
+    private array $pendingSideEffects = [];
+
     public function __construct(
         private readonly EventDispatcher $eventDispatcher,
         private readonly RecordRepository $recordRepository,
@@ -43,6 +52,10 @@ class StatusChangeManager
     ) {}
 
     /**
+     * Shapes the field array only. Comment deletion, StatusChangeEvent and the cascading reset
+     * are deferred to applyStatusChangeSideEffects(), since the core has not yet checked here
+     * whether the user may modify the record.
+     *
      * @param array<string, mixed> $incomingFieldArray
      *
      * @return array<string, mixed>
@@ -51,6 +64,8 @@ class StatusChangeManager
      */
     public function processContentPlannerFields(array $incomingFieldArray, string $table, int $id): array
     {
+        unset($this->pendingSideEffects[$table.':'.$id]);
+
         if (!isset($incomingFieldArray[Configuration::FIELD_STATUS])) {
             return array_key_exists(Configuration::FIELD_ASSIGNEE, $incomingFieldArray)
                 ? $this->enforceAssigneePermission($incomingFieldArray, $table, $id)
@@ -71,17 +86,39 @@ class StatusChangeManager
             $incomingFieldArray = $this->enforceAssigneePermission($incomingFieldArray, $table, $id);
         }
 
-        $incomingFieldArray = $this->handleStatusReset($incomingFieldArray, $table, $id);
+        $incomingFieldArray = $this->handleStatusReset($incomingFieldArray);
 
         $preRecord = $this->recordRepository->findByUid($table, $id);
-        if (false === $preRecord) {
-            return $incomingFieldArray;
+        if (is_array($preRecord)) {
+            $incomingFieldArray = $this->handleAutoAssignment($incomingFieldArray, $preRecord);
         }
 
-        $incomingFieldArray = $this->handleAutoAssignment($incomingFieldArray, $preRecord);
-        $this->handleStatusChange($incomingFieldArray, $preRecord, $table, $id);
+        $this->pendingSideEffects[$table.':'.$id] = ['fieldArray' => $incomingFieldArray, 'preRecord' => $preRecord];
 
         return $incomingFieldArray;
+    }
+
+    /**
+     * Runs the side effects collected by processContentPlannerFields(). Only call this once the
+     * core has written the record, so a write it rejected leaves comments and listeners untouched.
+     *
+     * @throws Exception
+     */
+    public function applyStatusChangeSideEffects(string $table, int $id): void
+    {
+        $pending = $this->pendingSideEffects[$table.':'.$id] ?? null;
+        if (null === $pending) {
+            return;
+        }
+        unset($this->pendingSideEffects[$table.':'.$id]);
+
+        if (null === $pending['fieldArray'][Configuration::FIELD_STATUS] && ExtensionUtility::isFeatureEnabled(Configuration::FEATURE_CLEAR_COMMENTS_ON_STATUS_RESET)) {
+            $this->commentRepository->deleteAllCommentsByRecord($id, $table);
+        }
+
+        if (is_array($pending['preRecord'])) {
+            $this->handleStatusChange($pending['fieldArray'], $pending['preRecord'], $table, $id);
+        }
     }
 
     public function clearStatusOfExtensionRecords(string $table, ?int $status = null, ?int $pid = null): void
@@ -158,16 +195,10 @@ class StatusChangeManager
      *
      * @return array<string, mixed>
      */
-    private function handleStatusReset(array $incomingFieldArray, string $table, int $id): array
+    private function handleStatusReset(array $incomingFieldArray): array
     {
-        if (null !== $incomingFieldArray[Configuration::FIELD_STATUS]) {
-            return $incomingFieldArray;
-        }
-
-        $incomingFieldArray[Configuration::FIELD_ASSIGNEE] = null;
-
-        if (ExtensionUtility::isFeatureEnabled(Configuration::FEATURE_CLEAR_COMMENTS_ON_STATUS_RESET)) {
-            $this->commentRepository->deleteAllCommentsByRecord($id, $table);
+        if (null === $incomingFieldArray[Configuration::FIELD_STATUS]) {
+            $incomingFieldArray[Configuration::FIELD_ASSIGNEE] = null;
         }
 
         return $incomingFieldArray;

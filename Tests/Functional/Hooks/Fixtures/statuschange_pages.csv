@@ -1,0 +1,12 @@
+"pages"
+,"uid","pid","title","tstamp","deleted","hidden","tx_ximatypo3contentplanner_status","tx_ximatypo3contentplanner_assignee","tx_ximatypo3contentplanner_comments","perms_userid","perms_groupid","perms_user","perms_group","perms_everybody"
+,10,0,"Editable page",1000,0,0,1,0,1,1,0,31,31,31
+,11,0,"Page without edit permission",1000,0,0,1,0,1,1,0,31,17,17
+"tt_content"
+,"uid","pid","tstamp","deleted","hidden","tx_ximatypo3contentplanner_status","tx_ximatypo3contentplanner_assignee","tx_ximatypo3contentplanner_comments"
+,1,10,1000,0,0,1,0,0
+,2,11,1000,0,0,1,0,0
+"tx_ximatypo3contentplanner_comment"
+,"uid","pid","foreign_uid","foreign_table","content","author","edited","resolved_user","resolved_date","todo_resolved","todo_total","parent_uid","crdate","deleted"
+,1,10,10,"pages","Comment on editable page",1,0,0,0,0,0,0,1000,0
+,2,11,11,"pages","Comment on protected page",1,0,0,0,0,0,0,1000,0

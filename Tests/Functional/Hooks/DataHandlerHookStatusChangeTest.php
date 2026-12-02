@@ -1,0 +1,186 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of the "xima_typo3_content_planner" TYPO3 CMS extension.
+ *
+ * (c) 2024-2026 Konrad Michalik <hej@konradmichalik.dev>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace Xima\XimaTypo3ContentPlanner\Tests\Functional\Hooks;
+
+use PHPUnit\Framework\Attributes\Test;
+use Psr\EventDispatcher\EventDispatcherInterface;
+use TYPO3\CMS\Core\Cache\Frontend\FrontendInterface;
+use TYPO3\CMS\Core\Context\Context;
+use TYPO3\CMS\Core\Database\{Connection, ConnectionPool};
+use TYPO3\CMS\Core\DataHandling\DataHandler;
+use TYPO3\CMS\Core\EventDispatcher\EventDispatcher;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
+use Xima\XimaTypo3ContentPlanner\Configuration;
+use Xima\XimaTypo3ContentPlanner\Domain\Repository\{CommentRepository, RecordRepository};
+use Xima\XimaTypo3ContentPlanner\Event\StatusChangeEvent;
+use Xima\XimaTypo3ContentPlanner\Hooks\DataHandlerHook;
+use Xima\XimaTypo3ContentPlanner\Manager\StatusChangeManager;
+use Xima\XimaTypo3ContentPlanner\Tests\Functional\AbstractFunctionalTestCase;
+
+/**
+ * Runs status writes through the real DataHandler: the side effects of a status change (comment
+ * deletion, StatusChangeEvent, cascading reset) must only happen for writes the core authorized.
+ *
+ * @author Konrad Michalik <hej@konradmichalik.dev>
+ * @license GPL-2.0-or-later
+ */
+final class DataHandlerHookStatusChangeTest extends AbstractFunctionalTestCase
+{
+    private const EDITOR = 3;
+    private const EDITABLE_PAGE = 10;
+    private const PROTECTED_PAGE = 11;
+
+    /**
+     * @var list<StatusChangeEvent>
+     */
+    private array $events = [];
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->importCSVDataSet(__DIR__.'/../Manager/Fixtures/status.csv');
+        $this->importCSVDataSet(__DIR__.'/Fixtures/statuschange_be_users.csv');
+        $this->importCSVDataSet(__DIR__.'/Fixtures/statuschange_pages.csv');
+        $this->enableExtensionFeature(Configuration::FEATURE_CLEAR_COMMENTS_ON_STATUS_RESET);
+        $this->enableExtensionFeature(Configuration::FEATURE_RESET_CONTENT_ELEMENT_STATUS_ON_PAGE_RESET);
+    }
+
+    #[Test]
+    public function rejectedStatusResetKeepsCommentsContentStatusAndEvent(): void
+    {
+        $this->loginBackendUser(self::EDITOR);
+
+        $dataHandler = $this->saveStatus(self::PROTECTED_PAGE, '');
+
+        self::assertNotSame([], $dataHandler->errorLog, 'the fixture must make the core refuse this write');
+        self::assertSame(1, $this->statusOf('pages', self::PROTECTED_PAGE));
+        self::assertFalse($this->isCommentDeleted(2), 'the comment of a rejected reset must survive');
+        self::assertSame(1, $this->statusOf('tt_content', 2), 'content elements must keep their status');
+        self::assertSame([], $this->events, 'no listener may see a rejected change');
+    }
+
+    #[Test]
+    public function rejectedStatusChangeDoesNotDispatchEvent(): void
+    {
+        $this->loginBackendUser(self::EDITOR);
+
+        $dataHandler = $this->saveStatus(self::PROTECTED_PAGE, '2');
+
+        self::assertNotSame([], $dataHandler->errorLog);
+        self::assertSame(1, $this->statusOf('pages', self::PROTECTED_PAGE));
+        self::assertSame([], $this->events);
+    }
+
+    #[Test]
+    public function allowedStatusResetDeletesCommentsAndResetsContentStatus(): void
+    {
+        $this->loginBackendUser(self::EDITOR);
+
+        $dataHandler = $this->saveStatus(self::EDITABLE_PAGE, '');
+
+        self::assertSame([], $dataHandler->errorLog);
+        self::assertNull($this->statusOf('pages', self::EDITABLE_PAGE));
+        self::assertTrue($this->isCommentDeleted(1));
+        self::assertFalse($this->isCommentDeleted(2), 'comments of other records stay untouched');
+        self::assertNull($this->statusOf('tt_content', 1));
+        self::assertSame(1, $this->statusOf('tt_content', 2), 'content elements of other pages stay untouched');
+        self::assertCount(1, $this->events);
+        self::assertNull($this->events[0]->getNewStatus());
+    }
+
+    #[Test]
+    public function allowedStatusChangeDispatchesEventWithPreviousAndNewStatus(): void
+    {
+        $this->loginBackendUser(self::EDITOR);
+
+        $dataHandler = $this->saveStatus(self::EDITABLE_PAGE, '2');
+
+        self::assertSame([], $dataHandler->errorLog);
+        self::assertSame(2, $this->statusOf('pages', self::EDITABLE_PAGE));
+        self::assertCount(1, $this->events);
+        $event = $this->events[0];
+        self::assertSame('pages', $event->getTable());
+        self::assertSame(self::EDITABLE_PAGE, $event->getUid());
+        self::assertSame(1, $event->getPreviousStatus()?->getUid());
+        self::assertSame(2, $event->getNewStatus()?->getUid());
+        self::assertFalse($this->isCommentDeleted(1), 'a status change must not delete comments');
+    }
+
+    #[Test]
+    public function rejectedWriteDoesNotLeakIntoALaterAllowedWrite(): void
+    {
+        $this->loginBackendUser(self::EDITOR);
+
+        $this->saveStatus(self::PROTECTED_PAGE, '2');
+        $this->saveStatus(self::EDITABLE_PAGE, '2');
+
+        self::assertCount(1, $this->events);
+        self::assertSame(self::EDITABLE_PAGE, $this->events[0]->getUid());
+    }
+
+    private function saveStatus(int $pageUid, string $status): DataHandler
+    {
+        $dispatcher = $this->createMock(EventDispatcher::class);
+        $dispatcher->method('dispatch')->willReturnCallback(function (object $event): object {
+            if ($event instanceof StatusChangeEvent) {
+                $this->events[] = $event;
+            }
+
+            return $event;
+        });
+        $manager = new StatusChangeManager(
+            $dispatcher,
+            $this->get(RecordRepository::class),
+            $this->get(CommentRepository::class),
+            $this->get(ConnectionPool::class),
+        );
+        GeneralUtility::addInstance(DataHandlerHook::class, new DataHandlerHook(
+            $this->createMock(FrontendInterface::class),
+            $manager,
+            $this->get(RecordRepository::class),
+            $this->get(CommentRepository::class),
+            $this->get(EventDispatcherInterface::class),
+            $this->get(Context::class),
+        ));
+
+        $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
+        $dataHandler->start(['pages' => [$pageUid => [Configuration::FIELD_STATUS => $status]]], []);
+        $dataHandler->process_datamap();
+
+        return $dataHandler;
+    }
+
+    private function statusOf(string $table, int $uid): ?int
+    {
+        $value = $this->getConnectionPool()->getConnectionForTable($table)
+            ->select([Configuration::FIELD_STATUS], $table, ['uid' => $uid])
+            ->fetchOne();
+
+        return null === $value || false === $value ? null : (int) $value;
+    }
+
+    private function isCommentDeleted(int $uid): bool
+    {
+        $queryBuilder = $this->getConnectionPool()->getQueryBuilderForTable(Configuration::TABLE_COMMENT);
+        $queryBuilder->getRestrictions()->removeAll();
+        $deleted = $queryBuilder->select('deleted')
+            ->from(Configuration::TABLE_COMMENT)
+            ->where($queryBuilder->expr()->eq('uid', $queryBuilder->createNamedParameter($uid, Connection::PARAM_INT)))
+            ->executeQuery()
+            ->fetchOne();
+        self::assertNotFalse($deleted, 'comment '.$uid.' must exist');
+
+        return 1 === (int) $deleted;
+    }
+}
