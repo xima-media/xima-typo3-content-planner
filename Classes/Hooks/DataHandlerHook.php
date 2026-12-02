@@ -19,6 +19,7 @@ use Psr\EventDispatcher\EventDispatcherInterface;
 use TYPO3\CMS\Backend\Utility\BackendUtility;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Cache\Frontend\FrontendInterface;
+use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\DataHandling\DataHandler;
 use TYPO3\CMS\Core\SysLog\Action\Database as SystemLogDatabaseAction;
 use TYPO3\CMS\Core\SysLog\Error as SystemLogErrorClassification;
@@ -41,7 +42,7 @@ use function strlen;
  * @author Konrad Michalik <hej@konradmichalik.dev>
  * @license GPL-2.0-or-later
  */
-final readonly class DataHandlerHook // @phpstan-ignore-line complexity.classLike
+final readonly class DataHandlerHook // @phpstan-ignore complexity.classLike (hook entry points of the comment and status workflow stay together)
 {
     private const COMMENT_ORIGIN_FIELDS = ['author', 'foreign_table', 'foreign_uid', 'parent_uid'];
 
@@ -51,6 +52,7 @@ final readonly class DataHandlerHook // @phpstan-ignore-line complexity.classLik
         private RecordRepository $recordRepository,
         private CommentRepository $commentRepository,
         private EventDispatcherInterface $eventDispatcher,
+        private Context $context,
     ) {}
 
     /**
@@ -475,7 +477,7 @@ final readonly class DataHandlerHook // @phpstan-ignore-line complexity.classLik
             /** @var BackendUserAuthentication $resolvedBackendUser */
             $resolvedBackendUser = $GLOBALS['BE_USER'];
 
-            return [...$fields, 'resolved_user' => $resolvedBackendUser->user['uid'], 'resolved_date' => time()];
+            return [...$fields, 'resolved_user' => $resolvedBackendUser->user['uid'], 'resolved_date' => $this->context->getPropertyFromAspect('date', 'timestamp')];
         }
 
         // Unresolving: clear both fields
