@@ -15,6 +15,7 @@ namespace Xima\XimaTypo3ContentPlanner\Tests\Functional\Widgets;
 
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Core\Database\ConnectionPool;
+use TYPO3\CMS\Core\Page\JavaScriptModuleInstruction;
 use TYPO3\CMS\Dashboard\Widgets\WidgetConfigurationInterface;
 use Xima\XimaTypo3ContentPlanner\Tests\Functional\AbstractFunctionalTestCase;
 use Xima\XimaTypo3ContentPlanner\Widgets\ContentCommentWidget;
@@ -127,6 +128,18 @@ final class ContentCommentWidgetTest extends AbstractFunctionalTestCase
             '/<a[^>]*class="content-planner-comment__text/',
             $content,
         );
+    }
+
+    #[Test]
+    public function getJavaScriptModuleInstructionsLoadTheMentionCardModule(): void
+    {
+        $modules = array_map(
+            static fn (JavaScriptModuleInstruction $instruction): string => $instruction->getName(),
+            $this->createWidget()->getJavaScriptModuleInstructions(),
+        );
+
+        // Without it the resolved @mentions render as plain buttons without the profile card.
+        self::assertContains('@content-planner/comment-mention-card.js', $modules);
     }
 
     private function createWidget(): ContentCommentWidget
