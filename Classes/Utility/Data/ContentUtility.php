@@ -37,15 +37,6 @@ class ContentUtility
         return GeneralUtility::makeInstance(StatusRepository::class)->findByUid($statusId);
     }
 
-    public static function getStatusByTitle(?string $title): ?Status
-    {
-        if (!(bool) $title) {
-            return null;
-        }
-
-        return GeneralUtility::makeInstance(StatusRepository::class)->findByTitle($title);
-    }
-
     /**
      * @return array<string, mixed>|bool
      */
