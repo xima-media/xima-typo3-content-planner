@@ -21,9 +21,10 @@ use Xima\XimaTypo3ContentPlanner\Configuration;
 use Xima\XimaTypo3ContentPlanner\Tests\Functional\AbstractFunctionalTestCase;
 
 /**
- * Saves comments through the real DataHandler and checks the stored row. Every case runs
- * with the comment table first and second in the datamap, since the core hands the hooks
- * a copy of each record's fields and only evaluates what they return.
+ * Saves comments through the real DataHandler and checks the stored row. Cases that rewrite
+ * comment fields run with the comment table first and second in the datamap, since the core
+ * hands the hooks a copy of each record's fields and only evaluates what they return. The
+ * parent check and the origin guard do not depend on the order and run with fewer combinations.
  *
  * @author Konrad Michalik <hej@konradmichalik.dev>
  * @license GPL-2.0-or-later
