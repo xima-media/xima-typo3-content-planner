@@ -18,12 +18,15 @@ use InvalidArgumentException;
 use Psr\Http\Message\{ResponseInterface, ServerRequestInterface};
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Http\{JsonResponse, RedirectResponse};
+use TYPO3\CMS\Core\Resource\Exception\InsufficientFolderAccessPermissionsException;
+use TYPO3\CMS\Core\Resource\ResourceFactory;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Extbase\Mvc\Controller\ActionController;
-use Xima\XimaTypo3ContentPlanner\Domain\Repository\FolderStatusRepository;
+use Xima\XimaTypo3ContentPlanner\Domain\Repository\{BackendUserRepository, FolderStatusRepository};
 use Xima\XimaTypo3ContentPlanner\Utility\ExtensionUtility;
 use Xima\XimaTypo3ContentPlanner\Utility\Security\PermissionUtility;
 
+use function in_array;
 use function is_array;
 
 /**
@@ -36,6 +39,8 @@ class FolderController extends ActionController
 {
     public function __construct(
         private readonly FolderStatusRepository $folderStatusRepository,
+        private readonly ResourceFactory $resourceFactory,
+        private readonly BackendUserRepository $backendUserRepository,
     ) {}
 
     /**
@@ -71,6 +76,11 @@ class FolderController extends ActionController
             return new JsonResponse(['error' => 'Insufficient permissions'], 403);
         }
 
+        $errorResponse = $this->validateFolderAndAssignee($identifier, $assignee);
+        if (null !== $errorResponse) {
+            return $errorResponse;
+        }
+
         try {
             $uid = $this->folderStatusRepository->createOrUpdate($identifier, $status, $assignee);
         } catch (InvalidArgumentException $e) {
@@ -78,6 +88,45 @@ class FolderController extends ActionController
         }
 
         return $this->buildSuccessResponse($uid, $identifier, $redirect);
+    }
+
+    /**
+     * Rejects unknown or unreadable folders and assignees that are not assignable.
+     *
+     * @throws Exception
+     */
+    private function validateFolderAndAssignee(string $identifier, ?int $assignee): ?JsonResponse
+    {
+        try {
+            $folder = $this->resourceFactory->getFolderObjectFromCombinedIdentifier($identifier);
+        } catch (InsufficientFolderAccessPermissionsException) {
+            return new JsonResponse(['error' => 'Access denied'], 403);
+        } catch (\Exception) {
+            return new JsonResponse(['error' => 'Folder not found'], 404);
+        }
+
+        if (!$folder->checkActionPermission('read')) {
+            return new JsonResponse(['error' => 'Access denied'], 403);
+        }
+
+        if (null !== $assignee && $assignee > 0 && !$this->isAssignable($assignee)) {
+            return new JsonResponse(['error' => 'Invalid assignee'], 400);
+        }
+
+        return null;
+    }
+
+    /**
+     * @throws Exception
+     */
+    private function isAssignable(int $userUid): bool
+    {
+        $assignableUids = array_map(
+            static fn (array $user): int => (int) $user['uid'],
+            $this->backendUserRepository->findAllWithPermission(),
+        );
+
+        return in_array($userUid, $assignableUids, true);
     }
 
     /**

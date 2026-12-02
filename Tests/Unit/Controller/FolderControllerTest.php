@@ -16,10 +16,11 @@ namespace Xima\XimaTypo3ContentPlanner\Tests\Unit\Controller;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Core\Configuration\ExtensionConfiguration;
+use TYPO3\CMS\Core\Resource\{Folder, ResourceFactory};
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use Xima\XimaTypo3ContentPlanner\Configuration;
 use Xima\XimaTypo3ContentPlanner\Controller\FolderController;
-use Xima\XimaTypo3ContentPlanner\Domain\Repository\FolderStatusRepository;
+use Xima\XimaTypo3ContentPlanner\Domain\Repository\{BackendUserRepository, FolderStatusRepository};
 use Xima\XimaTypo3ContentPlanner\Utility\Security\PermissionUtility;
 
 /**
@@ -57,7 +58,7 @@ final class FolderControllerTest extends TestCase
         $repository = $this->createMock(FolderStatusRepository::class);
         $repository->expects(self::never())->method('createOrUpdate');
 
-        $response = (new FolderController($repository))->updateStatusAction(
+        $response = $this->createController($repository)->updateStatusAction(
             $this->createRequest(['identifier' => '1:/user_upload/', 'status' => '3']),
         );
 
@@ -75,7 +76,7 @@ final class FolderControllerTest extends TestCase
             ->with('1:/user_upload/', 3, null)
             ->willReturn(42);
 
-        $response = (new FolderController($repository))->updateStatusAction(
+        $response = $this->createController($repository)->updateStatusAction(
             $this->createRequest(['identifier' => '1:/user_upload/', 'status' => '3']),
         );
 
@@ -83,6 +84,16 @@ final class FolderControllerTest extends TestCase
         $payload = json_decode((string) $response->getBody(), true);
         self::assertTrue($payload['success']);
         self::assertSame(42, $payload['uid']);
+    }
+
+    private function createController(FolderStatusRepository $repository): FolderController
+    {
+        $folder = $this->createMock(Folder::class);
+        $folder->method('checkActionPermission')->willReturn(true);
+        $resourceFactory = $this->createMock(ResourceFactory::class);
+        $resourceFactory->method('getFolderObjectFromCombinedIdentifier')->willReturn($folder);
+
+        return new FolderController($repository, $resourceFactory, $this->createMock(BackendUserRepository::class));
     }
 
     private function enableFilelistSupport(): void
