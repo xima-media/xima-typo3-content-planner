@@ -55,7 +55,7 @@ This TYPO3 extension adds content planning capabilities to the TYPO3 backend: as
 
 | **Version** | **TYPO3** | **PHP** |
 |-------------|-----------|---------|
-| 2.x         | 13-14     | 8.2-8.5 |
+| 2.x         | 13-14     | 8.2-8.6 |
 | 1.x         | 12-13     | 8.1-8.5 |
 
 ### Composer
