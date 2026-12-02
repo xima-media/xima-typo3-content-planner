@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Xima\XimaTypo3ContentPlanner\Tests\Functional\Widgets\Provider;
 
 use PHPUnit\Framework\Attributes\Test;
+use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
 use Xima\XimaTypo3ContentPlanner\Configuration;
@@ -58,7 +59,7 @@ final class ContentUpdateDataProviderAccessTest extends AbstractFunctionalTestCa
     {
         $this->loginAs(2);
 
-        $items = (new ContentUpdateDataProvider($this->get(ConnectionPool::class)))->fetchUpdateData(maxItems: 15);
+        $items = (new ContentUpdateDataProvider($this->get(ConnectionPool::class), $this->get(Context::class)))->fetchUpdateData(maxItems: 15);
 
         self::assertSame([31], $this->recordUids($items));
     }
@@ -83,7 +84,32 @@ final class ContentUpdateDataProviderAccessTest extends AbstractFunctionalTestCa
         }
         $this->loginAs(2);
 
-        $items = (new ContentUpdateDataProvider($this->get(ConnectionPool::class)))->fetchUpdateData(maxItems: 15);
+        $items = (new ContentUpdateDataProvider($this->get(ConnectionPool::class), $this->get(Context::class)))->fetchUpdateData(maxItems: 15);
+
+        self::assertSame([31], $this->recordUids($items));
+    }
+
+    #[Test]
+    public function getItemsFindsAccessibleRowInASecondBatchInsideTheWindow(): void
+    {
+        $connection = $this->get(ConnectionPool::class)->getConnectionForTable('sys_history');
+        $connection->executeStatement('UPDATE sys_history SET tstamp = tstamp + ?', [time() - 400000]);
+        for ($i = 0; $i < 100; ++$i) {
+            $connection->insert('sys_history', [
+                'tstamp' => time() - 1000 + $i,
+                'actiontype' => 1,
+                'usertype' => 'BE',
+                'userid' => 1,
+                'recuid' => 2,
+                'tablename' => 'pages',
+                'history_data' => '{"oldRecord":{"tx_ximatypo3contentplanner_status":"0"},"newRecord":{"tx_ximatypo3contentplanner_status":"1"}}',
+                'workspace' => 0,
+                'correlation_id' => '',
+            ]);
+        }
+        $this->loginAs(2);
+
+        $items = (new ContentUpdateDataProvider($this->get(ConnectionPool::class), $this->get(Context::class)))->getItems();
 
         self::assertSame([31], $this->recordUids($items));
     }
@@ -93,7 +119,7 @@ final class ContentUpdateDataProviderAccessTest extends AbstractFunctionalTestCa
     {
         $this->loginAs(1);
 
-        $items = (new ContentUpdateDataProvider($this->get(ConnectionPool::class)))->fetchUpdateData(maxItems: 15);
+        $items = (new ContentUpdateDataProvider($this->get(ConnectionPool::class), $this->get(Context::class)))->fetchUpdateData(maxItems: 15);
 
         self::assertSame(range(2, 16), $this->recordUids($items));
     }
