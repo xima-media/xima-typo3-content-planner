@@ -220,7 +220,7 @@ final class FileListModifierTest extends AbstractFunctionalTestCase
             HTML;
 
         if (!is_dir($this->instancePath.'/fileadmin/user_upload/sub/empty')) {
-            mkdir($this->instancePath.'/fileadmin/user_upload/sub/empty', 0777, true);
+            mkdir($this->instancePath.'/fileadmin/user_upload/sub/empty', 0o777, true);
         }
 
         $response = $this->subject->modify($this->buildRequest('media_management', '1:/user_upload/sub/'), $this->buildResponseHandler($body));
@@ -339,7 +339,7 @@ final class FileListModifierTest extends AbstractFunctionalTestCase
     {
         $userUploadPath = $this->instancePath.'/fileadmin/user_upload';
         if (!is_dir($userUploadPath.'/sub')) {
-            mkdir($userUploadPath.'/sub', 0777, true);
+            mkdir($userUploadPath.'/sub', 0o777, true);
         }
         file_put_contents($userUploadPath.'/example.pdf', 'dummy pdf content');
         file_put_contents($userUploadPath.'/image.jpg', 'dummy image content');

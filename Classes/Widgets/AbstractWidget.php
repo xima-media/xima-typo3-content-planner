@@ -66,7 +66,7 @@ abstract class AbstractWidget implements WidgetInterface, AdditionalCssInterface
     /**
      * @return string[]
      */
-    public function getCssFiles(): array
+    final public function getCssFiles(): array
     {
         return ['EXT:'.Configuration::EXT_KEY.'/Resources/Public/Css/Widgets.css', 'EXT:'.Configuration::EXT_KEY.'/Resources/Public/Css/Comments.css'];
     }
@@ -74,7 +74,7 @@ abstract class AbstractWidget implements WidgetInterface, AdditionalCssInterface
     /**
      * @return list<JavaScriptModuleInstruction>
      */
-    public function getJavaScriptModuleInstructions(): array
+    final public function getJavaScriptModuleInstructions(): array
     {
         return [
             JavaScriptModuleInstruction::create('@xima/ximatypo3contentplanner/filter-status.js'),
