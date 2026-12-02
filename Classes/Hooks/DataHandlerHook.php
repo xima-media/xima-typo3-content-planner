@@ -42,7 +42,7 @@ use function strlen;
  * @author Konrad Michalik <hej@konradmichalik.dev>
  * @license GPL-2.0-or-later
  */
-final readonly class DataHandlerHook // @phpstan-ignore complexity.classLike (hook entry points of the comment and status workflow stay together)
+final readonly class DataHandlerHook // @phpstan-ignore complexity.classLike (all DataHandler hooks of the extension live in one class, splitting it is a separate refactoring)
 {
     private const COMMENT_ORIGIN_FIELDS = ['author', 'foreign_table', 'foreign_uid', 'parent_uid'];
 
