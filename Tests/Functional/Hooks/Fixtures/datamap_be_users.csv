@@ -1,6 +1,9 @@
 "be_groups"
 ,"uid","pid","title","tables_select","tables_modify","non_exclude_fields","custom_options","deleted"
 ,1,0,"Commenters","pages,tx_ximatypo3contentplanner_comment","pages,tx_ximatypo3contentplanner_comment","tx_ximatypo3contentplanner_comment:content","tx_ximatypo3contentplanner:view-only,tx_ximatypo3contentplanner:comment-create",0
+,2,0,"Viewers","pages,tx_ximatypo3contentplanner_comment","pages,tx_ximatypo3contentplanner_comment","tx_ximatypo3contentplanner_comment:content","tx_ximatypo3contentplanner:view-only",0
 "be_users"
 ,"uid","pid","username","admin","realName","usergroup","db_mountpoints","disable","deleted"
 ,3,0,"commenter",0,"Commenter","1","1,10",0,0
+,5,0,"viewer",0,"Viewer","2","1",0,0
+,8,0,"subtree",0,"Subtree creator","1","10",0,0

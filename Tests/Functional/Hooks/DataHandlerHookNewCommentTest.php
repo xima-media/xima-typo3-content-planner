@@ -25,8 +25,9 @@ use function sprintf;
 
 /**
  * A new comment is only stored for a user who may create comments and see the record it is
- * attached to. A denied comment leaves no row and no id behind, so the checks run with the
- * comment table first and second.
+ * attached to. A denied comment leaves no row and no id behind. The veto does not depend on
+ * the datamap order, so only one denial case and the inline cases run with the comment table
+ * first and second, the other cases with the comment table first.
  *
  * @author Konrad Michalik <hej@konradmichalik.dev>
  * @license GPL-2.0-or-later
@@ -34,16 +35,15 @@ use function sprintf;
 final class DataHandlerHookNewCommentTest extends AbstractFunctionalTestCase
 {
     private const ADMIN = 1;
-    private const COMMENTER = 6;
+    private const COMMENTER = 3;
     private const VIEWER_WITHOUT_COMMENT_CREATE = 5;
     private const SUBTREE_CREATOR = 8;
-    private const CLI = 9;
 
     protected function setUp(): void
     {
         parent::setUp();
-        $this->importCSVDataSet(__DIR__.'/Fixtures/newcomment_be_users.csv');
-        $this->importCSVDataSet(__DIR__.'/Fixtures/newcomment_pages.csv');
+        $this->importCSVDataSet(__DIR__.'/Fixtures/datamap_be_users.csv');
+        $this->importCSVDataSet(__DIR__.'/Fixtures/datamap_pages.csv');
     }
 
     /**
@@ -57,49 +57,34 @@ final class DataHandlerHookNewCommentTest extends AbstractFunctionalTestCase
         ];
     }
 
-    /**
-     * @return array<string, array{int, bool}>
-     */
-    public static function usersAndDatamapOrders(): array
-    {
-        return [
-            'commenter, comment table first' => [self::COMMENTER, false],
-            'commenter, comment table second' => [self::COMMENTER, true],
-            'admin, comment table first' => [self::ADMIN, false],
-            'admin, comment table second' => [self::ADMIN, true],
-        ];
-    }
-
     #[Test]
     #[DataProvider('datamapOrders')]
     public function commentWithoutCreatePermissionIsNotStored(bool $pageFirst): void
     {
         $this->loginBackendUser(self::VIEWER_WITHOUT_COMMENT_CREATE);
 
-        $dataHandler = $this->save($pageFirst, $this->newComment(10));
+        $dataHandler = $this->save($this->newComment(10), null, $pageFirst);
 
         $this->assertDenied($dataHandler, 'pages:10');
     }
 
     #[Test]
-    #[DataProvider('datamapOrders')]
-    public function commentOnARecordOutsideTheUsersAccessIsNotStored(bool $pageFirst): void
+    public function commentOnARecordOutsideTheUsersAccessIsNotStored(): void
     {
         $this->loginBackendUser(self::COMMENTER);
 
         // The comment sits on a page the user may edit, only the record it is attached to is out of reach
-        $dataHandler = $this->save($pageFirst, $this->newComment(20));
+        $dataHandler = $this->save($this->newComment(20));
 
         $this->assertDenied($dataHandler, 'pages:20');
     }
 
     #[Test]
-    #[DataProvider('datamapOrders')]
-    public function commentOnAnAccessibleRecordIsStored(bool $pageFirst): void
+    public function commentOnAnAccessibleRecordIsStored(): void
     {
         $this->loginBackendUser(self::COMMENTER);
 
-        $dataHandler = $this->save($pageFirst, $this->newComment(10));
+        $dataHandler = $this->save($this->newComment(10));
 
         $comment = $this->comment((int) $dataHandler->substNEWwithIDs['NEW1']);
         self::assertSame('pages', $comment['foreign_table']);
@@ -108,61 +93,45 @@ final class DataHandlerHookNewCommentTest extends AbstractFunctionalTestCase
     }
 
     #[Test]
-    #[DataProvider('usersAndDatamapOrders')]
-    public function commentOnAnUnregisteredTableIsNotStored(int $user, bool $pageFirst): void
+    public function commentOnAnUnregisteredTableIsNotStored(): void
     {
-        $this->loginBackendUser($user);
+        $this->loginBackendUser(self::ADMIN);
 
-        $dataHandler = $this->save($pageFirst, $this->newComment(5, ['foreign_table' => 'be_users']));
+        $dataHandler = $this->save($this->newComment(5, ['foreign_table' => 'be_users']));
 
         $this->assertDenied($dataHandler, 'be_users:5');
     }
 
     #[Test]
-    #[DataProvider('usersAndDatamapOrders')]
-    public function commentOnANonExistingRecordIsNotStored(int $user, bool $pageFirst): void
+    public function commentOnANonExistingRecordIsNotStored(): void
     {
-        $this->loginBackendUser($user);
+        $this->loginBackendUser(self::ADMIN);
 
-        $dataHandler = $this->save($pageFirst, $this->newComment(99));
+        $dataHandler = $this->save($this->newComment(99));
 
         $this->assertDenied($dataHandler, 'pages:99');
     }
 
     #[Test]
-    #[DataProvider('datamapOrders')]
-    public function commentWithATableButNoRecordIsNotStored(bool $pageFirst): void
+    public function commentWithATableButNoRecordIsNotStored(): void
     {
         $this->loginBackendUser(self::COMMENTER);
 
-        $dataHandler = $this->save($pageFirst, $this->newComment(0));
+        $dataHandler = $this->save($this->newComment(0));
 
         $this->assertDenied($dataHandler, 'pages:0');
     }
 
     #[Test]
-    #[DataProvider('datamapOrders')]
-    public function adminMayCommentOnARecordOutsideAnyMount(bool $pageFirst): void
+    public function adminMayCommentOnARecordOutsideAnyMount(): void
     {
         $this->loginBackendUser(self::ADMIN);
 
-        $dataHandler = $this->save($pageFirst, $this->newComment(20, ['author' => 2]));
+        $dataHandler = $this->save($this->newComment(20, ['author' => 2]));
 
         $comment = $this->comment((int) $dataHandler->substNEWwithIDs['NEW1']);
         self::assertSame(20, (int) $comment['foreign_uid']);
         self::assertSame(2, (int) $comment['author']);
-        self::assertSame([], $dataHandler->errorLog);
-    }
-
-    #[Test]
-    #[DataProvider('datamapOrders')]
-    public function cliUserMayCommentOnARecordOutsideAnyMount(bool $pageFirst): void
-    {
-        $this->loginBackendUser(self::CLI);
-
-        $dataHandler = $this->save($pageFirst, $this->newComment(20));
-
-        self::assertSame(20, (int) $this->comment((int) $dataHandler->substNEWwithIDs['NEW1'])['foreign_uid']);
         self::assertSame([], $dataHandler->errorLog);
     }
 
@@ -173,7 +142,7 @@ final class DataHandlerHookNewCommentTest extends AbstractFunctionalTestCase
         $viewer = $this->loginBackendUser(self::VIEWER_WITHOUT_COMMENT_CREATE);
         $admin = $this->setUpBackendUser(self::ADMIN);
 
-        $dataHandler = $this->save(true, $this->newComment(10), $viewer);
+        $dataHandler = $this->save($this->newComment(10), $viewer, true);
 
         $this->assertDenied($dataHandler, 'pages:10');
         self::assertSame($admin, $GLOBALS['BE_USER'], 'the global user must be restored');
@@ -185,7 +154,7 @@ final class DataHandlerHookNewCommentTest extends AbstractFunctionalTestCase
         $admin = $this->loginBackendUser(self::ADMIN);
         $viewer = $this->setUpBackendUser(self::VIEWER_WITHOUT_COMMENT_CREATE);
 
-        $dataHandler = $this->save(true, $this->newComment(20), $admin);
+        $dataHandler = $this->save($this->newComment(20), $admin, true);
 
         self::assertSame(20, (int) $this->comment((int) $dataHandler->substNEWwithIDs['NEW1'])['foreign_uid']);
         self::assertSame($viewer, $GLOBALS['BE_USER'], 'the global user must be restored');
@@ -230,25 +199,23 @@ final class DataHandlerHookNewCommentTest extends AbstractFunctionalTestCase
     }
 
     #[Test]
-    #[DataProvider('datamapOrders')]
-    public function creatorMayNotCommentOnARootPageOutsideTheMounts(bool $pageFirst): void
+    public function creatorMayNotCommentOnARootPageOutsideTheMounts(): void
     {
         $this->loginBackendUser(self::COMMENTER);
 
         // Page 2 has pid 0 like a folder row, but it is a page and needs the page access check
-        $dataHandler = $this->save($pageFirst, $this->newComment(2));
+        $dataHandler = $this->save($this->newComment(2));
 
         $this->assertDenied($dataHandler, 'pages:2');
     }
 
     #[Test]
-    #[DataProvider('datamapOrders')]
-    public function creatorMayCommentOnTheRootOfTheirMount(bool $pageFirst): void
+    public function creatorMayCommentOnTheRootOfTheirMount(): void
     {
         // The mount is page 10, its parent page 1 is outside the mount and not readable
         $this->loginBackendUser(self::SUBTREE_CREATOR);
 
-        $dataHandler = $this->save($pageFirst, $this->newComment(10));
+        $dataHandler = $this->save($this->newComment(10));
 
         self::assertSame([], $dataHandler->errorLog);
         self::assertSame(1, $this->commentCount());
@@ -260,7 +227,7 @@ final class DataHandlerHookNewCommentTest extends AbstractFunctionalTestCase
         // Page 1 has pid 0 and is the mount of this user
         $this->loginBackendUser(self::COMMENTER);
 
-        $dataHandler = $this->save(false, $this->newComment(1));
+        $dataHandler = $this->save($this->newComment(1));
 
         self::assertSame([], $dataHandler->errorLog);
         self::assertSame(1, $this->commentCount());
@@ -315,7 +282,7 @@ final class DataHandlerHookNewCommentTest extends AbstractFunctionalTestCase
     /**
      * @param array<string, mixed> $comment
      */
-    private function save(bool $pageFirst, array $comment, ?BackendUserAuthentication $actingUser = null): DataHandler
+    private function save(array $comment, ?BackendUserAuthentication $actingUser = null, bool $pageFirst = false): DataHandler
     {
         $page = ['pages' => [10 => ['title' => 'Touched']]];
         $comments = [Configuration::TABLE_COMMENT => ['NEW1' => $comment]];

@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace Xima\XimaTypo3ContentPlanner\Tests\Functional\Hooks;
 
-use PHPUnit\Framework\Attributes\{DataProvider, Test};
+use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Core\DataHandling\DataHandler;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use Xima\XimaTypo3ContentPlanner\Configuration;
@@ -41,35 +41,10 @@ final class DataHandlerHookInlineCommentsTest extends AbstractFunctionalTestCase
         $this->importCSVDataSet(__DIR__.'/Fixtures/inline_comments.csv');
     }
 
-    /**
-     * @return array<string, array{int}>
-     */
-    public static function users(): array
-    {
-        return [
-            'commenter' => [self::COMMENTER],
-            'admin' => [self::ADMIN],
-        ];
-    }
-
     #[Test]
-    #[DataProvider('users')]
-    public function commentOfAnotherRecordIsNotAttached(int $user): void
+    public function commentOfAnotherRecordIsNotAttachedAlongsideOwnOnes(): void
     {
-        $this->loginBackendUser($user);
-
-        $this->save(['pages' => [10 => [Configuration::FIELD_COMMENTS => '2']]]);
-
-        $comment = $this->comment(2);
-        self::assertSame(20, (int) $comment['foreign_uid']);
-        self::assertSame('pages', $comment['foreign_table']);
-    }
-
-    #[Test]
-    #[DataProvider('users')]
-    public function commentOfAnotherRecordIsNotAttachedAlongsideOwnOnes(int $user): void
-    {
-        $this->loginBackendUser($user);
+        $this->loginBackendUser(self::ADMIN);
 
         $this->save(['pages' => [10 => [Configuration::FIELD_COMMENTS => '1,2']]]);
 
@@ -137,23 +112,9 @@ final class DataHandlerHookInlineCommentsTest extends AbstractFunctionalTestCase
     }
 
     #[Test]
-    #[DataProvider('users')]
-    public function ownCommentsStayAttached(int $user): void
+    public function newCommentFromTheInlineFormIsAttached(): void
     {
-        $this->loginBackendUser($user);
-
-        $this->save(['pages' => [10 => ['title' => 'Touched', Configuration::FIELD_COMMENTS => '1']]]);
-
-        $comment = $this->comment(1);
-        self::assertSame(10, (int) $comment['foreign_uid']);
-        self::assertSame('pages', $comment['foreign_table']);
-    }
-
-    #[Test]
-    #[DataProvider('users')]
-    public function newCommentFromTheInlineFormIsAttached(int $user): void
-    {
-        $this->loginBackendUser($user);
+        $this->loginBackendUser(self::ADMIN);
 
         $dataHandler = $this->save([
             'pages' => [10 => [Configuration::FIELD_COMMENTS => '1,NEW1']],

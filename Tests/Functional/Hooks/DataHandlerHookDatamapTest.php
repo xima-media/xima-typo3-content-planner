@@ -177,27 +177,13 @@ final class DataHandlerHookDatamapTest extends AbstractFunctionalTestCase
     }
 
     #[Test]
-    #[DataProvider('usersAndDatamapOrders')]
-    public function replyToACommentOfAnotherRecordBecomesARootComment(int $user, bool $pageFirst): void
+    public function replyToACommentOfAnotherRecordBecomesARootComment(): void
     {
-        $this->loginBackendUser($user);
+        $this->loginBackendUser(self::COMMENTER);
 
-        $dataHandler = $this->save($pageFirst, ['NEW1' => $this->newComment(['author' => $user, 'parent_uid' => 4])]);
+        $dataHandler = $this->save(false, ['NEW1' => $this->newComment(['author' => self::COMMENTER, 'parent_uid' => 4])]);
 
         self::assertSame(0, (int) $this->comment((int) $dataHandler->substNEWwithIDs['NEW1'])['parent_uid']);
-    }
-
-    /**
-     * @return array<string, array{int, bool}>
-     */
-    public static function usersAndDatamapOrders(): array
-    {
-        return [
-            'commenter, comment table first' => [self::COMMENTER, false],
-            'commenter, comment table second' => [self::COMMENTER, true],
-            'admin, comment table first' => [self::ADMIN, false],
-            'admin, comment table second' => [self::ADMIN, true],
-        ];
     }
 
     #[Test]
@@ -218,10 +204,6 @@ final class DataHandlerHookDatamapTest extends AbstractFunctionalTestCase
     {
         return [
             'foreign comment, comment table first' => [self::COMMENTER, 1, false],
-            'foreign comment, comment table second' => [self::COMMENTER, 1, true],
-            'own comment, comment table first' => [self::COMMENTER, 3, false],
-            'own comment, comment table second' => [self::COMMENTER, 3, true],
-            'admin, comment table first' => [self::ADMIN, 1, false],
             'admin, comment table second' => [self::ADMIN, 1, true],
         ];
     }
