@@ -145,9 +145,36 @@ final class StatusChangeManagerTest extends AbstractFunctionalTestCase
 
         $fields = [Configuration::FIELD_STATUS => ''];
         $fields = $this->subject->processContentPlannerFields($fields, 'pages', 2);
+        $this->subject->applyStatusChangeSideEffects('pages', 2, $fields);
 
         $comment = $this->get(CommentRepository::class)->findByUid(1);
         self::assertFalse($comment, 'comment must be soft-deleted when the feature is enabled');
+    }
+
+    #[Test]
+    public function processContentPlannerFieldsAloneHasNoSideEffects(): void
+    {
+        $this->importCSVDataSet(__DIR__.'/Fixtures/comments.csv');
+        $this->enableFeature('clearCommentsOnStatusReset');
+        $this->enableFeature('resetContentElementStatusOnPageReset');
+
+        $fields = [Configuration::FIELD_STATUS => ''];
+        $this->subject->processContentPlannerFields($fields, 'pages', 2);
+
+        self::assertIsArray($this->get(CommentRepository::class)->findByUid(1), 'comments may only go once the core has written the record');
+        $connection = $this->getConnectionPool()->getConnectionForTable('tt_content');
+        self::assertSame(1, (int) $connection->select(['tx_ximatypo3contentplanner_status'], 'tt_content', ['uid' => 1])->fetchOne());
+    }
+
+    #[Test]
+    public function applyStatusChangeSideEffectsIsANoOpWithoutPriorProcessing(): void
+    {
+        $this->importCSVDataSet(__DIR__.'/Fixtures/comments.csv');
+        $this->enableFeature('clearCommentsOnStatusReset');
+
+        $this->subject->applyStatusChangeSideEffects('pages', 2, [Configuration::FIELD_STATUS => null]);
+
+        self::assertIsArray($this->get(CommentRepository::class)->findByUid(1));
     }
 
     #[Test]
@@ -157,6 +184,7 @@ final class StatusChangeManagerTest extends AbstractFunctionalTestCase
 
         $fields = [Configuration::FIELD_STATUS => ''];
         $fields = $this->subject->processContentPlannerFields($fields, 'pages', 2);
+        $this->subject->applyStatusChangeSideEffects('pages', 2, $fields);
 
         $comment = $this->get(CommentRepository::class)->findByUid(1);
         self::assertIsArray($comment, 'comment must survive the reset when the feature is disabled');
@@ -223,6 +251,7 @@ final class StatusChangeManagerTest extends AbstractFunctionalTestCase
         // Page 1 has no status before, so setting it to 2 is a real change.
         $fields = [Configuration::FIELD_STATUS => 2];
         $fields = $manager->processContentPlannerFields($fields, 'pages', 1);
+        $manager->applyStatusChangeSideEffects('pages', 1, $fields);
     }
 
     #[Test]
@@ -240,6 +269,7 @@ final class StatusChangeManagerTest extends AbstractFunctionalTestCase
         // Page 2 already has status 1.
         $fields = [Configuration::FIELD_STATUS => 1];
         $fields = $manager->processContentPlannerFields($fields, 'pages', 2);
+        $manager->applyStatusChangeSideEffects('pages', 2, $fields);
     }
 
     #[Test]
@@ -250,6 +280,7 @@ final class StatusChangeManagerTest extends AbstractFunctionalTestCase
         // Page 2 has status 1 before; tt_content uid 1 and 2 (pid 2) carry statuses too.
         $fields = [Configuration::FIELD_STATUS => ''];
         $fields = $this->subject->processContentPlannerFields($fields, 'pages', 2);
+        $this->subject->applyStatusChangeSideEffects('pages', 2, $fields);
 
         $connection = $this->getConnectionPool()->getConnectionForTable('tt_content');
         self::assertNull($connection->select(['tx_ximatypo3contentplanner_status'], 'tt_content', ['uid' => 1])->fetchOne());
@@ -261,6 +292,7 @@ final class StatusChangeManagerTest extends AbstractFunctionalTestCase
     {
         $fields = [Configuration::FIELD_STATUS => ''];
         $fields = $this->subject->processContentPlannerFields($fields, 'pages', 2);
+        $this->subject->applyStatusChangeSideEffects('pages', 2, $fields);
 
         $connection = $this->getConnectionPool()->getConnectionForTable('tt_content');
         self::assertSame(1, (int) $connection->select(['tx_ximatypo3contentplanner_status'], 'tt_content', ['uid' => 1])->fetchOne());
