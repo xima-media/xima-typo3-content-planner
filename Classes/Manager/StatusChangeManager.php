@@ -137,7 +137,7 @@ class StatusChangeManager
     {
         $affectedUserId = (int) $newAssignee;
         if (0 === $affectedUserId) {
-            $preRecord = $this->recordRepository->findByUid($table, $id);
+            $preRecord = $this->recordRepository->findByUid($table, $id, true);
             $affectedUserId = is_array($preRecord) ? (int) ($preRecord[Configuration::FIELD_ASSIGNEE] ?? 0) : 0;
         }
 

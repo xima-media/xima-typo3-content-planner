@@ -340,6 +340,28 @@ final class StatusChangeManagerTest extends AbstractFunctionalTestCase
     }
 
     #[Test]
+    public function processContentPlannerFieldsRejectsUnassigningOthersOnHiddenRecord(): void
+    {
+        $this->loginAssignmentUser(11);
+
+        // Page 4 is hidden and assigned to user 5.
+        $fields = $this->subject->processContentPlannerFields([Configuration::FIELD_ASSIGNEE => ''], 'pages', 4);
+
+        self::assertArrayNotHasKey(Configuration::FIELD_ASSIGNEE, $fields);
+    }
+
+    #[Test]
+    public function processContentPlannerFieldsRejectsUnassigningOthersOnExpiredRecord(): void
+    {
+        $this->loginAssignmentUser(11);
+
+        // Page 5 has an end time in the past and is assigned to user 5.
+        $fields = $this->subject->processContentPlannerFields([Configuration::FIELD_ASSIGNEE => ''], 'pages', 5);
+
+        self::assertArrayNotHasKey(Configuration::FIELD_ASSIGNEE, $fields);
+    }
+
+    #[Test]
     public function processContentPlannerFieldsRejectsUnassigningWithoutAssignmentPermission(): void
     {
         $this->loginAssignmentUser(13);
