@@ -193,6 +193,17 @@ final class HistoryItemTest extends AbstractFunctionalTestCase
     }
 
     #[Test]
+    public function getRawHistoryDataReturnsNullForInvalidJson(): void
+    {
+        $row = $this->pageHistoryRow();
+        $row['history_data'] = '{not json';
+
+        $item = HistoryItem::create($row);
+
+        self::assertNull($item->getRawHistoryData());
+    }
+
+    #[Test]
     public function getHistoryDataForPageModifyReturnsDiff(): void
     {
         $item = HistoryItem::create($this->pageHistoryRow());

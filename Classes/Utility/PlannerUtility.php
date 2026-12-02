@@ -65,7 +65,7 @@ class PlannerUtility
         }
 
         if (!is_int($statusId) || 0 === $statusId) {
-            throw new InvalidArgumentException('Status "'.$statusId.'" is not a valid content planner status.', 9220772840);
+            throw new InvalidArgumentException('Status "'.$statusId.'" is not a valid content planner status.', 1103694312);
         }
 
         $assigneeId = $assignee;
@@ -171,7 +171,7 @@ class PlannerUtility
         $dataHandler->process_datamap();
 
         if ([] !== $dataHandler->errorLog) {
-            throw new RuntimeException('Comments could not be saved: '.implode(' ', $dataHandler->errorLog), 4723563573);
+            throw new RuntimeException('Comments could not be saved: '.implode(' ', $dataHandler->errorLog), 1155555737);
         }
     }
 
@@ -233,7 +233,7 @@ class PlannerUtility
         }
 
         if (!is_int($authorId) || 0 === $authorId) {
-            throw new InvalidArgumentException('Author "'.$authorId.'" is not a valid backend user.', 4723563571);
+            throw new InvalidArgumentException('Author "'.$authorId.'" is not a valid backend user.', 1202142728);
         }
 
         return $authorId;
@@ -247,12 +247,12 @@ class PlannerUtility
     private static function preCheckRecordTable(string $table, int $uid): array
     {
         if (!ExtensionUtility::isRegisteredRecordTable($table)) {
-            throw new InvalidArgumentException('Table "'.$table.'" is not a valid content planner record table.', 9518991865);
+            throw new InvalidArgumentException('Table "'.$table.'" is not a valid content planner record table.', 1785310972);
         }
 
         $record = GeneralUtility::makeInstance(RecordRepository::class)->findByUid($table, $uid, true);
         if (!$record) {
-            throw new InvalidArgumentException('Record "'.$uid.'" in table "'.$table.'" not found.', 4064696674);
+            throw new InvalidArgumentException('Record "'.$uid.'" in table "'.$table.'" not found.', 1124551738);
         }
 
         return $record;
@@ -266,7 +266,7 @@ class PlannerUtility
 
         $parentComment = GeneralUtility::makeInstance(CommentRepository::class)->findByUid($parentUid);
         if (!is_array($parentComment) || $parentComment['foreign_table'] !== $table || (int) $parentComment['foreign_uid'] !== $uid) {
-            throw new InvalidArgumentException('Parent comment "'.$parentUid.'" does not exist or does not belong to the given record.', 4723563572);
+            throw new InvalidArgumentException('Parent comment "'.$parentUid.'" does not exist or does not belong to the given record.', 2089709946);
         }
     }
 }

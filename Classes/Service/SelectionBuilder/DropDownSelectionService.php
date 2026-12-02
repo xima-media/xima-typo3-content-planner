@@ -140,7 +140,7 @@ class DropDownSelectionService extends AbstractSelectionService implements Selec
         $assigneeDropDownItem = ComponentFactoryUtility::createDropDownItem()
             ->setLabel($label)
             ->setIcon($this->iconFactory->getIcon('actions-user'))
-            ->setAttributes(['data-id' => $uid, 'data-table' => $table, 'data-current-assignee' => $currentAssignee, 'data-content-planner-assignees' => true, 'data-force-ajax-url' => true]) // @phpstan-ignore-line
+            ->setAttributes(['data-id' => $uid, 'data-table' => $table, 'data-current-assignee' => $currentAssignee, 'data-content-planner-assignees' => true, 'data-force-ajax-url' => true]) // @phpstan-ignore argument.type (true is cast to "1" when rendered, the PHPDoc allows strings only)
             ->setHref(UrlUtility::getContentStatusPropertiesEditUrl($table, $uid));
         $selectionEntriesToAdd['assignee'] = $assigneeDropDownItem;
 
@@ -165,7 +165,7 @@ class DropDownSelectionService extends AbstractSelectionService implements Selec
         $commentsDropDownItem = ComponentFactoryUtility::createDropDownItem()
             ->setLabel($commentsLabel.$this->getLanguageService()->sL('LLL:EXT:'.Configuration::EXT_KEY.'/Resources/Private/Language/locallang_be.xlf:comments'))
             ->setIcon($this->iconFactory->getIcon('actions-message'))
-            ->setAttributes(['data-id' => $uid, 'data-table' => $table, 'data-new-comment-uri' => PermissionUtility::canCreateComment() ? UrlUtility::getNewCommentUrl($table, $uid) : '', 'data-edit-uri' => UrlUtility::getContentStatusPropertiesEditUrl($table, $uid), 'data-content-planner-comments' => true, 'data-force-ajax-url' => true]) // @phpstan-ignore-line
+            ->setAttributes(['data-id' => $uid, 'data-table' => $table, 'data-new-comment-uri' => PermissionUtility::canCreateComment() ? UrlUtility::getNewCommentUrl($table, $uid) : '', 'data-edit-uri' => UrlUtility::getContentStatusPropertiesEditUrl($table, $uid), 'data-content-planner-comments' => true, 'data-force-ajax-url' => true]) // @phpstan-ignore argument.type (true is cast to "1" when rendered, the PHPDoc allows strings only)
             ->setHref(UrlUtility::getContentStatusPropertiesEditUrl($table, $uid));
         $selectionEntriesToAdd['comments'] = $commentsDropDownItem;
 
@@ -191,7 +191,7 @@ class DropDownSelectionService extends AbstractSelectionService implements Selec
         $commentsDropDownItem = ComponentFactoryUtility::createDropDownItem()
             ->setLabel("$todoResolved/$todoTotal ".$this->getLanguageService()->sL('LLL:EXT:'.Configuration::EXT_KEY.'/Resources/Private/Language/locallang_be.xlf:comments.todo'))
             ->setIcon($this->iconFactory->getIcon('actions-check-square'))
-            ->setAttributes(['data-id' => $uid, 'data-table' => $table, 'data-new-comment-uri' => PermissionUtility::canCreateComment() ? UrlUtility::getNewCommentUrl($table, $uid) : '', 'data-edit-uri' => UrlUtility::getContentStatusPropertiesEditUrl($table, $uid), 'data-content-planner-comments' => true, 'data-force-ajax-url' => true]) // @phpstan-ignore-line
+            ->setAttributes(['data-id' => $uid, 'data-table' => $table, 'data-new-comment-uri' => PermissionUtility::canCreateComment() ? UrlUtility::getNewCommentUrl($table, $uid) : '', 'data-edit-uri' => UrlUtility::getContentStatusPropertiesEditUrl($table, $uid), 'data-content-planner-comments' => true, 'data-force-ajax-url' => true]) // @phpstan-ignore argument.type (true is cast to "1" when rendered, the PHPDoc allows strings only)
             ->setHref(UrlUtility::getContentStatusPropertiesEditUrl($table, $uid));
         $selectionEntriesToAdd['commentsTodo'] = $commentsDropDownItem;
 
@@ -262,7 +262,7 @@ class DropDownSelectionService extends AbstractSelectionService implements Selec
         $assigneeDropDownItem = ComponentFactoryUtility::createDropDownItem()
             ->setLabel($label)
             ->setIcon($this->iconFactory->getIcon('actions-user'))
-            ->setAttributes(['data-id' => $uid, 'data-table' => $table, 'data-current-assignee' => $currentAssignee, 'data-content-planner-assignees' => true, 'data-force-ajax-url' => true]) // @phpstan-ignore-line
+            ->setAttributes(['data-id' => $uid, 'data-table' => $table, 'data-current-assignee' => $currentAssignee, 'data-content-planner-assignees' => true, 'data-force-ajax-url' => true]) // @phpstan-ignore argument.type (true is cast to "1" when rendered, the PHPDoc allows strings only)
             ->setHref(UrlUtility::getContentStatusPropertiesEditUrl($table, $uid));
         $selectionEntriesToAdd['assignee'] = $assigneeDropDownItem;
 
@@ -289,7 +289,7 @@ class DropDownSelectionService extends AbstractSelectionService implements Selec
         $commentsDropDownItem = ComponentFactoryUtility::createDropDownItem()
             ->setLabel($commentsLabel.$this->getLanguageService()->sL('LLL:EXT:'.Configuration::EXT_KEY.'/Resources/Private/Language/locallang_be.xlf:comments'))
             ->setIcon($this->iconFactory->getIcon('actions-message'))
-            ->setAttributes(['data-id' => $uid, 'data-table' => $table, 'data-new-comment-uri' => PermissionUtility::canCreateComment() ? UrlUtility::getNewCommentUrl($table, $uid) : '', 'data-edit-uri' => UrlUtility::getContentStatusPropertiesEditUrl($table, $uid), 'data-content-planner-comments' => true, 'data-force-ajax-url' => true]) // @phpstan-ignore-line
+            ->setAttributes(['data-id' => $uid, 'data-table' => $table, 'data-new-comment-uri' => PermissionUtility::canCreateComment() ? UrlUtility::getNewCommentUrl($table, $uid) : '', 'data-edit-uri' => UrlUtility::getContentStatusPropertiesEditUrl($table, $uid), 'data-content-planner-comments' => true, 'data-force-ajax-url' => true]) // @phpstan-ignore argument.type (true is cast to "1" when rendered, the PHPDoc allows strings only)
             ->setHref(UrlUtility::getContentStatusPropertiesEditUrl($table, $uid));
         $selectionEntriesToAdd['comments'] = $commentsDropDownItem;
 

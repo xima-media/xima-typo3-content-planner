@@ -13,8 +13,10 @@ declare(strict_types=1);
 
 namespace Xima\XimaTypo3ContentPlanner\Tests\Functional\Hooks;
 
+use DateTimeImmutable;
 use PHPUnit\Framework\Attributes\{DataProvider, Test};
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
+use TYPO3\CMS\Core\Context\{Context, DateTimeAspect};
 use TYPO3\CMS\Core\DataHandling\DataHandler;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use Xima\XimaTypo3ContentPlanner\Configuration;
@@ -84,13 +86,13 @@ final class DataHandlerHookDatamapTest extends AbstractFunctionalTestCase
     public function resolvingWithPermissionStoresServerSideValues(bool $pageFirst): void
     {
         $this->loginBackendUser(self::ADMIN);
-        $before = time();
+        GeneralUtility::makeInstance(Context::class)->setAspect('date', new DateTimeAspect(new DateTimeImmutable('@1700000000')));
 
         $this->save($pageFirst, [1 => ['resolved_date' => 999, 'resolved_user' => 2]]);
 
         $comment = $this->comment(1);
         self::assertSame(self::ADMIN, (int) $comment['resolved_user']);
-        self::assertGreaterThanOrEqual($before, (int) $comment['resolved_date']);
+        self::assertSame(1700000000, (int) $comment['resolved_date']);
     }
 
     #[Test]

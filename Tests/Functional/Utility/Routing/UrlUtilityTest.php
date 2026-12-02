@@ -13,7 +13,10 @@ declare(strict_types=1);
 
 namespace Xima\XimaTypo3ContentPlanner\Tests\Functional\Utility\Routing;
 
+use DateTimeImmutable;
 use PHPUnit\Framework\Attributes\Test;
+use TYPO3\CMS\Core\Context\{Context, DateTimeAspect};
+use TYPO3\CMS\Core\Utility\GeneralUtility;
 use Xima\XimaTypo3ContentPlanner\Tests\Functional\AbstractFunctionalTestCase;
 use Xima\XimaTypo3ContentPlanner\Utility\Routing\UrlUtility;
 
@@ -95,6 +98,16 @@ final class UrlUtilityTest extends AbstractFunctionalTestCase
         $decoded = urldecode($url);
         self::assertStringContainsString('resolved_date]=', $decoded);
         self::assertStringNotContainsString('resolved_date]=0&', $decoded);
+    }
+
+    #[Test]
+    public function getResolvedCommentUrlUsesTheTimeFromTheDateAspect(): void
+    {
+        GeneralUtility::makeInstance(Context::class)->setAspect('date', new DateTimeAspect(new DateTimeImmutable('@1700000000')));
+
+        $url = UrlUtility::getResolvedCommentUrl(5, false);
+
+        self::assertStringContainsString('resolved_date]=1700000000', urldecode($url));
     }
 
     #[Test]

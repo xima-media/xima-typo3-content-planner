@@ -124,7 +124,7 @@ final class ColorsTest extends TestCase
     {
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('Invalid color code');
-        $this->expectExceptionCode(2653877737);
+        $this->expectExceptionCode(1695425564);
 
         Colors::get('invalid_color');
     }
@@ -157,7 +157,7 @@ final class ColorsTest extends TestCase
     {
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('Invalid color code');
-        $this->expectExceptionCode(2653877738);
+        $this->expectExceptionCode(1323946139);
 
         Colors::getHex('invalid_color');
     }
