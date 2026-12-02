@@ -16,7 +16,6 @@ namespace Xima\XimaTypo3ContentPlanner\Domain\Repository;
 use Doctrine\DBAL\Exception;
 use InvalidArgumentException;
 use TYPO3\CMS\Core\Database\{Connection, ConnectionPool};
-use TYPO3\CMS\Extbase\Persistence\QueryInterface;
 use Xima\XimaTypo3ContentPlanner\Configuration;
 use Xima\XimaTypo3ContentPlanner\Domain\Model\Dto\CommentItem;
 
@@ -34,11 +33,6 @@ use function sprintf;
 class CommentRepository
 {
     private const TABLE = Configuration::TABLE_COMMENT;
-
-    /** @var array<string, string> */
-    protected array $defaultOrderings = [
-        'crdate' => QueryInterface::ORDER_DESCENDING,
-    ];
 
     public function __construct(private readonly ConnectionPool $connectionPool) {}
 

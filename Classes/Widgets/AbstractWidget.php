@@ -13,7 +13,6 @@ declare(strict_types=1);
 
 namespace Xima\XimaTypo3ContentPlanner\Widgets;
 
-use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Core\Page\{JavaScriptModuleInstruction, PageRenderer};
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Dashboard\Widgets\{AdditionalCssInterface, ButtonProviderInterface, JavaScriptInterface, ListDataProviderInterface, WidgetConfigurationInterface, WidgetInterface};
@@ -28,8 +27,6 @@ use Xima\XimaTypo3ContentPlanner\Utility\Rendering\ViewUtility;
  */
 abstract class AbstractWidget implements WidgetInterface, AdditionalCssInterface, JavaScriptInterface
 {
-    protected ServerRequestInterface $request;
-
     /**
      * @param array<string, mixed> $buttons
      * @param array<string, mixed> $options
