@@ -6,7 +6,7 @@ on:
 
 jobs:
   cgl:
-    uses: konradmichalik/reusable-github-actions/.github/workflows/cgl-test.yml@4243a59d724ff48526f9a6e4e8e7a1c23200e8cd # main, untagged (0.2.0 pending)
+    uses: konradmichalik/reusable-github-actions/.github/workflows/cgl-test.yml@48fcbd0657c3818eac74b9d91dc26c29ad76c5ab # 1.0.0
     with:
       sca-typo3-version: '14.3'
       sca-typo3-script: 'sca:php:v14'
