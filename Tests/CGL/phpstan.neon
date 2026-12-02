@@ -27,13 +27,6 @@ parameters:
 		- ../../Classes/Integration/PagetreeFacets/ContentPlannerFacet.php
 		- ../../Classes/Integration/PagetreeFacets/RegisterContentPlannerFacetListener.php
 
-	ignoreErrors:
-		# getCssFiles()/getJavaScriptModuleInstructions() are genuinely overridden by
-		# ConfigurableContentStatusWidget; final would break that override.
-		-
-			identifier: ergebnis.finalInAbstractClass
-			path: ../../Classes/Widgets/AbstractWidget.php
-
 	typo3:
 		requestGetAttributeMapping:
 			routing: 'TYPO3\CMS\Backend\Routing\RouteResult'
