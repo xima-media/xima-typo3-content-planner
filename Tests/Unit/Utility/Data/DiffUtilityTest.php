@@ -29,7 +29,7 @@ final class DiffUtilityTest extends TestCase
     {
         // Stub the global LANG object needed by DiffUtility
         // Using createStub() instead of createMock() because we don't set expectations
-        $languageServiceStub = $this->createStub(LanguageService::class);
+        $languageServiceStub = self::createStub(LanguageService::class);
         $languageServiceStub->method('sL')->willReturnCallback(static fn (string $key): string =>
             // Simple mock implementation that returns the key itself
             match (true) {
