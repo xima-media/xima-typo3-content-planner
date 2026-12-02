@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Xima\XimaTypo3ContentPlanner\Domain\Model\Dto;
 
 use Doctrine\DBAL\Exception;
+use JsonException;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\DataHandling\History\RecordHistoryStore;
 use Xima\XimaTypo3ContentPlanner\Configuration;
@@ -180,7 +181,15 @@ final class HistoryItem
      */
     public function getRawHistoryData(): ?array
     {
-        return isset($this->data['history_data']) && is_string($this->data['history_data']) && '' !== $this->data['history_data'] ? json_decode($this->data['history_data'], true) : null;
+        if (!isset($this->data['history_data']) || !is_string($this->data['history_data']) || '' === $this->data['history_data']) {
+            return null;
+        }
+
+        try {
+            return json_decode($this->data['history_data'], true, 512, \JSON_THROW_ON_ERROR);
+        } catch (JsonException) {
+            return null;
+        }
     }
 
     public function getHistoryData(): string|bool
