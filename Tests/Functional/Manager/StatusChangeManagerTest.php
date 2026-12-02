@@ -266,6 +266,133 @@ final class StatusChangeManagerTest extends AbstractFunctionalTestCase
         self::assertSame(1, (int) $connection->select(['tx_ximatypo3contentplanner_status'], 'tt_content', ['uid' => 1])->fetchOne());
     }
 
+    #[Test]
+    public function processContentPlannerFieldsKeepsAssigneeOnlyChangeForAdmin(): void
+    {
+        $fields = $this->subject->processContentPlannerFields([Configuration::FIELD_ASSIGNEE => 12], 'pages', 1);
+
+        self::assertSame(12, $fields[Configuration::FIELD_ASSIGNEE]);
+    }
+
+    #[Test]
+    public function processContentPlannerFieldsAllowsAssigningSelfWithAssignSelfPermission(): void
+    {
+        $this->loginAssignmentUser(11);
+
+        $fields = $this->subject->processContentPlannerFields([Configuration::FIELD_ASSIGNEE => 11], 'pages', 1);
+
+        self::assertSame(11, $fields[Configuration::FIELD_ASSIGNEE]);
+    }
+
+    #[Test]
+    public function processContentPlannerFieldsRejectsAssigningOthersWithAssignSelfPermission(): void
+    {
+        $this->loginAssignmentUser(11);
+
+        $fields = $this->subject->processContentPlannerFields([Configuration::FIELD_ASSIGNEE => 12], 'pages', 1);
+
+        self::assertArrayNotHasKey(Configuration::FIELD_ASSIGNEE, $fields);
+    }
+
+    #[Test]
+    public function processContentPlannerFieldsRejectsAssigningSelfWithoutAssignmentPermission(): void
+    {
+        $this->loginAssignmentUser(13);
+
+        $fields = $this->subject->processContentPlannerFields([Configuration::FIELD_ASSIGNEE => 13], 'pages', 1);
+
+        self::assertArrayNotHasKey(Configuration::FIELD_ASSIGNEE, $fields);
+    }
+
+    #[Test]
+    public function processContentPlannerFieldsAllowsAssigningOthersAndSelfWithAssignOthersPermission(): void
+    {
+        $this->loginAssignmentUser(12);
+
+        $others = $this->subject->processContentPlannerFields([Configuration::FIELD_ASSIGNEE => 11], 'pages', 1);
+        $self = $this->subject->processContentPlannerFields([Configuration::FIELD_ASSIGNEE => 12], 'pages', 1);
+
+        self::assertSame(11, $others[Configuration::FIELD_ASSIGNEE]);
+        self::assertSame(12, $self[Configuration::FIELD_ASSIGNEE]);
+    }
+
+    #[Test]
+    public function processContentPlannerFieldsAllowsUnassigningSelfWithAssignSelfPermission(): void
+    {
+        $this->loginAssignmentUser(11);
+
+        // Page 3 is assigned to user 11.
+        $fields = $this->subject->processContentPlannerFields([Configuration::FIELD_ASSIGNEE => ''], 'pages', 3);
+
+        self::assertArrayHasKey(Configuration::FIELD_ASSIGNEE, $fields);
+        self::assertNull($fields[Configuration::FIELD_ASSIGNEE]);
+    }
+
+    #[Test]
+    public function processContentPlannerFieldsRejectsUnassigningOthersWithAssignSelfPermission(): void
+    {
+        $this->loginAssignmentUser(11);
+
+        // Page 2 is assigned to user 5.
+        $fields = $this->subject->processContentPlannerFields([Configuration::FIELD_ASSIGNEE => ''], 'pages', 2);
+
+        self::assertArrayNotHasKey(Configuration::FIELD_ASSIGNEE, $fields);
+    }
+
+    #[Test]
+    public function processContentPlannerFieldsRejectsUnassigningWithoutAssignmentPermission(): void
+    {
+        $this->loginAssignmentUser(13);
+
+        $fields = $this->subject->processContentPlannerFields([Configuration::FIELD_ASSIGNEE => ''], 'pages', 3);
+
+        self::assertArrayNotHasKey(Configuration::FIELD_ASSIGNEE, $fields);
+    }
+
+    #[Test]
+    public function processContentPlannerFieldsAllowsUnassigningOthersWithAssignOthersPermission(): void
+    {
+        $this->loginAssignmentUser(12);
+
+        $fields = $this->subject->processContentPlannerFields([Configuration::FIELD_ASSIGNEE => ''], 'pages', 2);
+
+        self::assertNull($fields[Configuration::FIELD_ASSIGNEE]);
+    }
+
+    #[Test]
+    public function processContentPlannerFieldsRejectsAssigneeButKeepsStatusWhenBothAreSent(): void
+    {
+        $this->loginAssignmentUser(11);
+
+        $fields = $this->subject->processContentPlannerFields([
+            Configuration::FIELD_STATUS => 2,
+            Configuration::FIELD_ASSIGNEE => 12,
+        ], 'pages', 1);
+
+        self::assertSame(2, $fields[Configuration::FIELD_STATUS]);
+        self::assertArrayNotHasKey(Configuration::FIELD_ASSIGNEE, $fields);
+    }
+
+    #[Test]
+    public function processContentPlannerFieldsKeepsAssigneeWithStatusWhenAllowed(): void
+    {
+        $this->loginAssignmentUser(11);
+
+        $fields = $this->subject->processContentPlannerFields([
+            Configuration::FIELD_STATUS => 2,
+            Configuration::FIELD_ASSIGNEE => 11,
+        ], 'pages', 1);
+
+        self::assertSame(2, $fields[Configuration::FIELD_STATUS]);
+        self::assertSame(11, $fields[Configuration::FIELD_ASSIGNEE]);
+    }
+
+    private function loginAssignmentUser(int $userUid): void
+    {
+        $this->importCSVDataSet(__DIR__.'/Fixtures/be_users_assignment.csv');
+        $this->setUpBackendUser($userUid);
+    }
+
     /**
      * ExtensionConfiguration::get() reads straight from $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS'],
      * so toggling a feature for a test is a direct global write (see also ExtensionUtilityTest).
