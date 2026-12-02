@@ -23,18 +23,10 @@ parameters:
 		- ../../Classes/Integration/PagetreeFacets/RegisterContentPlannerFacetListener.php
 
 	ignoreErrors:
-		# getCssFiles()/getJavaScriptModuleInstructions() are genuinely overridden by
-		# ConfigurableContentStatusWidget; final would break that override.
-		-
-			identifier: ergebnis.finalInAbstractClass
-			path: ../../Classes/Widgets/AbstractWidget.php
 		# Abstract test cases are extended by design.
 		-
 			identifier: ergebnis.finalInAbstractClass
 			path: ../../Tests/*
-
-	type_coverage:
-		constant: 0 # TODO: Set to 100, when PHP 8.3 is minimum requirement
 
 	typo3:
 		requestGetAttributeMapping:
