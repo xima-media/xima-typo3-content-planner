@@ -52,35 +52,23 @@ class StatusChangeManager
     public function processContentPlannerFields(array $incomingFieldArray, string $table, int $id): array
     {
         if (!isset($incomingFieldArray[Configuration::FIELD_STATUS])) {
-            return $incomingFieldArray;
+            return array_key_exists(Configuration::FIELD_ASSIGNEE, $incomingFieldArray)
+                ? $this->enforceAssigneePermission($incomingFieldArray, $table, $id)
+                : $incomingFieldArray;
         }
 
         $incomingFieldArray = $this->nullableField($incomingFieldArray, Configuration::FIELD_ASSIGNEE);
         $incomingFieldArray = $this->nullableField($incomingFieldArray, Configuration::FIELD_STATUS);
 
-        // Check table permission
-        if (!PermissionUtility::isTableAllowedForUser($table)) {
+        $newStatusUid = $incomingFieldArray[Configuration::FIELD_STATUS];
+        if (!PermissionUtility::isTableAllowedForUser($table) || !$this->isStatusChangeAllowed($newStatusUid)) {
             unset($incomingFieldArray[Configuration::FIELD_STATUS], $incomingFieldArray[Configuration::FIELD_ASSIGNEE]);
 
             return $incomingFieldArray;
         }
 
-        // Check status change permission
-        $newStatusUid = $incomingFieldArray[Configuration::FIELD_STATUS];
-        if (null === $newStatusUid) {
-            // Unsetting status - check if user can unset
-            if (!PermissionUtility::canUnsetStatus()) {
-                unset($incomingFieldArray[Configuration::FIELD_STATUS], $incomingFieldArray[Configuration::FIELD_ASSIGNEE]);
-
-                return $incomingFieldArray;
-            }
-        } else {
-            // Setting status - check if user can change to this specific status
-            if (!PermissionUtility::canChangeStatus((int) $newStatusUid)) {
-                unset($incomingFieldArray[Configuration::FIELD_STATUS], $incomingFieldArray[Configuration::FIELD_ASSIGNEE]);
-
-                return $incomingFieldArray;
-            }
+        if (null !== $newStatusUid && array_key_exists(Configuration::FIELD_ASSIGNEE, $incomingFieldArray)) {
+            $incomingFieldArray = $this->enforceAssigneePermission($incomingFieldArray, $table, $id);
         }
 
         $incomingFieldArray = $this->handleStatusReset($incomingFieldArray, $table, $id);
@@ -117,6 +105,52 @@ class StatusChangeManager
         }
 
         $queryBuilder->executeStatement();
+    }
+
+    private function isStatusChangeAllowed(mixed $newStatusUid): bool
+    {
+        return null === $newStatusUid
+            ? PermissionUtility::canUnsetStatus()
+            : PermissionUtility::canChangeStatus((int) $newStatusUid);
+    }
+
+    /**
+     * Drops the assignee change unless the user may assign themselves (assign-self) or anyone (assign-others).
+     * Unassigning is checked against the current assignee.
+     *
+     * @param array<string, mixed> $incomingFieldArray
+     *
+     * @return array<string, mixed>
+     */
+    private function enforceAssigneePermission(array $incomingFieldArray, string $table, int $id): array
+    {
+        $incomingFieldArray = $this->nullableField($incomingFieldArray, Configuration::FIELD_ASSIGNEE);
+
+        if (!PermissionUtility::isTableAllowedForUser($table) || !$this->isAssigneeChangeAllowed($incomingFieldArray[Configuration::FIELD_ASSIGNEE], $table, $id)) {
+            unset($incomingFieldArray[Configuration::FIELD_ASSIGNEE]);
+        }
+
+        return $incomingFieldArray;
+    }
+
+    private function isAssigneeChangeAllowed(mixed $newAssignee, string $table, int $id): bool
+    {
+        $affectedUserId = (int) $newAssignee;
+        if (0 === $affectedUserId) {
+            $preRecord = $this->recordRepository->findByUid($table, $id, true);
+            $affectedUserId = is_array($preRecord) ? (int) ($preRecord[Configuration::FIELD_ASSIGNEE] ?? 0) : 0;
+        }
+
+        if (0 === $affectedUserId) {
+            return true;
+        }
+
+        /** @var BackendUserAuthentication $backendUser */
+        $backendUser = $GLOBALS['BE_USER'];
+
+        return $affectedUserId === (int) $backendUser->getUserId()
+            ? PermissionUtility::canAssignSelf()
+            : PermissionUtility::canAssignOthers();
     }
 
     /**
