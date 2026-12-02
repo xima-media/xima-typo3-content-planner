@@ -124,7 +124,7 @@ final class PlannerUtilityTest extends AbstractFunctionalTestCase
     public function updateStatusForRecordThrowsOnZeroStatusId(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionCode(9220772840);
+        $this->expectExceptionCode(1103694312);
 
         PlannerUtility::updateStatusForRecord('pages', 2, 0);
     }
@@ -133,7 +133,7 @@ final class PlannerUtilityTest extends AbstractFunctionalTestCase
     public function updateStatusForRecordThrowsOnUnknownStatusTitle(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionCode(9220772840);
+        $this->expectExceptionCode(1103694312);
         $this->expectExceptionMessage('Status "Unknown status" is not a valid content planner status.');
 
         PlannerUtility::updateStatusForRecord('pages', 2, 'Unknown status');
@@ -143,7 +143,7 @@ final class PlannerUtilityTest extends AbstractFunctionalTestCase
     public function updateStatusForRecordThrowsOnUnregisteredTable(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionCode(9518991865);
+        $this->expectExceptionCode(1785310972);
 
         PlannerUtility::updateStatusForRecord('be_users', 1, 1);
     }
@@ -152,7 +152,7 @@ final class PlannerUtilityTest extends AbstractFunctionalTestCase
     public function updateStatusForRecordThrowsOnUnknownRecord(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionCode(4064696674);
+        $this->expectExceptionCode(1124551738);
 
         PlannerUtility::updateStatusForRecord('pages', 999, 1);
     }
@@ -272,7 +272,7 @@ final class PlannerUtilityTest extends AbstractFunctionalTestCase
         $this->setUpBackendUser(2);
 
         $this->expectException(RuntimeException::class);
-        $this->expectExceptionCode(4723563573);
+        $this->expectExceptionCode(1155555737);
 
         try {
             PlannerUtility::addCommentsToRecord('pages', 1, 'Rejected comment', 'admin');
@@ -287,7 +287,7 @@ final class PlannerUtilityTest extends AbstractFunctionalTestCase
     public function addCommentsToRecordThrowsOnInvalidAuthor(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionCode(4723563571);
+        $this->expectExceptionCode(1202142728);
 
         PlannerUtility::addCommentsToRecord('pages', 1, 'Comment', 0);
     }
@@ -349,7 +349,7 @@ final class PlannerUtilityTest extends AbstractFunctionalTestCase
     public function addCommentsToRecordThrowsOnNonExistentParentUid(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionCode(4723563572);
+        $this->expectExceptionCode(2089709946);
 
         PlannerUtility::addCommentsToRecord('pages', 1, 'Reply', 'admin', 9999);
     }
@@ -358,7 +358,7 @@ final class PlannerUtilityTest extends AbstractFunctionalTestCase
     public function addCommentsToRecordThrowsOnParentUidFromDifferentRecord(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionCode(4723563572);
+        $this->expectExceptionCode(2089709946);
 
         // Comment uid 1 belongs to page 1, not page 2.
         PlannerUtility::addCommentsToRecord('pages', 2, 'Reply', 'admin', 1);

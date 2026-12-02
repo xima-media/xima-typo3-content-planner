@@ -245,7 +245,7 @@ class FolderStatusRepository
     {
         $parsed = $this->parseCombinedIdentifier($combinedIdentifier);
         if (null === $parsed) {
-            throw new InvalidArgumentException('Invalid combined identifier: '.$combinedIdentifier, 4239684855);
+            throw new InvalidArgumentException('Invalid combined identifier: '.$combinedIdentifier, 1847876999);
         }
 
         $queryBuilder = $this->connectionPool->getQueryBuilderForTable(self::TABLE);
