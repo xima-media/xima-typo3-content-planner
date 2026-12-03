@@ -15,6 +15,7 @@ namespace Xima\XimaTypo3ContentPlanner\Service;
 
 use Doctrine\DBAL\Exception;
 use InvalidArgumentException;
+use RuntimeException;
 use TYPO3\CMS\Core\DataHandling\DataHandler;
 use TYPO3\CMS\Core\Utility\{GeneralUtility, StringUtility};
 use Xima\XimaTypo3ContentPlanner\Configuration;
@@ -60,6 +61,7 @@ class PlannerService
      * see that method's docblock for the reasoning.
      *
      * @throws Exception
+     * @throws InvalidArgumentException
      */
     public function updateStatusForRecord(string $table, int $uid, Status|int|string $status, BackendUser|int|string|null $assignee = null): void
     {
@@ -69,11 +71,11 @@ class PlannerService
         if ($status instanceof Status) {
             $statusId = $status->getUid();
         } elseif (is_string($status)) {
-            $statusId = $this->statusRepository->findByTitle($status)?->getUid();
+            $statusId = $this->statusRepository->findByTitle($status)?->getUid() ?? $status;
         }
 
         if (!is_int($statusId) || 0 === $statusId) {
-            throw new InvalidArgumentException('Status "'.$statusId.'" is not a valid content planner status.', 9220772840);
+            throw new InvalidArgumentException('Status "'.$statusId.'" is not a valid content planner status.', 1103694312);
         }
 
         $assigneeId = $assignee;
@@ -128,22 +130,13 @@ class PlannerService
      *
      * @throws Exception
      * @throws InvalidArgumentException
+     * @throws RuntimeException         if DataHandler rejects the write, for example due to missing permissions
      */
     public function addCommentsToRecord(string $table, int $uid, array|string $comments, BackendUser|int|string|null $author = null, int $parentUid = 0): void
     {
         $record = $this->preCheckRecordTable($table, $uid);
 
-        $authorId = $author;
-        if ($author instanceof BackendUser) {
-            $authorId = $author->getUid();
-        } elseif (is_string($author)) {
-            $user = $this->backendUserRepository->findByUsername($author);
-            $authorId = is_array($user) && isset($user['uid']) ? (int) $user['uid'] : null;
-        }
-
-        if (!is_int($authorId) || 0 === $authorId) {
-            throw new InvalidArgumentException('Author "'.$authorId.'" is not a valid backend user.', 4723563571);
-        }
+        $authorId = $this->resolveAuthorId($author);
 
         $this->preCheckParentComment($table, $uid, $parentUid);
 
@@ -173,6 +166,10 @@ class PlannerService
         $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
         $dataHandler->start($data, []);
         $dataHandler->process_datamap();
+
+        if ([] !== $dataHandler->errorLog) {
+            throw new RuntimeException('Comments could not be saved: '.implode(' ', $dataHandler->errorLog), 1155555737);
+        }
     }
 
     /**
@@ -185,6 +182,23 @@ class PlannerService
         $this->commentRepository->deleteAllCommentsByRecord($uid, $table, $like);
     }
 
+    private function resolveAuthorId(BackendUser|int|string|null $author): int
+    {
+        $authorId = $author;
+        if ($author instanceof BackendUser) {
+            $authorId = $author->getUid();
+        } elseif (is_string($author)) {
+            $user = $this->backendUserRepository->findByUsername($author);
+            $authorId = is_array($user) && isset($user['uid']) ? (int) $user['uid'] : null;
+        }
+
+        if (!is_int($authorId) || 0 === $authorId) {
+            throw new InvalidArgumentException('Author "'.$authorId.'" is not a valid backend user.', 1202142728);
+        }
+
+        return $authorId;
+    }
+
     /**
      * @return array<string, mixed>
      *
@@ -193,12 +207,12 @@ class PlannerService
     private function preCheckRecordTable(string $table, int $uid): array
     {
         if (!ExtensionUtility::isRegisteredRecordTable($table)) {
-            throw new InvalidArgumentException('Table "'.$table.'" is not a valid content planner record table.', 9518991865);
+            throw new InvalidArgumentException('Table "'.$table.'" is not a valid content planner record table.', 1785310972);
         }
 
-        $record = $this->recordRepository->findByUid($table, $uid);
+        $record = $this->recordRepository->findByUid($table, $uid, true);
         if (!$record) {
-            throw new InvalidArgumentException('Record "'.$uid.'" in table "'.$table.'" not found.', 4064696674);
+            throw new InvalidArgumentException('Record "'.$uid.'" in table "'.$table.'" not found.', 1124551738);
         }
 
         return $record;
@@ -211,12 +225,12 @@ class PlannerService
         }
 
         if ($parentUid < 0) {
-            throw new InvalidArgumentException('Parent comment UID must be zero or a valid positive UID.', 4723563572);
+            throw new InvalidArgumentException('Parent comment UID must be zero or a valid positive UID.', 1747319005);
         }
 
         $parentComment = $this->commentRepository->findByUid($parentUid);
         if (!is_array($parentComment) || $parentComment['foreign_table'] !== $table || (int) $parentComment['foreign_uid'] !== $uid) {
-            throw new InvalidArgumentException('Parent comment "'.$parentUid.'" does not exist or does not belong to the given record.', 4723563572);
+            throw new InvalidArgumentException('Parent comment "'.$parentUid.'" does not exist or does not belong to the given record.', 2089709946);
         }
     }
 }

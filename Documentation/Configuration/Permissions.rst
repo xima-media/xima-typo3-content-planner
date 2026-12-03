@@ -44,8 +44,11 @@ Comment Permissions
 ..  note::
     Comment permissions require that users also have **Tables (modify)** (`tables_modify`) permission for the `Content Planner Comment [tx_ximatypo3contentplanner_comment]` table in TYPO3's standard access rights.
 
+    Author, record and thread of a comment are set on creation and cannot be changed afterwards, not even by administrators.
+
 **Create Comments** (`tx_ximatypo3contentplanner:comment-create`)
     Allow creating new comments on records.
+    The permission is checked when the comment is saved. A comment is also rejected if the record it belongs to does not exist, is not a content planner record or is not visible to the user (page access and *Tables (listing)* for its table). Folders and file metadata are not bound to a page, so only the create permission applies to them. A comment without a target, as the inline comment form of a record submits it, needs the create permission alone, because the core authorizes the record it is attached to. Administrators are exempt from the permission and access checks.
 
 **Edit Own Comments** (`tx_ximatypo3contentplanner:comment-edit-own`)
     Allow editing of comments created by the user themselves.
@@ -99,6 +102,8 @@ Allowed Tables
 --------------
 
 Similarly, you can restrict which record tables (pages, tt_content, sys_file_metadata, etc.) a group can manage with Content Planner features.
+
+Restrictions of subgroups are inherited by users of the parent group.
 
 Migration from Previous Versions
 ================================

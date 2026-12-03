@@ -1,0 +1,4 @@
+"pages"
+,"uid","pid","title","tstamp","deleted","hidden","tx_ximatypo3contentplanner_status","tx_ximatypo3contentplanner_assignee","tx_ximatypo3contentplanner_comments","perms_userid","perms_groupid","perms_user","perms_group","perms_everybody"
+,10,0,"Page with own comment",1000,0,0,0,0,1,1,0,31,31,31
+,20,0,"Page with foreign comment",1000,0,0,0,0,1,1,0,31,31,31

@@ -302,6 +302,30 @@ final class StatusItemTest extends AbstractFunctionalTestCase
     }
 
     #[Test]
+    public function getSiteNameFallsBackToIdentifierWithoutWebsiteTitle(): void
+    {
+        $this->writeTwoSiteConfigurations();
+        $row = $this->pageRow();
+        $row['uid'] = 2;
+
+        $item = StatusItem::create($row);
+
+        self::assertSame('two', $item->getSiteName());
+    }
+
+    #[Test]
+    public function getSiteNameFallsBackToIdentifierForEmptyWebsiteTitle(): void
+    {
+        $siteWriter = GeneralUtility::makeInstance(SiteWriter::class);
+        $siteWriter->write('one', ['rootPageId' => 1, 'base' => 'https://one.example/', 'websiteTitle' => ' ']);
+        $siteWriter->write('two', ['rootPageId' => 2, 'base' => 'https://two.example/']);
+
+        $item = StatusItem::create($this->pageRow());
+
+        self::assertSame('one', $item->getSiteName());
+    }
+
+    #[Test]
     public function getSiteNameReturnsNullForRecordOutsideAnySite(): void
     {
         $this->writeTwoSiteConfigurations();

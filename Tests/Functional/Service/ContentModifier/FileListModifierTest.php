@@ -270,7 +270,7 @@ final class FileListModifierTest extends AbstractFunctionalTestCase
             HTML;
 
         if (!is_dir($this->instancePath.'/fileadmin/user_upload/sub/empty')) {
-            mkdir($this->instancePath.'/fileadmin/user_upload/sub/empty', 0777, true);
+            mkdir($this->instancePath.'/fileadmin/user_upload/sub/empty', 0o777, true);
         }
 
         $response = $this->subject->modify($this->buildRequest('media_management', '1:/user_upload/sub/'), $this->buildResponseHandler($body));
@@ -283,6 +283,86 @@ final class FileListModifierTest extends AbstractFunctionalTestCase
         // The dropdown still gets the muted fallback label.
         self::assertStringContainsString('content-planner-status-action--none', $result);
         self::assertStringContainsString('Set status</button>', $result);
+    }
+
+    #[Test]
+    public function modifyDoesNotLetARowWithoutButtonGroupSwallowTheNextRow(): void
+    {
+        $body = <<<HTML
+            <html><body>
+            <div class="t3-filelist-container">
+            <table id="typo3-filelist">
+            <tbody>
+            <tr data-filelist-meta-uid="{$this->exampleMetaUid}"><td>example.pdf</td><td></td></tr>
+            <tr data-filelist-meta-uid="{$this->imageMetaUid}"><td>image.jpg</td><td><div class="btn-group"></div></td></tr>
+            </tbody>
+            </table>
+            </div>
+            </body></html>
+            HTML;
+
+        $response = $this->subject->modify($this->buildRequest('media_management', '1:/user_upload/'), $this->buildResponseHandler($body));
+        $result = (string) $response->getBody();
+
+        self::assertSame(1, substr_count($result, '<div class="btn-group dropdown">'));
+        self::assertMatchesRegularExpression(
+            '/data-filelist-meta-uid="'.$this->imageMetaUid.'"><td>image\.jpg<\/td><td><div class="btn-group"><div class="btn-group dropdown">.*?Set status<\/button>/s',
+            $result,
+        );
+    }
+
+    #[Test]
+    public function modifyInjectsDropdownBehindLongCellContent(): void
+    {
+        $longCell = str_repeat('<span>x</span>', 8000);
+        $body = <<<HTML
+            <html><body>
+            <div class="t3-filelist-container">
+            <table id="typo3-filelist">
+            <tbody>
+            <tr class="selected" data-filelist-meta-uid="{$this->imageMetaUid}" draggable="true"><td>{$longCell}</td><td><div class="btn-group"></div></td></tr>
+            </tbody>
+            </table>
+            </div>
+            </body></html>
+            HTML;
+
+        $response = $this->subject->modify($this->buildRequest('media_management', '1:/user_upload/'), $this->buildResponseHandler($body));
+
+        self::assertSame(1, substr_count((string) $response->getBody(), '<div class="btn-group dropdown">'));
+    }
+
+    #[Test]
+    public function modifyKeepsDollarSignsInFolderStatusTitleLiteral(): void
+    {
+        $this->getConnectionPool()->getConnectionForTable('tx_ximatypo3contentplanner_domain_model_status')
+            ->update('tx_ximatypo3contentplanner_domain_model_status', ['title' => 'Done $0'], ['uid' => 3]);
+
+        $response = $this->subject->modify($this->buildRequest('media_management', '1:/user_upload/'), $this->buildResponseHandler($this->buildListViewBody()));
+
+        // The status name is the button text; "$0" must not be read as a back-reference
+        self::assertStringContainsString(' Done $0</button>', (string) $response->getBody());
+        self::assertStringContainsString('title="Status: Done $0, change"', (string) $response->getBody());
+    }
+
+    #[Test]
+    public function modifySkipsRowsWithUnknownMetadataUid(): void
+    {
+        $body = <<<'HTML'
+            <html><body>
+            <div class="t3-filelist-container">
+            <table id="typo3-filelist">
+            <tbody>
+            <tr data-filelist-meta-uid="999999"><td>ghost.txt</td><td><div class="btn-group"></div></td></tr>
+            </tbody>
+            </table>
+            </div>
+            </body></html>
+            HTML;
+
+        $response = $this->subject->modify($this->buildRequest('media_management', '1:/user_upload/'), $this->buildResponseHandler($body));
+
+        self::assertStringNotContainsString('dropdown-menu', (string) $response->getBody());
     }
 
     private function createLocalStorage(): void
@@ -312,7 +392,7 @@ final class FileListModifierTest extends AbstractFunctionalTestCase
     {
         $userUploadPath = $this->instancePath.'/fileadmin/user_upload';
         if (!is_dir($userUploadPath.'/sub')) {
-            mkdir($userUploadPath.'/sub', 0777, true);
+            mkdir($userUploadPath.'/sub', 0o777, true);
         }
         file_put_contents($userUploadPath.'/example.pdf', 'dummy pdf content');
         file_put_contents($userUploadPath.'/image.jpg', 'dummy image content');

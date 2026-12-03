@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Xima\XimaTypo3ContentPlanner\Tests\Functional\Widgets;
 
 use PHPUnit\Framework\Attributes\Test;
+use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Dashboard\Widgets\WidgetConfigurationInterface;
 use Xima\XimaTypo3ContentPlanner\Configuration;
@@ -46,7 +47,7 @@ final class ContentUpdateWidgetTest extends AbstractFunctionalTestCase
     public function renderWidgetContentRendersHistoryItemsWithRelatedRecord(): void
     {
         $this->importCSVDataSet(__DIR__.'/Provider/Fixtures/pages.csv');
-        $this->importCSVDataSet(__DIR__.'/Fixtures/sys_history.csv');
+        $this->importRecentHistory();
 
         $content = $this->createWidget()->renderWidgetContent();
 
@@ -69,7 +70,7 @@ final class ContentUpdateWidgetTest extends AbstractFunctionalTestCase
     {
         $this->enableExtensionFeature(Configuration::FEATURE_CURRENT_ASSIGNEE_HIGHLIGHT);
         $this->importCSVDataSet(__DIR__.'/Provider/Fixtures/pages.csv');
-        $this->importCSVDataSet(__DIR__.'/Fixtures/sys_history.csv');
+        $this->importRecentHistory();
 
         $content = $this->createWidget()->renderWidgetContent();
 
@@ -77,11 +78,18 @@ final class ContentUpdateWidgetTest extends AbstractFunctionalTestCase
         self::assertStringNotContainsString('content-planner-update-list__item--current', $content);
     }
 
+    private function importRecentHistory(): void
+    {
+        $this->importCSVDataSet(__DIR__.'/Fixtures/sys_history.csv');
+        $this->get(ConnectionPool::class)->getConnectionForTable('sys_history')
+            ->update('sys_history', ['tstamp' => time() - 3600], ['uid' => 1]);
+    }
+
     private function createWidget(): ContentUpdateWidget
     {
         return new ContentUpdateWidget(
             $this->configuration,
-            new ContentUpdateDataProvider($this->get(ConnectionPool::class)),
+            new ContentUpdateDataProvider($this->get(ConnectionPool::class), $this->get(Context::class)),
         );
     }
 }

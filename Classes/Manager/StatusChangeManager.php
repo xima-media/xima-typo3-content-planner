@@ -35,6 +35,15 @@ use function is_array;
  */
 class StatusChangeManager
 {
+    /**
+     * Side effects waiting for the core to write the record, keyed by "table:uid". They are
+     * collected while the field array is shaped, before the core checks the permissions, and
+     * run by applyStatusChangeSideEffects() once the write has happened.
+     *
+     * @var array<string, array{fieldArray: array<string, mixed>, preRecord: array<string, mixed>|false}>
+     */
+    private array $pendingSideEffects = [];
+
     public function __construct(
         private readonly EventDispatcher $eventDispatcher,
         private readonly RecordRepository $recordRepository,
@@ -44,6 +53,14 @@ class StatusChangeManager
     ) {}
 
     /**
+     * Shapes the field array only. Comment deletion, AssigneeChangedEvent, StatusChangeEvent and
+     * the cascading reset are deferred to applyStatusChangeSideEffects(), since the core has not
+     * yet checked here whether the user may modify the record.
+     *
+     * Reassigning a record does not touch the status field (see UrlUtility::getAssignUri()), so
+     * an assignee-only change has to pass through here as well: it is authorised, and it still
+     * reaches the assignment watcher.
+     *
      * @param array<string, mixed> $incomingFieldArray
      *
      * @return array<string, mixed>
@@ -52,9 +69,8 @@ class StatusChangeManager
      */
     public function processContentPlannerFields(array $incomingFieldArray, string $table, int $id): array
     {
-        // Reassigning a record does not touch the status field (see UrlUtility::getAssignUri()),
-        // so gating on the status field alone meant a plain reassignment never reached
-        // handleAssigneeChange(): no AssigneeChangedEvent, and therefore no assignment watcher.
+        unset($this->pendingSideEffects[$table.':'.$id]);
+
         $hasStatusChange = isset($incomingFieldArray[Configuration::FIELD_STATUS]);
         $hasAssigneeChange = array_key_exists(Configuration::FIELD_ASSIGNEE, $incomingFieldArray);
 
@@ -62,17 +78,54 @@ class StatusChangeManager
             return $incomingFieldArray;
         }
 
-        [$incomingFieldArray, $authorised] = $this->authoriseContentPlannerFields($incomingFieldArray, $table, $id, $hasStatusChange);
+        [$incomingFieldArray, $authorised] = $this->authoriseContentPlannerFields($incomingFieldArray, $table, $hasStatusChange);
         if (!$authorised) {
             return $incomingFieldArray;
         }
 
-        $preRecord = $this->recordRepository->findByUid($table, $id);
-        if (false === $preRecord) {
-            return $incomingFieldArray;
+        // Hidden and expired records are read too: a status is tracked on them regardless, and
+        // their current assignee decides whether an unassignment is allowed.
+        $preRecord = $this->recordRepository->findByUid($table, $id, true);
+        $preRecord = is_array($preRecord) ? $preRecord : false;
+
+        $incomingFieldArray = $this->applyContentPlannerChanges($incomingFieldArray, $preRecord, $hasStatusChange);
+        $this->pendingSideEffects[$table.':'.$id] = ['fieldArray' => $incomingFieldArray, 'preRecord' => $preRecord];
+
+        return $incomingFieldArray;
+    }
+
+    /**
+     * Runs the side effects collected by processContentPlannerFields(). Only call this once the
+     * core has written the record, so a write it rejected leaves comments and listeners untouched.
+     * $writtenFields is the field array the core stored: it only holds changed fields, so a status
+     * or assignee that was unchanged or dropped by the core triggers nothing.
+     *
+     * @param array<string, mixed> $writtenFields
+     *
+     * @throws Exception
+     */
+    public function applyStatusChangeSideEffects(string $table, int $id, array $writtenFields): void
+    {
+        $pending = $this->pendingSideEffects[$table.':'.$id] ?? null;
+        unset($this->pendingSideEffects[$table.':'.$id]);
+
+        if (null === $pending) {
+            return;
         }
 
-        return $this->applyContentPlannerChanges($incomingFieldArray, $preRecord, $table, $id, $hasStatusChange);
+        $statusWritten = array_key_exists(Configuration::FIELD_STATUS, $writtenFields) && array_key_exists(Configuration::FIELD_STATUS, $pending['fieldArray']);
+
+        if ($statusWritten && null === $pending['fieldArray'][Configuration::FIELD_STATUS] && ExtensionUtility::isFeatureEnabled(Configuration::FEATURE_CLEAR_COMMENTS_ON_STATUS_RESET)) {
+            $this->commentRepository->deleteAllCommentsByRecord($id, $table);
+        }
+
+        if (array_key_exists(Configuration::FIELD_ASSIGNEE, $writtenFields)) {
+            $this->handleAssigneeChange($pending['fieldArray'], $pending['preRecord'], $table, $id);
+        }
+
+        if ($statusWritten) {
+            $this->handleStatusChange($pending['fieldArray'], $pending['preRecord'], $table, $id);
+        }
     }
 
     /**
@@ -112,10 +165,8 @@ class StatusChangeManager
      * @param array<string, mixed> $incomingFieldArray
      *
      * @return array{0: array<string, mixed>, 1: bool} the (possibly modified) field array and whether anything may be written at all
-     *
-     * @throws Exception
      */
-    private function authoriseContentPlannerFields(array $incomingFieldArray, string $table, int $id, bool $hasStatusChange): array
+    private function authoriseContentPlannerFields(array $incomingFieldArray, string $table, bool $hasStatusChange): array
     {
         $incomingFieldArray = $this->nullableField($incomingFieldArray, Configuration::FIELD_ASSIGNEE);
         if ($hasStatusChange) {
@@ -133,38 +184,24 @@ class StatusChangeManager
         }
 
         [$incomingFieldArray, $allowed] = $this->fieldAuthorizer->assertStatus($incomingFieldArray);
-        if (!$allowed) {
-            return [$incomingFieldArray, false];
-        }
 
-        $incomingFieldArray = $this->handleStatusReset($incomingFieldArray, $table, $id);
-
-        return [$incomingFieldArray, true];
+        return [$this->handleStatusReset($incomingFieldArray), $allowed];
     }
 
     /**
-     * @param array<string, mixed> $incomingFieldArray
-     * @param array<string, mixed> $preRecord
+     * @param array<string, mixed>       $incomingFieldArray
+     * @param array<string, mixed>|false $preRecord
      *
      * @return array<string, mixed>
-     *
-     * @throws Exception
      */
-    private function applyContentPlannerChanges(array $incomingFieldArray, array $preRecord, string $table, int $id, bool $hasStatusChange): array
+    private function applyContentPlannerChanges(array $incomingFieldArray, array|false $preRecord, bool $hasStatusChange): array
     {
         // Only relevant when a status is being written; it derives the assignee from it.
-        if ($hasStatusChange) {
+        if ($hasStatusChange && is_array($preRecord)) {
             $incomingFieldArray = $this->handleAutoAssignment($incomingFieldArray, $preRecord);
         }
 
-        [$incomingFieldArray, $allowed] = $this->fieldAuthorizer->assertAssignee($incomingFieldArray, $preRecord);
-        if ($allowed) {
-            $this->handleAssigneeChange($incomingFieldArray, $preRecord, $table, $id);
-        }
-
-        if ($hasStatusChange) {
-            $this->handleStatusChange($incomingFieldArray, $preRecord, $table, $id);
-        }
+        [$incomingFieldArray] = $this->fieldAuthorizer->assertAssignee($incomingFieldArray, is_array($preRecord) ? $preRecord : []);
 
         return $incomingFieldArray;
     }
@@ -174,16 +211,10 @@ class StatusChangeManager
      *
      * @return array<string, mixed>
      */
-    private function handleStatusReset(array $incomingFieldArray, string $table, int $id): array
+    private function handleStatusReset(array $incomingFieldArray): array
     {
-        if (null !== $incomingFieldArray[Configuration::FIELD_STATUS]) {
-            return $incomingFieldArray;
-        }
-
-        $incomingFieldArray[Configuration::FIELD_ASSIGNEE] = null;
-
-        if (ExtensionUtility::isFeatureEnabled(Configuration::FEATURE_CLEAR_COMMENTS_ON_STATUS_RESET)) {
-            $this->commentRepository->deleteAllCommentsByRecord($id, $table);
+        if (array_key_exists(Configuration::FIELD_STATUS, $incomingFieldArray) && null === $incomingFieldArray[Configuration::FIELD_STATUS]) {
+            $incomingFieldArray[Configuration::FIELD_ASSIGNEE] = null;
         }
 
         return $incomingFieldArray;
@@ -223,21 +254,16 @@ class StatusChangeManager
     }
 
     /**
-     * Now that a reassignment reaches this method without a status change, the assignee value
-     * has to be authorised here too. Previously the only gate was that the backend simply did
-     * not render an action URL for a target the user may not pick, which does not survive a
-     * hand-built request.
-     *
-     * @param array<string, mixed> $incomingFieldArray
-     * @param array<string, mixed> $preRecord
+     * @param array<string, mixed>       $incomingFieldArray
+     * @param array<string, mixed>|false $preRecord
      */
-    private function handleAssigneeChange(array $incomingFieldArray, array $preRecord, string $table, int $id): void
+    private function handleAssigneeChange(array $incomingFieldArray, array|false $preRecord, string $table, int $id): void
     {
-        if (!array_key_exists(Configuration::FIELD_ASSIGNEE, $incomingFieldArray)) {
+        if (!is_array($preRecord) || !array_key_exists(Configuration::FIELD_ASSIGNEE, $incomingFieldArray)) {
             return;
         }
 
-        $previousAssignee = isset($preRecord[Configuration::FIELD_ASSIGNEE]) && is_numeric($preRecord[Configuration::FIELD_ASSIGNEE]) && $preRecord[Configuration::FIELD_ASSIGNEE] > 0 ? (int) $preRecord[Configuration::FIELD_ASSIGNEE] : null;
+        $previousAssignee = $this->positiveUid($preRecord[Configuration::FIELD_ASSIGNEE] ?? null);
         $newAssignee = null !== $incomingFieldArray[Configuration::FIELD_ASSIGNEE] ? (int) $incomingFieldArray[Configuration::FIELD_ASSIGNEE] : null;
 
         if ($previousAssignee === $newAssignee) {
@@ -248,24 +274,29 @@ class StatusChangeManager
     }
 
     /**
-     * @param array<string, mixed> $incomingFieldArray
-     * @param array<string, mixed> $preRecord
+     * @param array<string, mixed>       $incomingFieldArray
+     * @param array<string, mixed>|false $preRecord
      *
      * @throws Exception
      */
-    private function handleStatusChange(array $incomingFieldArray, array $preRecord, string $table, int $id): void
+    private function handleStatusChange(array $incomingFieldArray, array|false $preRecord, string $table, int $id): void
     {
-        if (!$this->isStatusFieldChanged($incomingFieldArray, $preRecord)) {
+        if (!is_array($preRecord) || !$this->isStatusFieldChanged($incomingFieldArray, $preRecord)) {
             return;
         }
 
-        $previousStatus = isset($preRecord[Configuration::FIELD_STATUS]) && is_numeric($preRecord[Configuration::FIELD_STATUS]) && $preRecord[Configuration::FIELD_STATUS] > 0 ? ContentUtility::getStatus((int) $preRecord[Configuration::FIELD_STATUS]) : null;
-        $newStatus = isset($incomingFieldArray[Configuration::FIELD_STATUS]) && is_numeric($incomingFieldArray[Configuration::FIELD_STATUS]) && $incomingFieldArray[Configuration::FIELD_STATUS] > 0 ? ContentUtility::getStatus((int) $incomingFieldArray[Configuration::FIELD_STATUS]) : null;
+        $previousStatus = ContentUtility::getStatus($this->positiveUid($preRecord[Configuration::FIELD_STATUS] ?? null));
+        $newStatus = ContentUtility::getStatus($this->positiveUid($incomingFieldArray[Configuration::FIELD_STATUS] ?? null));
         $this->eventDispatcher->dispatch(new StatusChangeEvent($table, $id, $incomingFieldArray, $previousStatus, $newStatus, PermissionUtility::getCurrentUserId()));
 
         if (null === $incomingFieldArray[Configuration::FIELD_STATUS] && ExtensionUtility::isFeatureEnabled(Configuration::FEATURE_RESET_CONTENT_ELEMENT_STATUS_ON_PAGE_RESET)) {
             $this->clearStatusOfExtensionRecords('tt_content', null, $id);
         }
+    }
+
+    private function positiveUid(mixed $value): ?int
+    {
+        return is_numeric($value) && $value > 0 ? (int) $value : null;
     }
 
     /**
@@ -283,15 +314,11 @@ class StatusChangeManager
     }
 
     /**
-     * @param array<string, mixed>      $incomingFieldArray
-     * @param array<string, mixed>|bool $preRecord
+     * @param array<string, mixed> $incomingFieldArray
+     * @param array<string, mixed> $preRecord
      */
-    private function isStatusFieldChanged(array $incomingFieldArray, array|bool $preRecord): bool
+    private function isStatusFieldChanged(array $incomingFieldArray, array $preRecord): bool
     {
-        if (!is_array($preRecord)) {
-            return false;
-        }
-
         return $preRecord[Configuration::FIELD_STATUS] !== $incomingFieldArray[Configuration::FIELD_STATUS];
     }
 }

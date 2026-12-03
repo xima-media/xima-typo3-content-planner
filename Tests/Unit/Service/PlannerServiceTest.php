@@ -93,7 +93,7 @@ final class PlannerServiceTest extends TestCase
     public function getStatusOfRecordReturnsStatusForExistingRecord(): void
     {
         $status = new Status(uid: 5, title: '', icon: '', color: '', isDefault: false);
-        $this->recordRepository->method('findByUid')->with('pages', 1)->willReturn([
+        $this->recordRepository->method('findByUid')->with('pages', 1, true)->willReturn([
             'uid' => 1,
             Configuration::FIELD_STATUS => 5,
         ]);
@@ -106,7 +106,7 @@ final class PlannerServiceTest extends TestCase
     public function getStatusOfRecordThrowsForUnregisteredTable(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionCode(9518991865);
+        $this->expectExceptionCode(1785310972);
 
         $this->subject->getStatusOfRecord('tx_not_registered_table', 1);
     }
@@ -114,10 +114,10 @@ final class PlannerServiceTest extends TestCase
     #[Test]
     public function getStatusOfRecordThrowsWhenRecordNotFound(): void
     {
-        $this->recordRepository->method('findByUid')->with('pages', 999)->willReturn(false);
+        $this->recordRepository->method('findByUid')->with('pages', 999, true)->willReturn(false);
 
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionCode(4064696674);
+        $this->expectExceptionCode(1124551738);
 
         $this->subject->getStatusOfRecord('pages', 999);
     }
@@ -167,7 +167,7 @@ final class PlannerServiceTest extends TestCase
         $this->stubExistingPageRecord();
 
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionCode(9220772840);
+        $this->expectExceptionCode(1103694312);
 
         $this->subject->updateStatusForRecord('pages', 1, 0);
     }
@@ -233,7 +233,7 @@ final class PlannerServiceTest extends TestCase
         $this->backendUserRepository->method('findByUsername')->with('ghost')->willReturn(false);
 
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionCode(4723563571);
+        $this->expectExceptionCode(1202142728);
 
         $this->subject->addCommentsToRecord('pages', 1, 'Comment', 'ghost');
     }
@@ -248,7 +248,7 @@ final class PlannerServiceTest extends TestCase
         ]);
 
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionCode(4723563572);
+        $this->expectExceptionCode(2089709946);
 
         $this->subject->addCommentsToRecord('pages', 1, 'Reply', 1, 99);
     }
@@ -284,7 +284,7 @@ final class PlannerServiceTest extends TestCase
      */
     private function stubExistingPageRecord(array $record = ['uid' => 1]): void
     {
-        $this->recordRepository->method('findByUid')->with('pages', $record['uid'])->willReturn($record);
+        $this->recordRepository->method('findByUid')->with('pages', $record['uid'], true)->willReturn($record);
     }
 
     /**

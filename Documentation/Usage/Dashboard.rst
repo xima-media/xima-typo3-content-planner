@@ -57,7 +57,7 @@ Overview
     :alt: Recent Updates
 
 Recent Updates
-    Update stream showing the latest changes to the content planner records.
+    Update stream showing the latest changes to the content planner records of the last 30 days.
 
 ..  image:: /Images/widgets/dashboard-assignee.png
     :width: 64

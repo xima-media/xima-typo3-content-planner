@@ -165,10 +165,12 @@ class CommentEditorController extends ActionController
             return new JsonResponse(['error' => 'Failed to save comment'], 500);
         }
 
-        // DataHandlerHook::updateCommentTodo() already recalculated and wrote todo_total/
-        // todo_resolved into this same datamap before the save went through - no need for a
-        // second SELECT just to read them back.
-        $updated = $dataHandler->datamap[Configuration::TABLE_COMMENT][$commentUid];
+        // DataHandlerHook::updateCommentTodo() sets todo_total/todo_resolved on the core's field
+        // array, so they can only be read back from the row.
+        $updated = $this->commentRepository->findByUid($commentUid);
+        if (!is_array($updated)) {
+            return new JsonResponse(['error' => 'Comment not found'], 404);
+        }
 
         // The header badge (HeaderInfo.html) shows the to-do count summed across every comment
         // on the record, not just this one - the same aggregate InfoGenerator computes for the

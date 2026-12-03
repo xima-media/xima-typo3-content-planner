@@ -52,6 +52,8 @@ final class CommentItem
      */
     public bool $foreignRecord = false;
 
+    private bool $relatedRecordResolved = false;
+
     /**
      * @param array<string, mixed> $row
      */
@@ -91,13 +93,18 @@ final class CommentItem
      */
     public function getRelatedRecord(): array|bool
     {
+        if ($this->relatedRecordResolved) {
+            return $this->relatedRecord;
+        }
+
         if ([] === $this->relatedRecord || false === $this->relatedRecord) {
-            $this->relatedRecord = ContentUtility::getExtensionRecord($this->data['foreign_table'], (int) $this->data['foreign_uid']);
+            $this->relatedRecord = ContentUtility::getExtensionRecord($this->data['foreign_table'], (int) $this->data['foreign_uid']) ?? false;
         }
 
         if (!PermissionUtility::checkAccessForRecord($this->data['foreign_table'], $this->relatedRecord)) {
             $this->relatedRecord = false;
         }
+        $this->relatedRecordResolved = true;
 
         return $this->relatedRecord;
     }
@@ -125,6 +132,18 @@ final class CommentItem
     public function getRecordLink(): string
     {
         return UrlUtility::getRecordLink($this->data['foreign_table'], (int) $this->data['foreign_uid']);
+    }
+
+    /**
+     * Mentions are resolved first, so the teaser carries the mentioned user's current display name
+     * instead of the name persisted in the marker.
+     */
+    public function getPlainText(): string
+    {
+        $html = preg_replace('#</(?:p|div|li|tr|td|th|h[1-6])>|<br\s*/?>#i', '$0 ', MentionUtility::renderContentWithMentions((string) $this->data['content'])) ?? '';
+        $text = html_entity_decode(strip_tags($html), \ENT_QUOTES | \ENT_HTML5);
+
+        return trim((string) preg_replace('/\s+/u', ' ', $text));
     }
 
     public function getAuthorName(): string

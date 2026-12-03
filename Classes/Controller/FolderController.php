@@ -18,13 +18,17 @@ use InvalidArgumentException;
 use Psr\Http\Message\{ResponseInterface, ServerRequestInterface};
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Http\{JsonResponse, RedirectResponse};
+use TYPO3\CMS\Core\Resource\Exception\InsufficientFolderAccessPermissionsException;
+use TYPO3\CMS\Core\Resource\{Folder, ResourceFactory};
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Extbase\Mvc\Controller\ActionController;
-use Xima\XimaTypo3ContentPlanner\Domain\Repository\FolderStatusRepository;
+use Xima\XimaTypo3ContentPlanner\Domain\Repository\{BackendUserRepository, FolderStatusRepository};
 use Xima\XimaTypo3ContentPlanner\Utility\ExtensionUtility;
 use Xima\XimaTypo3ContentPlanner\Utility\Security\PermissionUtility;
 
+use function in_array;
 use function is_array;
+use function is_string;
 
 /**
  * FolderController.
@@ -36,6 +40,8 @@ class FolderController extends ActionController
 {
     public function __construct(
         private readonly FolderStatusRepository $folderStatusRepository,
+        private readonly ResourceFactory $resourceFactory,
+        private readonly BackendUserRepository $backendUserRepository,
     ) {}
 
     /**
@@ -53,41 +59,87 @@ class FolderController extends ActionController
         $body = $request->getParsedBody() ?? [];
         $query = $request->getQueryParams();
         $identifier = $body['identifier'] ?? $query['identifier'] ?? null;
-        $statusValue = $body['status'] ?? $query['status'] ?? null;
-        $status = null !== $statusValue ? (int) $statusValue : null;
+        // Status 0 means reset and is stored as null
+        $status = (int) ($body['status'] ?? $query['status'] ?? 0) ?: null;
         $assignee = is_array($body) && isset($body['assignee']) ? (int) $body['assignee'] : null;
         $redirect = $query['redirect'] ?? null;
 
-        if (null === $identifier || '' === $identifier) {
+        if (!is_string($identifier) || '' === $identifier) {
             return new JsonResponse(['error' => 'Missing folder identifier'], 400);
-        }
-
-        // Convert status 0 to null (reset)
-        if (0 === $status) {
-            $status = null;
         }
 
         if (!$this->isChangeAllowed($status, $assignee)) {
             return new JsonResponse(['error' => 'Insufficient permissions'], 403);
         }
 
+        $folder = $this->resolveFolder($identifier);
+        if ($folder instanceof JsonResponse) {
+            return $folder;
+        }
+
+        if (!$this->isAssignable($assignee)) {
+            return new JsonResponse(['error' => 'Invalid assignee'], 400);
+        }
+
+        $identifier = $folder->getCombinedIdentifier();
+
         try {
             $uid = $this->folderStatusRepository->createOrUpdate($identifier, $status, $assignee);
-
-            // If a valid local redirect URL is provided, redirect instead of returning JSON
-            $redirect = null !== $redirect ? GeneralUtility::sanitizeLocalUrl($redirect) : '';
-            if ('' !== $redirect) {
-                return new RedirectResponse($redirect);
-            }
-
-            return new JsonResponse([
-                'success' => true,
-                'uid' => $uid,
-                'identifier' => $identifier,
-            ]);
         } catch (InvalidArgumentException $e) {
             return new JsonResponse(['error' => $e->getMessage()], 400);
         }
+
+        return $this->buildSuccessResponse($uid, $identifier, $redirect);
+    }
+
+    /**
+     * Resolves the canonical folder or returns the error response for unknown or unreadable folders.
+     */
+    private function resolveFolder(string $identifier): Folder|JsonResponse
+    {
+        try {
+            $folder = $this->resourceFactory->getFolderObjectFromCombinedIdentifier($identifier);
+        } catch (InsufficientFolderAccessPermissionsException) {
+            return new JsonResponse(['error' => 'Access denied'], 403);
+        } catch (\Exception) {
+            return new JsonResponse(['error' => 'Folder not found'], 404);
+        }
+
+        return $folder->checkActionPermission('read') ? $folder : new JsonResponse(['error' => 'Access denied'], 403);
+    }
+
+    /**
+     * @throws Exception
+     */
+    private function isAssignable(?int $userUid): bool
+    {
+        if (null === $userUid || $userUid <= 0) {
+            return true;
+        }
+
+        $assignableUids = array_map(
+            static fn (array $user): int => (int) $user['uid'],
+            $this->backendUserRepository->findAllWithPermission(),
+        );
+
+        return in_array($userUid, $assignableUids, true);
+    }
+
+    /**
+     * Redirects when a valid local redirect URL is provided, returns JSON otherwise.
+     */
+    private function buildSuccessResponse(int $uid, string $identifier, ?string $redirect): ResponseInterface
+    {
+        $redirect = null !== $redirect ? GeneralUtility::sanitizeLocalUrl($redirect) : '';
+        if ('' !== $redirect) {
+            return new RedirectResponse($redirect);
+        }
+
+        return new JsonResponse([
+            'success' => true,
+            'uid' => $uid,
+            'identifier' => $identifier,
+        ]);
     }
 
     /**

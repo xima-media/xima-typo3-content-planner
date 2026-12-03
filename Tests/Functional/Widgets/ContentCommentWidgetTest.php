@@ -102,9 +102,9 @@ final class ContentCommentWidgetTest extends AbstractFunctionalTestCase
         // reach the widget output ...
         self::assertStringNotContainsString('stale-name', $content);
         self::assertDoesNotMatchRegularExpression('/<a class="ctp-mention"/', $content);
-        // ... it must be resolved through CommentItem::getContent(), same as the record modal:
-        // a <button> carrying the current display name.
-        self::assertStringContainsString('<button type="button" class="ctp-mention', $content);
+        // ... it must be resolved to the current display name, as in the record modal, but the
+        // teaser is plain text: no <button> and no markup of any kind.
+        self::assertStringNotContainsString('<button', $content);
         self::assertStringContainsString('@Administrator (admin)', $content);
     }
 
@@ -116,9 +116,8 @@ final class ContentCommentWidgetTest extends AbstractFunctionalTestCase
 
         $content = $this->createWidget()->renderWidgetContent();
 
-        // A resolved mention is a <button>; nesting it inside the record link (an <a>, still
-        // present in the header) would be invalid markup. See Widgets.css for why the comment
-        // text itself is a <div>, not a link.
+        // The comment text is a <div>, not a link: the record link in the header is the one anchor
+        // of the entry. See Widgets.css.
         self::assertMatchesRegularExpression(
             '/<div class="content-planner-comment__text content-planner-comment__text--widget">/',
             $content,
@@ -127,6 +126,25 @@ final class ContentCommentWidgetTest extends AbstractFunctionalTestCase
             '/<a[^>]*class="content-planner-comment__text/',
             $content,
         );
+    }
+
+    #[Test]
+    public function renderWidgetContentRendersCommentTextAsPlainTeaser(): void
+    {
+        $this->importCSVDataSet(__DIR__.'/Provider/Fixtures/pages.csv');
+        $this->importCSVDataSet(__DIR__.'/Fixtures/comments_html.csv');
+
+        $content = $this->createWidget()->renderWidgetContent();
+
+        self::assertStringContainsString('Intro text Nested link', $content);
+        self::assertStringNotContainsString('<table', $content);
+        self::assertStringNotContainsString('example.com', $content);
+        self::assertStringNotContainsString('<script', $content);
+        self::assertStringNotContainsString('&amp;nbsp;', $content);
+        self::assertStringContainsString('&lt;b&gt;escaped&lt;/b&gt;', $content);
+        self::assertStringNotContainsString('<b>', $content);
+        self::assertStringNotContainsString(str_repeat('a', 160), $content);
+        self::assertStringContainsString('…', $content);
     }
 
     private function createWidget(): ContentCommentWidget

@@ -195,7 +195,7 @@ class WatcherService
     private function assertWatchableTable(string $table): void
     {
         if (!$this->isWatchable($table)) {
-            throw new InvalidArgumentException('Table "'.$table.'" does not support watching (not a registered content planner table, or a filelist table excluded in this MVP, see WatcherService class docblock).', 9583021744);
+            throw new InvalidArgumentException('Table "'.$table.'" does not support watching (not a registered content planner table, or a filelist table excluded in this MVP, see WatcherService class docblock).', 1630589744);
         }
     }
 }

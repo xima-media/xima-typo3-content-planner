@@ -42,4 +42,17 @@ abstract class AbstractModifier
 
         return $response->withBody($body);
     }
+
+    /**
+     * A callback instead of a replacement string, so "$1" or "\1" in injected editor text stays literal.
+     * On a PCRE error the content is returned unchanged instead of null.
+     */
+    final protected function insertAroundMatches(string $pattern, string $content, string $before, string $after = ''): string
+    {
+        return preg_replace_callback(
+            $pattern,
+            static fn (array $match): string => $before.$match[0].$after,
+            $content,
+        ) ?? $content;
+    }
 }

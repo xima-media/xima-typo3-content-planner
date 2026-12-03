@@ -16,6 +16,7 @@ namespace Xima\XimaTypo3ContentPlanner\Domain\Repository;
 use Doctrine\DBAL\{ArrayParameterType, Exception};
 use InvalidArgumentException;
 use TYPO3\CMS\Core\Cache\Frontend\FrontendInterface;
+use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Database\{Connection, ConnectionPool};
 use TYPO3\CMS\Core\Resource\ResourceFactory;
 use Xima\XimaTypo3ContentPlanner\Configuration;
@@ -40,6 +41,7 @@ class FolderStatusRepository
         private readonly ConnectionPool $connectionPool,
         private readonly ResourceFactory $resourceFactory,
         private readonly FrontendInterface $cache,
+        private readonly Context $context,
     ) {}
 
     /**
@@ -288,9 +290,10 @@ class FolderStatusRepository
     {
         $parsed = $this->parseCombinedIdentifier($combinedIdentifier);
         if (null === $parsed) {
-            throw new InvalidArgumentException('Invalid combined identifier: '.$combinedIdentifier, 4239684855);
+            throw new InvalidArgumentException('Invalid combined identifier: '.$combinedIdentifier, 1847876999);
         }
 
+        $now = $this->context->getPropertyFromAspect('date', 'timestamp');
         $queryBuilder = $this->connectionPool->getQueryBuilderForTable(self::TABLE);
         $queryBuilder
             ->insert(self::TABLE)
@@ -301,8 +304,8 @@ class FolderStatusRepository
                 Configuration::FIELD_STATUS => $status,
                 Configuration::FIELD_ASSIGNEE => $assignee,
                 Configuration::FIELD_COMMENTS => 0,
-                'tstamp' => time(),
-                'crdate' => time(),
+                'tstamp' => $now,
+                'crdate' => $now,
             ])
             ->executeStatement();
 
@@ -333,7 +336,7 @@ class FolderStatusRepository
         $queryBuilder
             ->update(self::TABLE)
             ->set(Configuration::FIELD_STATUS, $status)
-            ->set('tstamp', time())
+            ->set('tstamp', $this->context->getPropertyFromAspect('date', 'timestamp'))
             ->where(
                 $queryBuilder->expr()->eq('uid', $queryBuilder->createNamedParameter($uid, Connection::PARAM_INT)),
             );

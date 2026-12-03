@@ -329,7 +329,7 @@ final class WatcherServiceTest extends AbstractFunctionalTestCase
         $this->subject->watch('pages', 1, 3, WatchSource::Manual);
         $this->subject->unwatch('pages', 1, 3);
 
-        self::assertEquals(
+        self::assertSame(
             [1 => WatchSource::Assignment, 2 => WatchSource::Manual],
             $this->subject->getActiveWatchersWithSource('pages', 1),
         );

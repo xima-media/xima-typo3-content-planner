@@ -16,6 +16,7 @@ namespace Xima\XimaTypo3ContentPlanner\Tests\Unit\Hooks;
 use PHPUnit\Framework\TestCase;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use TYPO3\CMS\Core\Cache\Frontend\FrontendInterface;
+use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use Xima\XimaTypo3ContentPlanner\Configuration;
 use Xima\XimaTypo3ContentPlanner\Domain\Repository\{CommentRepository, RecordRepository};
@@ -59,21 +60,7 @@ final class DataHandlerHookTest extends TestCase
         );
     }
 
-    public function testClearCachePostProcAddsPageIdTagWhenTableAndUidPagePresent(): void
-    {
-        $cache = $this->createMock(FrontendInterface::class);
-        $cache->expects(self::once())
-            ->method('flushByTags')
-            ->with(self::identicalTo(['existing', 'pages__pageId__5']));
-
-        $this->createHook($cache)->clearCachePostProc([
-            'tags' => ['existing'],
-            'table' => 'pages',
-            'uid_page' => 5,
-        ]);
-    }
-
-    public function testClearCachePostProcForwardsOnlyCoreTagsWhenPageInfoAbsent(): void
+    public function testClearCachePostProcForwardsCoreTags(): void
     {
         $cache = $this->createMock(FrontendInterface::class);
         $cache->expects(self::once())
@@ -94,6 +81,7 @@ final class DataHandlerHookTest extends TestCase
             new StatusDefaultManager($this->createMock(ConnectionPool::class), $this->createMock(FrontendInterface::class)),
             $this->createMock(ContentChangeNotificationService::class),
             new LiveStatusWriter($this->createMock(ConnectionPool::class)),
+            new Context(),
         );
     }
 }

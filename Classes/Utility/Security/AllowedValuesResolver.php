@@ -31,9 +31,9 @@ class AllowedValuesResolver
 {
     /**
      * Static cache for allowed values from user groups (per-request memoization).
-     * Key: column name, Value: resolved allowed values array.
+     * Keyed by backend user uid and column name, so a process serving several users does not share one user's values with the next.
      *
-     * @var array<string, array<int, mixed>>
+     * @var array<int, array<string, array<int, mixed>>>
      */
     private static array $allowedValuesCache = [];
 
@@ -88,16 +88,19 @@ class AllowedValuesResolver
      */
     private static function getAllowedValuesFromUserGroups(string $column, callable $explodeFunc): array
     {
-        if (isset(self::$allowedValuesCache[$column])) {
-            return self::$allowedValuesCache[$column];
+        $backendUser = self::getBackendUser();
+        $userUid = (int) ($backendUser->user['uid'] ?? 0);
+
+        if (isset(self::$allowedValuesCache[$userUid][$column])) {
+            return self::$allowedValuesCache[$userUid][$column];
         }
 
-        $userGroupIds = GeneralUtility::intExplode(',', (string) (self::getBackendUser()->user['usergroup'] ?? ''), true);
+        // Resolved by the core including subgroups, unlike the raw usergroup column
+        $userGroupIds = $backendUser->userGroupsUID;
 
+        // Not cached: the groups may not be resolved yet, and the lookup costs no query
         if ([] === $userGroupIds) {
-            self::$allowedValuesCache[$column] = [];
-
-            return self::$allowedValuesCache[$column];
+            return [];
         }
 
         $allowedValues = [];
@@ -121,9 +124,9 @@ class AllowedValuesResolver
             $allowedValues = [...$allowedValues, ...$values];
         }
 
-        self::$allowedValuesCache[$column] = array_unique($allowedValues);
+        self::$allowedValuesCache[$userUid][$column] = array_unique($allowedValues);
 
-        return self::$allowedValuesCache[$column];
+        return self::$allowedValuesCache[$userUid][$column];
     }
 
     /**

@@ -85,7 +85,7 @@ final class WatcherRepositoryTest extends AbstractFunctionalTestCase
         $this->subject->upsert('pages', 1, 2, WatchMode::ManualWatch, WatchSource::Manual);
         $this->subject->upsert('pages', 1, 3, WatchMode::ManualUnwatch, WatchSource::Manual);
 
-        self::assertEquals(
+        self::assertSame(
             [1 => WatchSource::Assignment, 2 => WatchSource::Manual],
             $this->subject->findActiveWatchersWithSource('pages', 1),
         );

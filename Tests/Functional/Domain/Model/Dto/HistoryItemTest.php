@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Xima\XimaTypo3ContentPlanner\Tests\Functional\Domain\Model\Dto;
 
 use PHPUnit\Framework\Attributes\Test;
+use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
 use TYPO3\CMS\Core\DataHandling\History\RecordHistoryStore;
 use TYPO3\CMS\Core\Http\{NormalizedParams, ServerRequest};
@@ -217,6 +218,17 @@ final class HistoryItemTest extends AbstractFunctionalTestCase
     }
 
     #[Test]
+    public function getRawHistoryDataReturnsNullForInvalidJson(): void
+    {
+        $row = $this->pageHistoryRow();
+        $row['history_data'] = '{not json';
+
+        $item = HistoryItem::create($row);
+
+        self::assertNull($item->getRawHistoryData());
+    }
+
+    #[Test]
     public function getHistoryDataForPageModifyReturnsDiff(): void
     {
         $item = HistoryItem::create($this->pageHistoryRow());
@@ -336,6 +348,60 @@ final class HistoryItemTest extends AbstractFunctionalTestCase
         self::assertFalse(HistoryItem::create($row)->getRelatedRecord());
     }
 
+    #[Test]
+    public function getRelatedRecordChecksAccessOnlyOncePerInstance(): void
+    {
+        $item = HistoryItem::create($this->pageHistoryRow());
+        $first = $item->getRelatedRecord();
+        self::assertIsArray($first);
+
+        $backendUser = $GLOBALS['BE_USER'];
+        $GLOBALS['BE_USER'] = $this->backendUserThatMustNotBeAsked();
+        $second = $item->getRelatedRecord();
+        $GLOBALS['BE_USER'] = $backendUser;
+
+        self::assertSame($first, $second);
+    }
+
+    #[Test]
+    public function getRelatedRecordForCommentDeniesPageTheEditorMayNotShow(): void
+    {
+        $this->loginRestrictedEditor();
+
+        $item = HistoryItem::create($this->commentHistoryRow(3));
+
+        self::assertFalse($item->getRelatedRecord());
+    }
+
+    #[Test]
+    public function getRelatedRecordForCommentReturnsPageTheEditorMayShow(): void
+    {
+        $this->loginRestrictedEditor();
+
+        $item = HistoryItem::create($this->commentHistoryRow(4));
+
+        $record = $item->getRelatedRecord();
+
+        self::assertIsArray($record);
+        self::assertSame(4, (int) $record['uid']);
+    }
+
+    #[Test]
+    public function getRelatedRecordForCommentDeniesEditorWithoutCommentTableAccess(): void
+    {
+        $this->loginRestrictedEditor(23);
+
+        $item = HistoryItem::create($this->commentHistoryRow(4));
+
+        self::assertFalse($item->getRelatedRecord());
+    }
+
+    private function loginRestrictedEditor(int $userUid = 22): void
+    {
+        $this->importCSVDataSet(__DIR__.'/Fixtures/restricted_editor.csv');
+        $this->setUpBackendUser($userUid);
+    }
+
     private function initBackendRequest(): void
     {
         $request = (new ServerRequest('https://example.com/typo3/', 'GET'))
@@ -367,7 +433,7 @@ final class HistoryItemTest extends AbstractFunctionalTestCase
     /**
      * @return array<string, mixed>
      */
-    private function commentHistoryRow(): array
+    private function commentHistoryRow(int $pageUid = 1): array
     {
         return [
             'uid' => 101,
@@ -380,13 +446,23 @@ final class HistoryItemTest extends AbstractFunctionalTestCase
             'history_data' => json_encode([
                 'newRecord' => [
                     'foreign_table' => 'pages',
-                    'foreign_uid' => 1,
+                    'foreign_uid' => $pageUid,
                     'resolved_date' => 0,
                     'parent_uid' => 0,
                 ],
                 'foreign_table' => 'pages',
-                'foreign_uid' => 1,
+                'foreign_uid' => $pageUid,
             ]),
         ];
+    }
+
+    private function backendUserThatMustNotBeAsked(): BackendUserAuthentication
+    {
+        $backendUser = $this->createMock(BackendUserAuthentication::class);
+        $backendUser->user = ['uid' => 1, 'username' => 'admin'];
+        $backendUser->expects(self::never())->method('getPagePermsClause');
+        $backendUser->expects(self::never())->method('check');
+
+        return $backendUser;
     }
 }

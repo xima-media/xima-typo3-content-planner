@@ -16,7 +16,6 @@ namespace Xima\XimaTypo3ContentPlanner\Tests\Unit\Domain\Repository;
 use Doctrine\DBAL\Result;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use TYPO3\CMS\Core\Cache\Frontend\FrontendInterface;
 use TYPO3\CMS\Core\Configuration\ExtensionConfiguration;
 use TYPO3\CMS\Core\Database\{Connection, ConnectionPool};
 use TYPO3\CMS\Core\Database\Query\QueryBuilder;
@@ -50,7 +49,7 @@ final class RecordRepositoryTest extends TestCase
     }
 
     #[Test]
-    public function findAllByFilterBindsLimitAndOffsetParametersAsIntegers(): void
+    public function findAllByFilterFetchesFirstBatchWithStableOrderAndIntegerBounds(): void
     {
         $result = $this->createMock(Result::class);
         $result->method('fetchAllAssociative')->willReturn([]);
@@ -58,7 +57,11 @@ final class RecordRepositoryTest extends TestCase
         $connection = $this->createMock(Connection::class);
         $connection->expects(self::once())
             ->method('executeQuery')
-            ->with(self::isType('string'), ['limit' => 15, 'offset' => 0], ['limit' => Connection::PARAM_INT, 'offset' => Connection::PARAM_INT])
+            ->with(
+                self::stringEndsWith(' ORDER BY tstamp DESC, tablename ASC, uid ASC LIMIT :limit OFFSET :offset'),
+                ['limit' => 15, 'offset' => 0],
+                ['limit' => Connection::PARAM_INT, 'offset' => Connection::PARAM_INT],
+            )
             ->willReturn($result);
 
         $queryBuilder = $this->createMock(QueryBuilder::class);
@@ -67,9 +70,7 @@ final class RecordRepositoryTest extends TestCase
         $connectionPool = $this->createMock(ConnectionPool::class);
         $connectionPool->method('getQueryBuilderForTable')->with('pages')->willReturn($queryBuilder);
 
-        $cache = $this->createMock(FrontendInterface::class);
-
-        $subject = new RecordRepository($cache, $connectionPool);
+        $subject = new RecordRepository($connectionPool);
 
         $paginatedResult = $subject->findAllByFilter(null, null, null, null, null, 5);
 
@@ -98,9 +99,7 @@ final class RecordRepositoryTest extends TestCase
         $connectionPool = $this->createMock(ConnectionPool::class);
         $connectionPool->method('getQueryBuilderForTable')->with('pages')->willReturn($queryBuilder);
 
-        $cache = $this->createMock(FrontendInterface::class);
-
-        $subject = new RecordRepository($cache, $connectionPool);
+        $subject = new RecordRepository($connectionPool);
 
         $paginatedResult = $subject->findAllByFilter(null, null, null, null, null, 5, false, null, 40);
 
@@ -126,7 +125,7 @@ final class RecordRepositoryTest extends TestCase
         $connectionPool = $this->createMock(ConnectionPool::class);
         $connectionPool->method('getQueryBuilderForTable')->with('pages')->willReturn($queryBuilder);
 
-        $subject = new RecordRepository($this->createMock(FrontendInterface::class), $connectionPool);
+        $subject = new RecordRepository($connectionPool);
 
         self::assertSame(0, $subject->countVisibleByAssignee(7));
     }

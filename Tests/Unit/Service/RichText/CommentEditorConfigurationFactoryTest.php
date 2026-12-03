@@ -229,7 +229,7 @@ final class CommentEditorConfigurationFactoryTest extends TestCase
 
     private function createUriBuilder(): UriBuilder
     {
-        $uriBuilder = $this->createStub(UriBuilder::class);
+        $uriBuilder = self::createStub(UriBuilder::class);
         $uriBuilder->method('buildUriFromRoute')->willReturn(new Uri('/typo3/rte/wizard/browselinks'));
 
         return $uriBuilder;

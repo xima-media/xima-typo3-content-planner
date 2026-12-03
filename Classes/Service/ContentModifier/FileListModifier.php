@@ -76,7 +76,8 @@ class FileListModifier extends AbstractModifier implements ModifierInterface
         $folderIdentifier = $request->getQueryParams()['id'];
         // Detect tile view from content (more reliable than query param, which may not be present).
         // The container carries more classes in TYPO3 v14 ("resource-tiles my-3"), so match the class, not the attribute.
-        $isTilesView = 1 === preg_match('/class="[^"]*\bresource-tiles\b[^"]*"/', $content);
+        // A PCRE error counts as the tile view, which adds no list rows and no stylesheet link: when in doubt, change less.
+        $isTilesView = 0 !== preg_match('/class="[^"]*\bresource-tiles\b[^"]*"/', $content);
 
         $additionalCss = $this->fileListStatusService->generateStatusStyles($folderIdentifier, $isTilesView);
 
@@ -90,7 +91,7 @@ class FileListModifier extends AbstractModifier implements ModifierInterface
 
         // Add status dropdowns to file and folder rows (only in list view, not tiles)
         if (!$isTilesView) {
-            $newContent = $this->addStatusDropdownsToFiles($newContent, $folderIdentifier);
+            $newContent = $this->addStatusDropdownsToFiles($newContent);
             $newContent = $this->addStatusDropdownsToFolders($newContent, $folderIdentifier);
         }
 
@@ -120,23 +121,15 @@ class FileListModifier extends AbstractModifier implements ModifierInterface
             $content,
         );
 
-        if ($isContainerHidden) {
-            // Folder is empty: inject into t3-filelist-info-container instead
-            $result = preg_replace(
-                '/(<div\b[^>]*class="[^"]*t3-filelist-info-container[^"]*"[^>]*>)/is',
-                '$1'.$headerContent,
-                $content,
-            );
-        } else {
-            // Normal case: inject into t3-filelist-container
-            $result = preg_replace(
-                '/(<div\b[^>]*class="[^"]*t3-filelist-container[^"]*"[^>]*>)/is',
-                '$1'.$headerContent,
-                $content,
-            );
-        }
+        // An empty folder hides t3-filelist-container, so the header goes into t3-filelist-info-container instead
+        $containerClass = $isContainerHidden ? 't3-filelist-info-container' : 't3-filelist-container';
 
-        return $result ?? $content;
+        return $this->insertAroundMatches(
+            '/<div\b[^>]*class="[^"]*'.$containerClass.'[^"]*"[^>]*>/is',
+            $content,
+            '',
+            $headerContent,
+        );
     }
 
     private function extractFolderName(string $combinedIdentifier): string
@@ -152,30 +145,48 @@ class FileListModifier extends AbstractModifier implements ModifierInterface
         return end($segments) ?: $path;
     }
 
-    private function addStatusDropdownsToFiles(string $content, string $folderIdentifier): string
+    /**
+     * Works only on the rows the file list actually rendered (it paginates), with a single
+     * batched metadata query and one pass over the HTML, so the cost no longer grows with
+     * the number of files in the folder.
+     */
+    private function addStatusDropdownsToFiles(string $content): string
     {
-        $files = $this->sysFileMetadataRepository->findFilesByFolder($folderIdentifier);
+        preg_match_all('/<tr\b[^>]*\bdata-filelist-meta-uid="(\d+)"/i', $content, $matches);
+        $metadataByUid = $this->sysFileMetadataRepository->findByUids(array_map(intval(...), $matches[1]));
 
-        foreach ($files as $file) {
-            $metadata = $this->sysFileMetadataRepository->findByIdentifier($file->getIdentifier());
-
-            if (!is_array($metadata) || !array_key_exists('uid', $metadata)) {
-                continue;
-            }
-
-            $metaUid = (int) $metadata['uid'];
-            $status = null;
-
-            if (isset($metadata[Configuration::FIELD_STATUS]) && 0 !== (int) $metadata[Configuration::FIELD_STATUS]) {
-                $status = $this->statusRepository->findByUid((int) $metadata[Configuration::FIELD_STATUS]);
-            }
-
-            $dropdownItems = $this->listSelectionService->generateSelection('sys_file_metadata', $metaUid);
-            $pattern = '/(<tr\b[^>]*data-filelist-meta-uid="'.$metaUid.'"[^>]*>.*?<div class="btn-group">)/is';
-            $content = $this->injectDropdown($content, $status, $dropdownItems, $pattern);
+        if ([] === $metadataByUid) {
+            return $content;
         }
 
-        return $content;
+        // Stops at </tr>, so a row without a button group cannot pull the next row's into its match.
+        // Possessive and atomic, so long rows cannot exhaust the PCRE JIT stack and drop every dropdown at once.
+        $result = preg_replace_callback(
+            '/<tr\b[^>]*\bdata-filelist-meta-uid="(\d+)"[^>]*>(?>[^<]++|<(?!\/tr>|div class="btn-group">))*+<div class="btn-group">/i',
+            fn (array $match): string => $match[0].$this->buildFileDropdown($metadataByUid[(int) $match[1]] ?? null),
+            $content,
+        );
+
+        return $result ?? $content;
+    }
+
+    /**
+     * @param array<string, mixed>|null $metadata
+     */
+    private function buildFileDropdown(?array $metadata): string
+    {
+        if (null === $metadata) {
+            return '';
+        }
+
+        $status = null;
+        if (isset($metadata[Configuration::FIELD_STATUS]) && 0 !== (int) $metadata[Configuration::FIELD_STATUS]) {
+            $status = $this->statusRepository->findByUid((int) $metadata[Configuration::FIELD_STATUS]);
+        }
+
+        $dropdownItems = $this->listSelectionService->generateSelection('sys_file_metadata', (int) $metadata['uid'], $metadata);
+
+        return $this->buildDropdown($status, $dropdownItems);
     }
 
     private function addStatusDropdownsToFolders(string $content, string $folderIdentifier): string
@@ -191,10 +202,9 @@ class FileListModifier extends AbstractModifier implements ModifierInterface
             }
 
             $combinedIdentifier = $subfolder['combined_identifier'];
-            $dropdownItems = $this->listSelectionService->generateFolderSelection($combinedIdentifier);
-            $escapedIdentifier = preg_quote($combinedIdentifier, '/');
-            $pattern = '/(<tr\b[^>]*data-filelist-identifier="'.$escapedIdentifier.'"[^>]*>.*?<div class="btn-group">)/is';
-            $content = $this->injectDropdown($content, $status, $dropdownItems, $pattern);
+            $dropdown = $this->buildDropdown($status, $this->listSelectionService->generateFolderSelection($combinedIdentifier));
+            $pattern = '/<tr\b[^>]*data-filelist-identifier="'.preg_quote($combinedIdentifier, '/').'"[^>]*>.*?<div class="btn-group">/is';
+            $content = $this->insertAroundMatches($pattern, $content, '', $dropdown);
         }
 
         return $content;
@@ -203,7 +213,7 @@ class FileListModifier extends AbstractModifier implements ModifierInterface
     /**
      * @param array<string, string>|bool $dropdownItems
      */
-    private function injectDropdown(string $content, ?Status $status, array|bool $dropdownItems, string $pattern): string
+    private function buildDropdown(?Status $status, array|bool $dropdownItems): string
     {
         $languageService = $this->getLanguageService();
         $label = htmlspecialchars($status instanceof Status ? $status->getTitle() : $languageService->sL('LLL:EXT:'.Configuration::EXT_KEY.'/Resources/Private/Language/locallang_be.xlf:status.set'), \ENT_QUOTES | \ENT_HTML5, 'UTF-8');
@@ -224,12 +234,8 @@ class FileListModifier extends AbstractModifier implements ModifierInterface
             : '';
         $class = $status instanceof Status ? '' : ' content-planner-status-action--none';
 
-        $dropdown = '<div class="btn-group dropdown"><button type="button" class="btn btn-default btn-sm dropdown-toggle'.$class.'" data-bs-toggle="dropdown" aria-expanded="false"'.$title.'>'
+        return '<div class="btn-group dropdown"><button type="button" class="btn btn-default btn-sm dropdown-toggle'.$class.'" data-bs-toggle="dropdown" aria-expanded="false"'.$title.'>'
             .$iconHtml.' '.$label.'</button><ul class="dropdown-menu">'.$dropdownItemsHtml.'</ul></div>';
-
-        $result = preg_replace($pattern, '$1'.$dropdown, $content);
-
-        return $result ?? $content;
     }
 
     /**
@@ -251,23 +257,11 @@ class FileListModifier extends AbstractModifier implements ModifierInterface
             return $content;
         }
 
-        if ($isTilesView) {
-            $result = preg_replace(
-                '/(<div\b[^>]*class="[^"]*resource-tiles[^"]*"[^>]*>)/is',
-                $injection.'$1',
-                $content,
-                1,
-            );
-        } else {
-            $result = preg_replace(
-                '/(<table\b[^>]*id="typo3-filelist"[^>]*>)/is',
-                $injection.'$1',
-                $content,
-                1,
-            );
-        }
+        $pattern = $isTilesView
+            ? '/<div\b[^>]*class="[^"]*resource-tiles[^"]*"[^>]*>/is'
+            : '/<table\b[^>]*id="typo3-filelist"[^>]*>/is';
 
-        return $result ?? $content;
+        return $this->insertAroundMatches($pattern, $content, $injection);
     }
 
     private function getLanguageService(): LanguageService

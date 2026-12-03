@@ -25,6 +25,7 @@ use Xima\XimaTypo3ContentPlanner\Utility\Rendering\{IconUtility, ViewUtility};
 use Xima\XimaTypo3ContentPlanner\Utility\Security\PermissionUtility;
 
 use function count;
+use function is_array;
 use function is_string;
 use function str_contains;
 
@@ -157,7 +158,10 @@ class MentionController extends ActionController
     {
         foreach ($this->backendUserRepository->findAllWithPermission() as $user) {
             if ((int) $user['uid'] === $uid) {
-                return $user;
+                // The permission list only carries the display fields, the card needs the avatar and the address too
+                $contact = $this->backendUserRepository->findContactByUid($uid);
+
+                return is_array($contact) ? $contact : null;
             }
         }
 
