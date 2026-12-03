@@ -1,5 +1,0 @@
-{
-	"skip": [
-		"MoveElevator\\ComposerTranslationValidator\\Validator\\EmptyValuesValidator"
-	]
-}
