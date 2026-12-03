@@ -8,7 +8,7 @@ permissions: {}
 
 jobs:
   labels:
-    uses: konradmichalik/reusable-github-actions/.github/workflows/pr-labels.yml@21f96a9f6acbd5c07ae8895aec8194daa9cc35d5 # feat/pr-labels, pin to the release once it is tagged
+    uses: konradmichalik/reusable-github-actions/.github/workflows/pr-labels.yml@21f96a9f6acbd5c07ae8895aec8194daa9cc35d5 # main, untagged (1.1.0 pending)
     permissions:
       pull-requests: write
       issues: write
