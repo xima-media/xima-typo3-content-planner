@@ -82,6 +82,7 @@ abstract class AbstractWidget implements WidgetInterface, AdditionalCssInterface
         return [
             JavaScriptModuleInstruction::create(Configuration::JAVASCRIPT_MODULE_PREFIX.'status-widget.js'),
             JavaScriptModuleInstruction::create(Configuration::JAVASCRIPT_MODULE_PREFIX.'comments-list-modal.js'),
+            JavaScriptModuleInstruction::create(Configuration::JAVASCRIPT_MODULE_PREFIX.'comment-mention-card.js'),
         ];
     }
 }
