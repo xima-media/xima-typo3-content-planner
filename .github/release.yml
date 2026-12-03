@@ -27,3 +27,6 @@ changelog:
     - title: ⚙️ Dependencies
       labels:
         - dependencies
+    - title: Other changes
+      labels:
+        - '*'
