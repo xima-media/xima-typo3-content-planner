@@ -676,6 +676,49 @@ final class StatusChangeManagerTest extends AbstractFunctionalTestCase
         self::assertSame(11, $fields[Configuration::FIELD_ASSIGNEE]);
     }
 
+    #[Test]
+    public function statusResetClearsAForeignAssigneeWithoutAssignmentPermission(): void
+    {
+        $this->loginAssignmentUser(14);
+
+        // Page 2 is assigned to user 5, who is not the current user
+        $fields = $this->subject->processContentPlannerFields([Configuration::FIELD_STATUS => ''], 'pages', 2);
+
+        self::assertArrayHasKey(Configuration::FIELD_ASSIGNEE, $fields);
+        self::assertNull($fields[Configuration::FIELD_ASSIGNEE]);
+    }
+
+    #[Test]
+    public function autoAssignmentStillAssignsTheCurrentUserWithoutAssignmentPermission(): void
+    {
+        $this->enableFeature('autoAssignment');
+        $this->loginAssignmentUser(13);
+
+        $fields = $this->subject->processContentPlannerFields([Configuration::FIELD_STATUS => 2], 'pages', 1);
+
+        self::assertSame(13, $fields[Configuration::FIELD_ASSIGNEE]);
+    }
+
+    #[Test]
+    public function aDeniedAssigneeOnlyChangeIsStillDropped(): void
+    {
+        $this->loginAssignmentUser(13);
+
+        $fields = $this->subject->processContentPlannerFields([Configuration::FIELD_ASSIGNEE => 9], 'pages', 2);
+
+        self::assertArrayNotHasKey(Configuration::FIELD_ASSIGNEE, $fields);
+    }
+
+    #[Test]
+    public function aForeignAssigneeSentWithAStatusIsStillDroppedWithoutPermission(): void
+    {
+        $this->loginAssignmentUser(13);
+
+        $fields = $this->subject->processContentPlannerFields([Configuration::FIELD_STATUS => 1, Configuration::FIELD_ASSIGNEE => 9], 'pages', 2);
+
+        self::assertArrayNotHasKey(Configuration::FIELD_ASSIGNEE, $fields);
+    }
+
     private function loginAssignmentUser(int $userUid): void
     {
         $this->importCSVDataSet(__DIR__.'/Fixtures/be_users_assignment.csv');

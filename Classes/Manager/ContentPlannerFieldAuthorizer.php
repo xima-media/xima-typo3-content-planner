@@ -81,15 +81,8 @@ class ContentPlannerFieldAuthorizer
         $previousAssignee = isset($preRecord[Configuration::FIELD_ASSIGNEE]) && $preRecord[Configuration::FIELD_ASSIGNEE] > 0
             ? (int) $preRecord[Configuration::FIELD_ASSIGNEE]
             : null;
-        $currentUserId = PermissionUtility::getCurrentUserId();
-
-        // Clearing an assignment counts as touching your own when the assignment was yours.
-        $touchesOwnAssignmentOnly = ($newAssignee === $currentUserId)
-            || (null === $newAssignee && $previousAssignee === $currentUserId);
-
-        $allowed = $touchesOwnAssignmentOnly
-            ? PermissionUtility::canAssignSelf() || PermissionUtility::canAssignOthers()
-            : PermissionUtility::canAssignOthers();
+        // Unassigning an unassigned record changes nothing
+        $allowed = (null === $newAssignee && null === $previousAssignee) || $this->mayChangeAssignment($newAssignee, $previousAssignee);
 
         if (!$allowed) {
             unset($incomingFieldArray[Configuration::FIELD_ASSIGNEE]);
@@ -98,5 +91,18 @@ class ContentPlannerFieldAuthorizer
         }
 
         return [$incomingFieldArray, true];
+    }
+
+    private function mayChangeAssignment(?int $newAssignee, ?int $previousAssignee): bool
+    {
+        $currentUserId = PermissionUtility::getCurrentUserId();
+
+        // Clearing an assignment counts as touching your own when the assignment was yours.
+        $touchesOwnAssignmentOnly = ($newAssignee === $currentUserId)
+            || (null === $newAssignee && $previousAssignee === $currentUserId);
+
+        return $touchesOwnAssignmentOnly
+            ? PermissionUtility::canAssignSelf() || PermissionUtility::canAssignOthers()
+            : PermissionUtility::canAssignOthers();
     }
 }

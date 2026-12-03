@@ -1006,7 +1006,7 @@ parameters:
 			path: ../Unit/Utility/Security/PermissionUtilityTest.php
 
 		-
-			message: '#^Out of 2954 possible return types, only 2953 \- 99\.9 %% actually have it\. Add more return types to get over 100 %%$#'
+			message: '#^Out of 2959 possible return types, only 2958 \- 99\.9 %% actually have it\. Add more return types to get over 100 %%$#'
 			identifier: typeCoverage.returnTypeCoverage
 			count: 1
 			path: ../Unit/Utility/Security/PermissionUtilityTest.php

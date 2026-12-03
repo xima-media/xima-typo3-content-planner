@@ -185,7 +185,7 @@ class StatusChangeManager
 
         [$incomingFieldArray, $allowed] = $this->fieldAuthorizer->assertStatus($incomingFieldArray);
 
-        return [$this->handleStatusReset($incomingFieldArray), $allowed];
+        return [$incomingFieldArray, $allowed];
     }
 
     /**
@@ -196,14 +196,17 @@ class StatusChangeManager
      */
     private function applyContentPlannerChanges(array $incomingFieldArray, array|false $preRecord, bool $hasStatusChange): array
     {
-        // Only relevant when a status is being written; it derives the assignee from it.
-        if ($hasStatusChange && is_array($preRecord)) {
-            $incomingFieldArray = $this->handleAutoAssignment($incomingFieldArray, $preRecord);
-        }
-
+        // Only an assignee that came with the request is checked. What the status logic derives
+        // below (the reset clears it, auto-assignment sets the current user) needs no assignment permission.
         [$incomingFieldArray] = $this->fieldAuthorizer->assertAssignee($incomingFieldArray, is_array($preRecord) ? $preRecord : []);
 
-        return $incomingFieldArray;
+        if (!$hasStatusChange) {
+            return $incomingFieldArray;
+        }
+
+        $incomingFieldArray = $this->handleStatusReset($incomingFieldArray);
+
+        return is_array($preRecord) ? $this->handleAutoAssignment($incomingFieldArray, $preRecord) : $incomingFieldArray;
     }
 
     /**
