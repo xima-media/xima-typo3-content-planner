@@ -331,12 +331,6 @@ class CommentRepository
     }
 
     /**
-     * Builds the shared root-comments query: root comments (parent_uid = 0, not deleted) joined
-     * with `last_activity` (most recent of the comment's own crdate or any non-deleted reply's)
-     * computed by a correlated subquery, so each root comment yields a single row. Callers add
-     * their own foreign-record condition (single record vs. a batch of refs) on top.
-     */
-    /**
      * Whitelist for the sort direction: QueryBuilder::orderBy() does not quote the direction argument.
      */
     private function normalizeSortDirection(string $sortDirection): string
@@ -344,6 +338,12 @@ class CommentRepository
         return 'ASC' === strtoupper($sortDirection) ? 'ASC' : 'DESC';
     }
 
+    /**
+     * Builds the shared root-comments query: root comments (parent_uid = 0, not deleted) joined
+     * with `last_activity` (most recent of the comment's own crdate or any non-deleted reply's)
+     * computed by a correlated subquery, so each root comment yields a single row. Callers add
+     * their own foreign-record condition (single record vs. a batch of refs) on top.
+     */
     private function buildRootCommentsQueryBuilder(string $sortDirection): QueryBuilder
     {
         $queryBuilder = $this->connectionPool->getQueryBuilderForTable(self::TABLE);
