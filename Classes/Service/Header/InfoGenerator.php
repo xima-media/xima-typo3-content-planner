@@ -323,16 +323,7 @@ class InfoGenerator
                 'icon' => $status->getColoredIcon(),
             ],
             'statusOptions' => $this->statusOptionsBuilder->build($table, (int) $record['uid'], $status->getUid()),
-            'assignee' => [
-                'username' => $this->getAssigneeUsername($record),
-                'assignedToCurrentUser' => self::getAssignedToCurrentUser($record),
-                'assignToCurrentUser' => PermissionUtility::canAssignSelf() && self::checkAssignToCurrentUser($record)
-                    ? UrlUtility::assignToUser($table, $record['uid'])
-                    : false,
-                'unassign' => self::canUnassignRecord($record) && self::checkUnassign($record)
-                    ? UrlUtility::assignToUser($table, $record['uid'], null, true)
-                    : null,
-            ],
+            'assignee' => $this->buildAssigneeData($record, $table, (int) $record['uid']),
             'comments' => [
                 'items' => $this->getComments($record, $table),
                 'count' => $commentCount,
@@ -400,16 +391,7 @@ class InfoGenerator
                 'color' => $status->getColor(),
                 'icon' => $status->getColoredIcon(),
             ],
-            'assignee' => [
-                'username' => $this->getAssigneeUsername($folderRecord),
-                'assignedToCurrentUser' => self::getAssignedToCurrentUser($folderRecord),
-                'assignToCurrentUser' => PermissionUtility::canAssignSelf() && self::checkAssignToCurrentUser($folderRecord)
-                    ? UrlUtility::assignToUser($table, $uid)
-                    : false,
-                'unassign' => self::canUnassignRecord($folderRecord) && self::checkUnassign($folderRecord)
-                    ? UrlUtility::assignToUser($table, $uid, null, true)
-                    : null,
-            ],
+            'assignee' => $this->buildAssigneeData($folderRecord, $table, $uid),
             'comments' => [
                 'items' => $this->getFolderComments($folderRecord),
                 'count' => $commentCount,
@@ -460,6 +442,27 @@ class InfoGenerator
         }
 
         return [];
+    }
+
+    /**
+     * @param array<string, mixed> $record
+     *
+     * @return array<string, mixed>
+     *
+     * @throws Exception|RouteNotFoundException
+     */
+    private function buildAssigneeData(array $record, string $table, int $uid): array
+    {
+        return [
+            'username' => $this->getAssigneeUsername($record),
+            'assignedToCurrentUser' => self::getAssignedToCurrentUser($record),
+            'assignToCurrentUser' => PermissionUtility::canAssignSelf() && self::checkAssignToCurrentUser($record)
+                ? UrlUtility::assignToUser($table, $uid)
+                : false,
+            'unassign' => self::canUnassignRecord($record) && self::checkUnassign($record)
+                ? UrlUtility::assignToUser($table, $uid, null, true)
+                : null,
+        ];
     }
 
     /**

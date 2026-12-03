@@ -15,6 +15,7 @@ namespace Xima\XimaTypo3ContentPlanner\Utility;
 
 use Doctrine\DBAL\Exception;
 use InvalidArgumentException;
+use RuntimeException;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use Xima\XimaTypo3ContentPlanner\Configuration;
 use Xima\XimaTypo3ContentPlanner\Domain\Model\{BackendUser, Status};
@@ -55,6 +56,7 @@ class PlannerUtility
      * see that method's docblock for the reasoning.
      *
      * @throws Exception
+     * @throws InvalidArgumentException
      */
     public static function updateStatusForRecord(string $table, int $uid, Status|int|string $status, BackendUser|int|string|null $assignee = null): void
     {
@@ -105,6 +107,7 @@ class PlannerUtility
      *
      * @throws Exception
      * @throws InvalidArgumentException
+     * @throws RuntimeException         if DataHandler rejects the write, for example due to missing permissions
      */
     public static function addCommentsToRecord(string $table, int $uid, array|string $comments, BackendUser|int|string|null $author = null, int $parentUid = 0): void
     {

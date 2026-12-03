@@ -17,6 +17,7 @@ use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Backend\Routing\Exception\RouteNotFoundException;
 use TYPO3\CMS\Backend\Routing\{RouteResult, UriBuilder};
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
+use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Http\NormalizedParams;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use Xima\XimaTypo3ContentPlanner\Configuration;
@@ -101,7 +102,7 @@ class UrlUtility
         $request = $GLOBALS['TYPO3_REQUEST'];
         $uriBuilder = GeneralUtility::makeInstance(UriBuilder::class);
 
-        $isResolvedValue = $isResolved ? 0 : time();
+        $isResolvedValue = $isResolved ? 0 : GeneralUtility::makeInstance(Context::class)->getPropertyFromAspect('date', 'timestamp');
 
         /** @var NormalizedParams $normalizedParams */
         $normalizedParams = $request->getAttribute('normalizedParams');

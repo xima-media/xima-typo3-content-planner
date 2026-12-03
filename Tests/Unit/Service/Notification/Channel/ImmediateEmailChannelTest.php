@@ -48,7 +48,7 @@ final class ImmediateEmailChannelTest extends TestCase
         ];
 
         $backendUserRepository = $this->createMock(BackendUserRepository::class);
-        $backendUserRepository->expects(self::once())->method('findByUid')->with(2)->willReturn($recipient);
+        $backendUserRepository->expects(self::once())->method('findContactByUid')->with(2)->willReturn($recipient);
 
         $immediateEmailService = $this->createMock(ImmediateEmailService::class);
         $immediateEmailService->expects(self::once())->method('handle')->with($notification, $recipient);
@@ -63,7 +63,7 @@ final class ImmediateEmailChannelTest extends TestCase
     public function deliverDoesNothingWhenTheRecipientNoLongerExists(): void
     {
         $backendUserRepository = $this->createMock(BackendUserRepository::class);
-        $backendUserRepository->method('findByUid')->willReturn(false);
+        $backendUserRepository->method('findContactByUid')->willReturn(false);
 
         $immediateEmailService = $this->createMock(ImmediateEmailService::class);
         $immediateEmailService->expects(self::never())->method('handle');

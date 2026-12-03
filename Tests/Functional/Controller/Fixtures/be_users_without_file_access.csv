@@ -1,0 +1,6 @@
+"be_groups"
+,"uid","pid","title","custom_options","deleted"
+,6,0,"Status without file access","tx_ximatypo3contentplanner:view-only,tx_ximatypo3contentplanner:status-change,tx_ximatypo3contentplanner:status-unset",0
+"be_users"
+,"uid","pid","username","admin","realName","usergroup","disable","deleted"
+,6,0,"nofiles",0,"No File Access User","6",0,0

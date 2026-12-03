@@ -147,9 +147,36 @@ final class StatusChangeManagerTest extends AbstractFunctionalTestCase
 
         $fields = [Configuration::FIELD_STATUS => ''];
         $fields = $this->subject->processContentPlannerFields($fields, 'pages', 2);
+        $this->subject->applyStatusChangeSideEffects('pages', 2, $fields);
 
         $comment = $this->get(CommentRepository::class)->findByUid(1);
         self::assertFalse($comment, 'comment must be soft-deleted when the feature is enabled');
+    }
+
+    #[Test]
+    public function processContentPlannerFieldsAloneHasNoSideEffects(): void
+    {
+        $this->importCSVDataSet(__DIR__.'/Fixtures/comments.csv');
+        $this->enableFeature('clearCommentsOnStatusReset');
+        $this->enableFeature('resetContentElementStatusOnPageReset');
+
+        $fields = [Configuration::FIELD_STATUS => ''];
+        $this->subject->processContentPlannerFields($fields, 'pages', 2);
+
+        self::assertIsArray($this->get(CommentRepository::class)->findByUid(1), 'comments may only go once the core has written the record');
+        $connection = $this->getConnectionPool()->getConnectionForTable('tt_content');
+        self::assertSame(1, (int) $connection->select(['tx_ximatypo3contentplanner_status'], 'tt_content', ['uid' => 1])->fetchOne());
+    }
+
+    #[Test]
+    public function applyStatusChangeSideEffectsIsANoOpWithoutPriorProcessing(): void
+    {
+        $this->importCSVDataSet(__DIR__.'/Fixtures/comments.csv');
+        $this->enableFeature('clearCommentsOnStatusReset');
+
+        $this->subject->applyStatusChangeSideEffects('pages', 2, [Configuration::FIELD_STATUS => null]);
+
+        self::assertIsArray($this->get(CommentRepository::class)->findByUid(1));
     }
 
     #[Test]
@@ -159,6 +186,7 @@ final class StatusChangeManagerTest extends AbstractFunctionalTestCase
 
         $fields = [Configuration::FIELD_STATUS => ''];
         $fields = $this->subject->processContentPlannerFields($fields, 'pages', 2);
+        $this->subject->applyStatusChangeSideEffects('pages', 2, $fields);
 
         $comment = $this->get(CommentRepository::class)->findByUid(1);
         self::assertIsArray($comment, 'comment must survive the reset when the feature is disabled');
@@ -262,6 +290,7 @@ final class StatusChangeManagerTest extends AbstractFunctionalTestCase
         // Page 1 has no status before, so setting it to 2 is a real change.
         $fields = [Configuration::FIELD_STATUS => 2];
         $fields = $manager->processContentPlannerFields($fields, 'pages', 1);
+        $manager->applyStatusChangeSideEffects('pages', 1, $fields);
     }
 
     #[Test]
@@ -280,6 +309,7 @@ final class StatusChangeManagerTest extends AbstractFunctionalTestCase
         // Page 2 already has status 1.
         $fields = [Configuration::FIELD_STATUS => 1];
         $fields = $manager->processContentPlannerFields($fields, 'pages', 2);
+        $manager->applyStatusChangeSideEffects('pages', 2, $fields);
     }
 
     #[Test]
@@ -301,7 +331,8 @@ final class StatusChangeManagerTest extends AbstractFunctionalTestCase
         // dispatches nothing) and assignee 5; changing the assignee to 9 isolates the
         // assignee-changed dispatch.
         $fields = [Configuration::FIELD_STATUS => 1, Configuration::FIELD_ASSIGNEE => 9];
-        $manager->processContentPlannerFields($fields, 'pages', 2);
+        $fields = $manager->processContentPlannerFields($fields, 'pages', 2);
+        $manager->applyStatusChangeSideEffects('pages', 2, $fields);
     }
 
     #[Test]
@@ -325,7 +356,8 @@ final class StatusChangeManagerTest extends AbstractFunctionalTestCase
 
         // Page 2 has assignee 5; no status key in the payload at all.
         $fields = [Configuration::FIELD_ASSIGNEE => 9];
-        $manager->processContentPlannerFields($fields, 'pages', 2);
+        $fields = $manager->processContentPlannerFields($fields, 'pages', 2);
+        $manager->applyStatusChangeSideEffects('pages', 2, $fields);
 
         self::assertSame(9, $fields[Configuration::FIELD_ASSIGNEE]);
     }
@@ -394,7 +426,8 @@ final class StatusChangeManagerTest extends AbstractFunctionalTestCase
         // the acceptance criterion is that auto-assignment is also reflected as an
         // AssigneeChangedEvent, not only implicitly via StatusChangeEvent's field array.
         $fields = [Configuration::FIELD_STATUS => 2];
-        $manager->processContentPlannerFields($fields, 'pages', 1);
+        $fields = $manager->processContentPlannerFields($fields, 'pages', 1);
+        $manager->applyStatusChangeSideEffects('pages', 1, $fields);
 
         $assigneeEvents = array_values(array_filter($dispatched, static fn (object $event): bool => $event instanceof AssigneeChangedEvent));
         self::assertCount(1, $assigneeEvents);
@@ -429,7 +462,8 @@ final class StatusChangeManagerTest extends AbstractFunctionalTestCase
 
         // loginBackendUser() (called in setUp) authenticates as be_users uid 1.
         $fields = [Configuration::FIELD_STATUS => 2];
-        $manager->processContentPlannerFields($fields, 'pages', 1);
+        $fields = $manager->processContentPlannerFields($fields, 'pages', 1);
+        $manager->applyStatusChangeSideEffects('pages', 1, $fields);
     }
 
     #[Test]
@@ -465,6 +499,7 @@ final class StatusChangeManagerTest extends AbstractFunctionalTestCase
         // assign-self nor assign-others, so assigning to user 1 (not themselves) is denied.
         $fields = [Configuration::FIELD_STATUS => 2, Configuration::FIELD_ASSIGNEE => 1];
         $fields = $manager->processContentPlannerFields($fields, 'pages', 1);
+        $manager->applyStatusChangeSideEffects('pages', 1, $fields);
 
         self::assertArrayNotHasKey(Configuration::FIELD_ASSIGNEE, $fields, 'unauthorized assignee must be stripped');
         self::assertSame(2, $fields[Configuration::FIELD_STATUS], 'authorized status change must still be applied');
@@ -480,6 +515,7 @@ final class StatusChangeManagerTest extends AbstractFunctionalTestCase
         // Page 2 has status 1 before; tt_content uid 1 and 2 (pid 2) carry statuses too.
         $fields = [Configuration::FIELD_STATUS => ''];
         $fields = $this->subject->processContentPlannerFields($fields, 'pages', 2);
+        $this->subject->applyStatusChangeSideEffects('pages', 2, $fields);
 
         $connection = $this->getConnectionPool()->getConnectionForTable('tt_content');
         self::assertNull($connection->select(['tx_ximatypo3contentplanner_status'], 'tt_content', ['uid' => 1])->fetchOne());
@@ -491,9 +527,202 @@ final class StatusChangeManagerTest extends AbstractFunctionalTestCase
     {
         $fields = [Configuration::FIELD_STATUS => ''];
         $fields = $this->subject->processContentPlannerFields($fields, 'pages', 2);
+        $this->subject->applyStatusChangeSideEffects('pages', 2, $fields);
 
         $connection = $this->getConnectionPool()->getConnectionForTable('tt_content');
         self::assertSame(1, (int) $connection->select(['tx_ximatypo3contentplanner_status'], 'tt_content', ['uid' => 1])->fetchOne());
+    }
+
+    #[Test]
+    public function processContentPlannerFieldsKeepsAssigneeOnlyChangeForAdmin(): void
+    {
+        $fields = $this->subject->processContentPlannerFields([Configuration::FIELD_ASSIGNEE => 12], 'pages', 1);
+
+        self::assertSame(12, $fields[Configuration::FIELD_ASSIGNEE]);
+    }
+
+    #[Test]
+    public function processContentPlannerFieldsAllowsAssigningSelfWithAssignSelfPermission(): void
+    {
+        $this->loginAssignmentUser(11);
+
+        $fields = $this->subject->processContentPlannerFields([Configuration::FIELD_ASSIGNEE => 11], 'pages', 1);
+
+        self::assertSame(11, $fields[Configuration::FIELD_ASSIGNEE]);
+    }
+
+    #[Test]
+    public function processContentPlannerFieldsRejectsAssigningOthersWithAssignSelfPermission(): void
+    {
+        $this->loginAssignmentUser(11);
+
+        $fields = $this->subject->processContentPlannerFields([Configuration::FIELD_ASSIGNEE => 12], 'pages', 1);
+
+        self::assertArrayNotHasKey(Configuration::FIELD_ASSIGNEE, $fields);
+    }
+
+    #[Test]
+    public function processContentPlannerFieldsRejectsAssigningSelfWithoutAssignmentPermission(): void
+    {
+        $this->loginAssignmentUser(13);
+
+        $fields = $this->subject->processContentPlannerFields([Configuration::FIELD_ASSIGNEE => 13], 'pages', 1);
+
+        self::assertArrayNotHasKey(Configuration::FIELD_ASSIGNEE, $fields);
+    }
+
+    #[Test]
+    public function processContentPlannerFieldsAllowsAssigningOthersAndSelfWithAssignOthersPermission(): void
+    {
+        $this->loginAssignmentUser(12);
+
+        $others = $this->subject->processContentPlannerFields([Configuration::FIELD_ASSIGNEE => 11], 'pages', 1);
+        $self = $this->subject->processContentPlannerFields([Configuration::FIELD_ASSIGNEE => 12], 'pages', 1);
+
+        self::assertSame(11, $others[Configuration::FIELD_ASSIGNEE]);
+        self::assertSame(12, $self[Configuration::FIELD_ASSIGNEE]);
+    }
+
+    #[Test]
+    public function processContentPlannerFieldsAllowsUnassigningSelfWithAssignSelfPermission(): void
+    {
+        $this->loginAssignmentUser(11);
+
+        // Page 3 is assigned to user 11.
+        $fields = $this->subject->processContentPlannerFields([Configuration::FIELD_ASSIGNEE => ''], 'pages', 3);
+
+        self::assertArrayHasKey(Configuration::FIELD_ASSIGNEE, $fields);
+        self::assertNull($fields[Configuration::FIELD_ASSIGNEE]);
+    }
+
+    #[Test]
+    public function processContentPlannerFieldsRejectsUnassigningOthersWithAssignSelfPermission(): void
+    {
+        $this->loginAssignmentUser(11);
+
+        // Page 2 is assigned to user 5.
+        $fields = $this->subject->processContentPlannerFields([Configuration::FIELD_ASSIGNEE => ''], 'pages', 2);
+
+        self::assertArrayNotHasKey(Configuration::FIELD_ASSIGNEE, $fields);
+    }
+
+    #[Test]
+    public function processContentPlannerFieldsRejectsUnassigningOthersOnHiddenRecord(): void
+    {
+        $this->loginAssignmentUser(11);
+
+        // Page 4 is hidden and assigned to user 5.
+        $fields = $this->subject->processContentPlannerFields([Configuration::FIELD_ASSIGNEE => ''], 'pages', 4);
+
+        self::assertArrayNotHasKey(Configuration::FIELD_ASSIGNEE, $fields);
+    }
+
+    #[Test]
+    public function processContentPlannerFieldsRejectsUnassigningOthersOnExpiredRecord(): void
+    {
+        $this->loginAssignmentUser(11);
+
+        // Page 5 has an end time in the past and is assigned to user 5.
+        $fields = $this->subject->processContentPlannerFields([Configuration::FIELD_ASSIGNEE => ''], 'pages', 5);
+
+        self::assertArrayNotHasKey(Configuration::FIELD_ASSIGNEE, $fields);
+    }
+
+    #[Test]
+    public function processContentPlannerFieldsRejectsUnassigningWithoutAssignmentPermission(): void
+    {
+        $this->loginAssignmentUser(13);
+
+        $fields = $this->subject->processContentPlannerFields([Configuration::FIELD_ASSIGNEE => ''], 'pages', 3);
+
+        self::assertArrayNotHasKey(Configuration::FIELD_ASSIGNEE, $fields);
+    }
+
+    #[Test]
+    public function processContentPlannerFieldsAllowsUnassigningOthersWithAssignOthersPermission(): void
+    {
+        $this->loginAssignmentUser(12);
+
+        $fields = $this->subject->processContentPlannerFields([Configuration::FIELD_ASSIGNEE => ''], 'pages', 2);
+
+        self::assertNull($fields[Configuration::FIELD_ASSIGNEE]);
+    }
+
+    #[Test]
+    public function processContentPlannerFieldsRejectsAssigneeButKeepsStatusWhenBothAreSent(): void
+    {
+        $this->loginAssignmentUser(11);
+
+        $fields = $this->subject->processContentPlannerFields([
+            Configuration::FIELD_STATUS => 2,
+            Configuration::FIELD_ASSIGNEE => 12,
+        ], 'pages', 1);
+
+        self::assertSame(2, $fields[Configuration::FIELD_STATUS]);
+        self::assertArrayNotHasKey(Configuration::FIELD_ASSIGNEE, $fields);
+    }
+
+    #[Test]
+    public function processContentPlannerFieldsKeepsAssigneeWithStatusWhenAllowed(): void
+    {
+        $this->loginAssignmentUser(11);
+
+        $fields = $this->subject->processContentPlannerFields([
+            Configuration::FIELD_STATUS => 2,
+            Configuration::FIELD_ASSIGNEE => 11,
+        ], 'pages', 1);
+
+        self::assertSame(2, $fields[Configuration::FIELD_STATUS]);
+        self::assertSame(11, $fields[Configuration::FIELD_ASSIGNEE]);
+    }
+
+    #[Test]
+    public function statusResetClearsAForeignAssigneeWithoutAssignmentPermission(): void
+    {
+        $this->loginAssignmentUser(14);
+
+        // Page 2 is assigned to user 5, who is not the current user
+        $fields = $this->subject->processContentPlannerFields([Configuration::FIELD_STATUS => ''], 'pages', 2);
+
+        self::assertArrayHasKey(Configuration::FIELD_ASSIGNEE, $fields);
+        self::assertNull($fields[Configuration::FIELD_ASSIGNEE]);
+    }
+
+    #[Test]
+    public function autoAssignmentStillAssignsTheCurrentUserWithoutAssignmentPermission(): void
+    {
+        $this->enableFeature('autoAssignment');
+        $this->loginAssignmentUser(13);
+
+        $fields = $this->subject->processContentPlannerFields([Configuration::FIELD_STATUS => 2], 'pages', 1);
+
+        self::assertSame(13, $fields[Configuration::FIELD_ASSIGNEE]);
+    }
+
+    #[Test]
+    public function aDeniedAssigneeOnlyChangeIsStillDropped(): void
+    {
+        $this->loginAssignmentUser(13);
+
+        $fields = $this->subject->processContentPlannerFields([Configuration::FIELD_ASSIGNEE => 9], 'pages', 2);
+
+        self::assertArrayNotHasKey(Configuration::FIELD_ASSIGNEE, $fields);
+    }
+
+    #[Test]
+    public function aForeignAssigneeSentWithAStatusIsStillDroppedWithoutPermission(): void
+    {
+        $this->loginAssignmentUser(13);
+
+        $fields = $this->subject->processContentPlannerFields([Configuration::FIELD_STATUS => 1, Configuration::FIELD_ASSIGNEE => 9], 'pages', 2);
+
+        self::assertArrayNotHasKey(Configuration::FIELD_ASSIGNEE, $fields);
+    }
+
+    private function loginAssignmentUser(int $userUid): void
+    {
+        $this->importCSVDataSet(__DIR__.'/Fixtures/be_users_assignment.csv');
+        $this->setUpBackendUser($userUid);
     }
 
     /**

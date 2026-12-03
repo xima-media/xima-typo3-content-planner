@@ -16,6 +16,7 @@ namespace Xima\XimaTypo3ContentPlanner\Service\SelectionBuilder;
 use Doctrine\DBAL\Exception;
 use TYPO3\CMS\Backend\Routing\Exception\RouteNotFoundException;
 use TYPO3\CMS\Core\Imaging\IconFactory;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
 use Xima\XimaTypo3ContentPlanner\Configuration;
 use Xima\XimaTypo3ContentPlanner\Domain\Model\Status;
 use Xima\XimaTypo3ContentPlanner\Domain\Repository\{BackendUserRepository, CommentRepository, FolderStatusRepository, RecordRepository, StatusRepository};
@@ -35,6 +36,8 @@ use function sprintf;
  */
 class ListSelectionService extends AbstractSelectionService implements SelectionInterface
 {
+    private const BULK_STATUS_ACTION = 'contentPlannerStatus';
+
     public function __construct(
         StatusRepository $statusRepository,
         RecordRepository $recordRepository,
@@ -46,6 +49,39 @@ class ListSelectionService extends AbstractSelectionService implements Selection
         private readonly BackendUserRepository $backendUserRepository,
     ) {
         parent::__construct($statusRepository, $recordRepository, $statusSelectionManager, $commentRepository, $selectionUriBuilder, $folderStatusRepository);
+    }
+
+    /**
+     * Entries for the multi-record selection bar of the record list. They carry no
+     * record uids, the browser collects the checked rows (record-list-status.js).
+     *
+     * @return array<string, string>
+     */
+    public function generateBulkSelection(string $table): array
+    {
+        if (!$this->shouldGenerateSelection($table)) {
+            return [];
+        }
+
+        $allStatus = $this->statusRepository->findAll();
+        if ([] === $allStatus) {
+            return [];
+        }
+
+        $selectionEntriesToAdd = [];
+        foreach ($this->filterAllowedStatuses($allStatus) as $status) {
+            $selectionEntriesToAdd[(string) $status->getUid()] = $this->renderBulkStatusItem($table, $status->getUid(), $status->getColoredIcon(), $status->getTitle());
+        }
+
+        if (PermissionUtility::canUnsetStatus()) {
+            if ([] !== $selectionEntriesToAdd) {
+                $selectionEntriesToAdd = $this->addDividerItemToSelection($selectionEntriesToAdd);
+            }
+            $resetLabel = $this->getLanguageService()->sL('LLL:EXT:'.Configuration::EXT_KEY.'/Resources/Private/Language/locallang_be.xlf:reset');
+            $selectionEntriesToAdd['reset'] = $this->renderBulkStatusItem($table, 0, 'content-planner-x', $resetLabel);
+        }
+
+        return $selectionEntriesToAdd;
     }
 
     /**
@@ -96,9 +132,9 @@ class ListSelectionService extends AbstractSelectionService implements Selection
     }
 
     /**
-     * @param array<string, mixed> $selectionEntriesToAdd
+     * @param array<int|string, mixed> $selectionEntriesToAdd
      *
-     * @return array<string, mixed>
+     * @return array<int|string, mixed>
      */
     public function addDividerItemToSelection(array $selectionEntriesToAdd, ?string $additionalPostIdentifier = null): array
     {
@@ -365,5 +401,23 @@ class ListSelectionService extends AbstractSelectionService implements Selection
         );
 
         return $selectionEntriesToAdd;
+    }
+
+    private function renderBulkStatusItem(string $table, int $statusUid, string $iconIdentifier, string $label): string
+    {
+        $configuration = [
+            'idField' => 'uid',
+            'tableName' => $table,
+            'field' => Configuration::FIELD_STATUS,
+            'status' => $statusUid,
+        ];
+
+        return sprintf(
+            '<li><button type="button" class="dropdown-item dropdown-item-spaced" data-multi-record-selection-action="%s" data-multi-record-selection-action-config="%s">%s %s</button></li>',
+            self::BULK_STATUS_ACTION,
+            GeneralUtility::jsonEncodeForHtmlAttribute($configuration),
+            $this->iconFactory->getIcon($iconIdentifier, IconUtility::getDefaultIconSize())->render(),
+            htmlspecialchars($label, \ENT_QUOTES | \ENT_HTML5, 'UTF-8'),
+        );
     }
 }

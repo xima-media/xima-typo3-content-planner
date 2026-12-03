@@ -17,13 +17,13 @@ use Doctrine\DBAL\Exception;
 use InvalidArgumentException;
 use TYPO3\CMS\Core\Database\{Connection, ConnectionPool};
 use TYPO3\CMS\Core\Database\Query\QueryBuilder;
-use TYPO3\CMS\Extbase\Persistence\QueryInterface;
 use Xima\XimaTypo3ContentPlanner\Configuration;
 use Xima\XimaTypo3ContentPlanner\Domain\Model\Dto\CommentItem;
 
 use function array_map;
 use function count;
 use function in_array;
+use function sprintf;
 
 /**
  * CommentRepository.
@@ -35,11 +35,6 @@ class CommentRepository
 {
     private const TABLE = Configuration::TABLE_COMMENT;
 
-    /** @var array<string, string> */
-    protected array $defaultOrderings = [
-        'crdate' => QueryInterface::ORDER_DESCENDING,
-    ];
-
     public function __construct(private readonly ConnectionPool $connectionPool) {}
 
     /**
@@ -49,6 +44,7 @@ class CommentRepository
      */
     public function findAllByRecord(int $id, string $table, bool $raw = false, string $sortDirection = 'DESC', bool $showResolved = false, bool $showTodoComments = false): array
     {
+        $sortDirection = $this->normalizeSortDirection($sortDirection);
         $queryBuilder = $this->buildRootCommentsQueryBuilder($sortDirection);
         $query = $queryBuilder->andWhere(
             $queryBuilder->expr()->eq(self::TABLE.'.foreign_uid', $queryBuilder->createNamedParameter($id, Connection::PARAM_INT)),
@@ -97,6 +93,7 @@ class CommentRepository
             return [];
         }
 
+        $sortDirection = $this->normalizeSortDirection($sortDirection);
         $queryBuilder = $this->buildRootCommentsQueryBuilder($sortDirection);
         $query = $queryBuilder->andWhere(
             $queryBuilder->expr()->or(...$this->buildForeignRefConditions($queryBuilder, $refs)),
@@ -334,43 +331,44 @@ class CommentRepository
     }
 
     /**
+     * Whitelist for the sort direction: QueryBuilder::orderBy() does not quote the direction argument.
+     */
+    private function normalizeSortDirection(string $sortDirection): string
+    {
+        return 'ASC' === strtoupper($sortDirection) ? 'ASC' : 'DESC';
+    }
+
+    /**
      * Builds the shared root-comments query: root comments (parent_uid = 0, not deleted) joined
-     * with their replies to compute `last_activity` (most recent of the comment's own crdate or
-     * any non-deleted reply's), grouped so each root comment yields a single row. Callers add
+     * with `last_activity` (most recent of the comment's own crdate or any non-deleted reply's)
+     * computed by a correlated subquery, so each root comment yields a single row. Callers add
      * their own foreign-record condition (single record vs. a batch of refs) on top.
      */
     private function buildRootCommentsQueryBuilder(string $sortDirection): QueryBuilder
     {
-        // Whitelist the sort direction: QueryBuilder::orderBy() does not quote the direction argument.
-        $sortDirection = 'ASC' === strtoupper($sortDirection) ? 'ASC' : 'DESC';
-
         $queryBuilder = $this->connectionPool->getQueryBuilderForTable(self::TABLE);
-        $replyTable = self::TABLE.'_replies';
+        $activityTable = self::TABLE.'_activity';
+        // A correlated subquery instead of JOIN + GROUP BY: MariaDB rejects "SELECT comment.* ... GROUP BY uid"
+        // under ONLY_FULL_GROUP_BY. The root row is part of the set, so its own crdate is the floor.
+        $lastActivity = sprintf(
+            '(SELECT MAX(%1$s) FROM %2$s %3$s WHERE %4$s = %5$s OR (%6$s = %5$s AND %7$s = 0)) AS last_activity',
+            $queryBuilder->quoteIdentifier($activityTable.'.crdate'),
+            $queryBuilder->quoteIdentifier(self::TABLE),
+            $queryBuilder->quoteIdentifier($activityTable),
+            $queryBuilder->quoteIdentifier($activityTable.'.uid'),
+            $queryBuilder->quoteIdentifier(self::TABLE.'.uid'),
+            $queryBuilder->quoteIdentifier($activityTable.'.parent_uid'),
+            $queryBuilder->quoteIdentifier($activityTable.'.deleted'),
+        );
 
         return $queryBuilder
             ->select(self::TABLE.'.*')
             ->from(self::TABLE)
-            ->leftJoin(
-                self::TABLE,
-                self::TABLE,
-                $replyTable,
-                $queryBuilder->expr()->and(
-                    $queryBuilder->expr()->eq($replyTable.'.parent_uid', $queryBuilder->quoteIdentifier(self::TABLE.'.uid')),
-                    $queryBuilder->expr()->eq($replyTable.'.deleted', 0),
-                ),
-            )
-            ->addSelectLiteral(
-                'CASE WHEN '.$queryBuilder->quoteIdentifier(self::TABLE.'.crdate')
-                .' >= COALESCE(MAX('.$queryBuilder->quoteIdentifier($replyTable.'.crdate').'), 0)'
-                .' THEN '.$queryBuilder->quoteIdentifier(self::TABLE.'.crdate')
-                .' ELSE COALESCE(MAX('.$queryBuilder->quoteIdentifier($replyTable.'.crdate').'), 0)'
-                .' END AS last_activity',
-            )
+            ->addSelectLiteral($lastActivity)
             ->where(
                 $queryBuilder->expr()->eq(self::TABLE.'.deleted', 0),
                 $queryBuilder->expr()->eq(self::TABLE.'.parent_uid', $queryBuilder->createNamedParameter(0, Connection::PARAM_INT)),
             )
-            ->groupBy(self::TABLE.'.uid')
             ->orderBy('last_activity', $sortDirection);
     }
 

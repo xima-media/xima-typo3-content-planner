@@ -40,6 +40,7 @@ final class NotificationDispatcherTest extends AbstractFunctionalTestCase
     {
         parent::setUp();
         $this->importCSVDataSet(__DIR__.'/../Fixtures/pages.csv');
+        $this->importCSVDataSet(__DIR__.'/Fixtures/be_users_reviewer.csv');
         $this->loginBackendUser();
         $this->enableExtensionFeature(Configuration::FEATURE_NOTIFICATION_CHANNEL_DATABASE, '1');
 

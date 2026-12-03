@@ -36,8 +36,6 @@ services:
 
   Xima\XimaTypo3ContentPlanner\Domain\Repository\RecordRepository:
     public: true
-    arguments:
-      $cache: '@cache.ximatypo3contentplanner_cache'
 
   Xima\XimaTypo3ContentPlanner\Domain\Repository\BackendUserRepository:
     public: true

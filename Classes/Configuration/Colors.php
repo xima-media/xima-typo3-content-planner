@@ -67,7 +67,7 @@ class Colors
     public static function get(string $colorCode): string
     {
         if (!in_array($colorCode, self::STATUS_COLORS, true)) {
-            throw new InvalidArgumentException('Invalid color code', 2653877737);
+            throw new InvalidArgumentException('Invalid color code', 1695425564);
         }
 
         if (!array_key_exists($colorCode, self::COLOR_CODES)) {
@@ -102,7 +102,7 @@ class Colors
     public static function getHex(string $colorCode): string
     {
         if (!in_array($colorCode, self::STATUS_COLORS, true)) {
-            throw new InvalidArgumentException('Invalid color code', 2653877738);
+            throw new InvalidArgumentException('Invalid color code', 1323946139);
         }
 
         return self::COLOR_HEX_CODES[$colorCode];

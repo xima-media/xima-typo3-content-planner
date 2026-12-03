@@ -13,7 +13,6 @@ declare(strict_types=1);
 
 namespace Xima\XimaTypo3ContentPlanner\Widgets;
 
-use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Core\Page\{JavaScriptModuleInstruction, PageRenderer};
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Dashboard\Widgets\{AdditionalCssInterface, ButtonProviderInterface, JavaScriptInterface, ListDataProviderInterface, WidgetConfigurationInterface, WidgetInterface};
@@ -29,8 +28,6 @@ use Xima\XimaTypo3ContentPlanner\Utility\Security\PermissionUtility;
  */
 abstract class AbstractWidget implements WidgetInterface, AdditionalCssInterface, JavaScriptInterface
 {
-    protected ServerRequestInterface $request;
-
     /**
      * @param array<string, mixed> $buttons
      * @param array<string, mixed> $options
@@ -72,7 +69,7 @@ abstract class AbstractWidget implements WidgetInterface, AdditionalCssInterface
     /**
      * @return string[]
      */
-    public function getCssFiles(): array
+    final public function getCssFiles(): array
     {
         return ['EXT:'.Configuration::EXT_KEY.'/Resources/Public/Css/Status.css', 'EXT:'.Configuration::EXT_KEY.'/Resources/Public/Css/Widgets.css', 'EXT:'.Configuration::EXT_KEY.'/Resources/Public/Css/Comments.css'];
     }
@@ -80,7 +77,7 @@ abstract class AbstractWidget implements WidgetInterface, AdditionalCssInterface
     /**
      * @return list<JavaScriptModuleInstruction>
      */
-    public function getJavaScriptModuleInstructions(): array
+    final public function getJavaScriptModuleInstructions(): array
     {
         return [
             JavaScriptModuleInstruction::create(Configuration::JAVASCRIPT_MODULE_PREFIX.'status-widget.js'),

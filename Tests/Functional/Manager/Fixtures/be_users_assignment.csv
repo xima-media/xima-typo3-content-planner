@@ -1,0 +1,12 @@
+"be_groups"
+,"uid","pid","title","tables_select","custom_options","deleted","hidden"
+,11,0,"Assign Self","pages","tx_ximatypo3contentplanner:view-only,tx_ximatypo3contentplanner:status-change,tx_ximatypo3contentplanner:assign-self",0,0
+,12,0,"Assign Others","pages","tx_ximatypo3contentplanner:view-only,tx_ximatypo3contentplanner:status-change,tx_ximatypo3contentplanner:assign-others",0,0
+,13,0,"No Assignment","pages","tx_ximatypo3contentplanner:view-only,tx_ximatypo3contentplanner:status-change",0,0
+,14,0,"Status Unset","pages","tx_ximatypo3contentplanner:view-only,tx_ximatypo3contentplanner:status-change,tx_ximatypo3contentplanner:status-unset",0,0
+"be_users"
+,"uid","pid","username","admin","usergroup","db_mountpoints","disable","deleted"
+,11,0,"assign-self",0,"11","1",0,0
+,12,0,"assign-others",0,"12","1",0,0
+,13,0,"no-assignment",0,"13","1",0,0
+,14,0,"status-unset",0,"14","1",0,0

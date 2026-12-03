@@ -15,6 +15,7 @@ namespace Xima\XimaTypo3ContentPlanner\Tests\Functional\Utility;
 
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\Test;
+use RuntimeException;
 use Xima\XimaTypo3ContentPlanner\Configuration;
 use Xima\XimaTypo3ContentPlanner\Domain\Model\Dto\CommentItem;
 use Xima\XimaTypo3ContentPlanner\Domain\Model\Status;
@@ -123,16 +124,26 @@ final class PlannerUtilityTest extends AbstractFunctionalTestCase
     public function updateStatusForRecordThrowsOnZeroStatusId(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionCode(9220772840);
+        $this->expectExceptionCode(1103694312);
 
         PlannerUtility::updateStatusForRecord('pages', 2, 0);
+    }
+
+    #[Test]
+    public function updateStatusForRecordThrowsOnUnknownStatusTitle(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionCode(1103694312);
+        $this->expectExceptionMessage('Status "Unknown status" is not a valid content planner status.');
+
+        PlannerUtility::updateStatusForRecord('pages', 2, 'Unknown status');
     }
 
     #[Test]
     public function updateStatusForRecordThrowsOnUnregisteredTable(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionCode(9518991865);
+        $this->expectExceptionCode(1785310972);
 
         PlannerUtility::updateStatusForRecord('be_users', 1, 1);
     }
@@ -141,7 +152,7 @@ final class PlannerUtilityTest extends AbstractFunctionalTestCase
     public function updateStatusForRecordThrowsOnUnknownRecord(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionCode(4064696674);
+        $this->expectExceptionCode(1124551738);
 
         PlannerUtility::updateStatusForRecord('pages', 999, 1);
     }
@@ -255,10 +266,28 @@ final class PlannerUtilityTest extends AbstractFunctionalTestCase
     }
 
     #[Test]
+    public function addCommentsToRecordThrowsWhenDataHandlerRejectsWrite(): void
+    {
+        // The editor has no group, so DataHandler denies the insert into the comment table.
+        $this->setUpBackendUser(2);
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionCode(1155555737);
+
+        try {
+            PlannerUtility::addCommentsToRecord('pages', 1, 'Rejected comment', 'admin');
+        } catch (RuntimeException $exception) {
+            self::assertSame(1, $this->get(CommentRepository::class)->countAllByRecord(1, 'pages'));
+
+            throw $exception;
+        }
+    }
+
+    #[Test]
     public function addCommentsToRecordThrowsOnInvalidAuthor(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionCode(4723563571);
+        $this->expectExceptionCode(1202142728);
 
         PlannerUtility::addCommentsToRecord('pages', 1, 'Comment', 0);
     }
@@ -320,7 +349,7 @@ final class PlannerUtilityTest extends AbstractFunctionalTestCase
     public function addCommentsToRecordThrowsOnNonExistentParentUid(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionCode(4723563572);
+        $this->expectExceptionCode(2089709946);
 
         PlannerUtility::addCommentsToRecord('pages', 1, 'Reply', 'admin', 9999);
     }
@@ -329,7 +358,7 @@ final class PlannerUtilityTest extends AbstractFunctionalTestCase
     public function addCommentsToRecordThrowsOnParentUidFromDifferentRecord(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionCode(4723563572);
+        $this->expectExceptionCode(2089709946);
 
         // Comment uid 1 belongs to page 1, not page 2.
         PlannerUtility::addCommentsToRecord('pages', 2, 'Reply', 'admin', 1);
@@ -342,6 +371,56 @@ final class PlannerUtilityTest extends AbstractFunctionalTestCase
 
         $count = $this->get(CommentRepository::class)->countAllByRecord(1, 'pages');
         self::assertSame(0, $count);
+    }
+
+    #[Test]
+    public function updateStatusForRecordWorksForHiddenRecord(): void
+    {
+        $this->hidePage(1);
+
+        PlannerUtility::updateStatusForRecord('pages', 1, 3);
+
+        $record = $this->get(RecordRepository::class)->findByUid('pages', 1, true);
+        self::assertSame(3, (int) $record[Configuration::FIELD_STATUS]);
+    }
+
+    #[Test]
+    public function getStatusOfRecordWorksForHiddenRecord(): void
+    {
+        $this->hidePage(1);
+
+        $status = PlannerUtility::getStatusOfRecord('pages', 1);
+
+        self::assertInstanceOf(Status::class, $status);
+        self::assertSame(2, $status->getUid());
+    }
+
+    #[Test]
+    public function getCommentsOfRecordWorksForHiddenRecord(): void
+    {
+        $this->hidePage(1);
+
+        self::assertCount(1, PlannerUtility::getCommentsOfRecord('pages', 1));
+    }
+
+    #[Test]
+    public function addCommentsToRecordWorksForHiddenRecord(): void
+    {
+        $this->hidePage(1);
+
+        PlannerUtility::addCommentsToRecord('pages', 1, 'Comment on a hidden page', 'admin');
+
+        self::assertSame(2, $this->get(CommentRepository::class)->countAllByRecord(1, 'pages'));
+    }
+
+    #[Test]
+    public function clearCommentsOfRecordWorksForHiddenRecord(): void
+    {
+        $this->hidePage(1);
+
+        PlannerUtility::clearCommentsOfRecord('pages', 1);
+
+        self::assertSame(0, $this->get(CommentRepository::class)->countAllByRecord(1, 'pages'));
     }
 
     #[Test]
@@ -397,5 +476,10 @@ final class PlannerUtilityTest extends AbstractFunctionalTestCase
     public function getListOfStatusMatchesFixtureCount(): void
     {
         self::assertSame(3, count(PlannerUtility::getListOfStatus()));
+    }
+
+    private function hidePage(int $uid): void
+    {
+        $this->getConnectionPool()->getConnectionForTable('pages')->update('pages', ['hidden' => 1], ['uid' => $uid]);
     }
 }

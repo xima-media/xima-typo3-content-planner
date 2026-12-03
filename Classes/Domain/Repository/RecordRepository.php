@@ -14,7 +14,6 @@ declare(strict_types=1);
 namespace Xima\XimaTypo3ContentPlanner\Domain\Repository;
 
 use Doctrine\DBAL\Exception;
-use TYPO3\CMS\Core\Cache\Frontend\FrontendInterface;
 use TYPO3\CMS\Core\Database\{Connection, ConnectionPool};
 use TYPO3\CMS\Core\Database\Query\QueryBuilder;
 use TYPO3\CMS\Core\Database\Query\Restriction\{EndTimeRestriction, HiddenRestriction, StartTimeRestriction};
@@ -91,7 +90,7 @@ class RecordRepository
         Configuration::FIELD_COMMENTS,
     ];
 
-    public function __construct(private readonly FrontendInterface $cache, private readonly ConnectionPool $connectionPool) {}
+    public function __construct(private readonly ConnectionPool $connectionPool) {}
 
     /**
      * @param array<string, list<int>>|null $watchedRecords table => watched record UIDs, as returned by
@@ -216,12 +215,6 @@ class RecordRepository
      */
     public function findByPid(string $table, ?int $pid = null, bool $orderByTstamp = true, bool $ignoreVisibilityRestriction = false): array
     {
-        $cacheIdentifier = sprintf('%s--%s--p%s', Configuration::CACHE_IDENTIFIER, $table, $pid);
-        $cachedResult = $this->cache->get($cacheIdentifier);
-        if (is_array($cachedResult)) {
-            return $cachedResult;
-        }
-
         $queryBuilder = $this->queryBuilderFor($table, $ignoreVisibilityRestriction);
 
         $query = $queryBuilder
@@ -244,14 +237,8 @@ class RecordRepository
             );
         }
 
-        $result = $query->executeQuery()
+        return $query->executeQuery()
             ->fetchAllAssociative();
-
-        if (count($result) > 0) {
-            $this->cache->set($cacheIdentifier, $result, $this->collectCacheTags($table, $result, $pid));
-        }
-
-        return $result;
     }
 
     /**
@@ -752,24 +739,5 @@ class RecordRepository
     private function hasDeletedRestriction(string $table): bool
     {
         return isset($GLOBALS['TCA'][$table]['ctrl']['delete']);
-    }
-
-    /**
-     * @param array<int, array<string, mixed>> $data
-     *
-     * @return string[]
-     */
-    private function collectCacheTags(string $table, array $data, ?int $pid): array
-    {
-        $tags = array_values(array_map(
-            static fn (array $item): string => $table.'_'.$item['uid'],
-            array_filter($data, static fn (array $item): bool => null !== $item['uid']),
-        ));
-
-        if ((bool) $pid) {
-            $tags[] = $table.'__pageId__'.$pid;
-        }
-
-        return $tags;
     }
 }

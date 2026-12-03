@@ -13,10 +13,12 @@ declare(strict_types=1);
 
 namespace Xima\XimaTypo3ContentPlanner\Tests\Functional\Repository;
 
+use DateTimeImmutable;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\Test;
 use ReflectionMethod;
 use TYPO3\CMS\Core\Cache\CacheManager;
+use TYPO3\CMS\Core\Context\{Context, DateTimeAspect};
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use Xima\XimaTypo3ContentPlanner\Domain\Repository\FolderStatusRepository;
 use Xima\XimaTypo3ContentPlanner\Tests\Functional\AbstractFunctionalTestCase;
@@ -122,6 +124,25 @@ final class FolderStatusRepositoryTest extends AbstractFunctionalTestCase
         self::assertSame('/new_folder/', $record['folder_identifier']);
         self::assertSame(2, (int) $record['tx_ximatypo3contentplanner_status']);
         self::assertSame(1, (int) $record['tx_ximatypo3contentplanner_assignee']);
+    }
+
+    #[Test]
+    public function createAndUpdateStatusStampTheTimeFromTheDateAspect(): void
+    {
+        $this->get(Context::class)->setAspect('date', new DateTimeAspect(new DateTimeImmutable('@1700000000')));
+
+        $uid = $this->subject->create('1:/stamped/', 2);
+        $created = $this->subject->findByUid($uid);
+        self::assertIsArray($created);
+        self::assertSame(1700000000, (int) $created['crdate']);
+        self::assertSame(1700000000, (int) $created['tstamp']);
+
+        $this->get(Context::class)->setAspect('date', new DateTimeAspect(new DateTimeImmutable('@1700000500')));
+        $this->subject->updateStatus($uid, 3);
+        $updated = $this->subject->findByUid($uid);
+        self::assertIsArray($updated);
+        self::assertSame(1700000500, (int) $updated['tstamp']);
+        self::assertSame(1700000000, (int) $updated['crdate']);
     }
 
     #[Test]

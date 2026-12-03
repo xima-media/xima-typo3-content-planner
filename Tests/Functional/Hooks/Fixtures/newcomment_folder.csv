@@ -1,0 +1,9 @@
+"be_groups"
+,"uid","pid","title","tables_select","tables_modify","non_exclude_fields","custom_options","deleted"
+,4,0,"Folder creators","pages,tx_ximatypo3contentplanner_comment,tx_ximatypo3contentplanner_folder,sys_file_metadata","pages,tx_ximatypo3contentplanner_comment","tx_ximatypo3contentplanner_comment:content","tx_ximatypo3contentplanner:view-only,tx_ximatypo3contentplanner:comment-create",0
+"be_users"
+,"uid","pid","username","admin","realName","usergroup","db_mountpoints","disable","deleted"
+,7,0,"foldercreator",0,"Folder creator","4","1",0,0
+"tx_ximatypo3contentplanner_folder"
+,"uid","pid","storage_uid","folder_identifier"
+,1,0,1,"/user_upload/"

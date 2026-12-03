@@ -116,7 +116,7 @@ class ImmediateEmailService
         $flushed = 0;
 
         foreach ($this->queueRepository->findDistinctPendingTriples() as $triple) {
-            $recipient = $this->backendUserRepository->findByUid($triple['backend_user']);
+            $recipient = $this->backendUserRepository->findContactByUid($triple['backend_user']);
 
             // Rows queued via handle() were eligible at arrival time (checked by
             // ImmediateEmailChannel), but eligibility can have changed by the time this

@@ -1,0 +1,10 @@
+"be_groups"
+,"uid","pid","title","custom_options","tx_ximatypo3contentplanner_allowed_statuses","tx_ximatypo3contentplanner_allowed_tables","deleted"
+,31,0,"Draft only","tx_ximatypo3contentplanner:view-only,tx_ximatypo3contentplanner:status-change","1","",0
+,32,0,"Change and unset","tx_ximatypo3contentplanner:view-only,tx_ximatypo3contentplanner:status-change,tx_ximatypo3contentplanner:status-unset","","",0
+,33,0,"Content elements only","tx_ximatypo3contentplanner:view-only,tx_ximatypo3contentplanner:status-change,tx_ximatypo3contentplanner:status-unset","","tt_content",0
+"be_users"
+,"uid","pid","username","admin","realName","usergroup","disable","deleted"
+,31,0,"draftonly",0,"Draft Only User","31",0,0
+,32,0,"changeandunset",0,"Change And Unset User","32",0,0
+,33,0,"contentonly",0,"Content Only User","33",0,0

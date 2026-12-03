@@ -32,6 +32,8 @@ use function is_array;
  */
 class BackendUserRepository
 {
+    private const AVATAR_COLUMNS = ['uid', 'username', 'realName', 'admin', 'disable', 'starttime', 'endtime', 'deleted'];
+
     /**
      * Request-level memoization of resolved display names, keyed by user uid.
      * The same author/assignee is typically rendered many times per request
@@ -81,7 +83,7 @@ class BackendUserRepository
         // Build query for users
         $queryBuilder = $this->connectionPool->getQueryBuilderForTable('be_users');
         $query = $queryBuilder
-            ->select('be_users.*')
+            ->select('be_users.uid', 'be_users.username', 'be_users.realName')
             ->from('be_users')
             ->where(
                 $queryBuilder->expr()->eq('be_users.deleted', 0),
@@ -112,21 +114,33 @@ class BackendUserRepository
     }
 
     /**
+     * Columns the backend avatar and its record icon read, no password hash, MFA or uc data.
+     *
      * @return array<string, mixed>|bool
      *
      * @throws Exception
      */
     public function findByUid(int $uid): array|bool
     {
-        $queryBuilder = $this->connectionPool->getQueryBuilderForTable('be_users');
+        return $this->findColumnsByUid($uid, self::AVATAR_COLUMNS);
+    }
 
-        return $queryBuilder
-            ->select('*')
-            ->from('be_users')
-            ->where(
-                $queryBuilder->expr()->eq('uid', $queryBuilder->createNamedParameter($uid, Connection::PARAM_INT)),
-            )
-            ->executeQuery()->fetchAssociative();
+    /**
+     * The avatar columns plus the contact data: address, language and the notification opt-in flags.
+     *
+     * @return array<string, mixed>|bool
+     *
+     * @throws Exception
+     */
+    public function findContactByUid(int $uid): array|bool
+    {
+        return $this->findColumnsByUid($uid, [
+            ...self::AVATAR_COLUMNS,
+            'email',
+            'lang',
+            Configuration::FIELD_USER_DIGEST,
+            Configuration::FIELD_USER_IMMEDIATE_EMAIL,
+        ]);
     }
 
     /**
@@ -264,6 +278,26 @@ class BackendUserRepository
             : '';
 
         return '' !== $label ? $label : 'System';
+    }
+
+    /**
+     * @param list<string> $columns
+     *
+     * @return array<string, mixed>|bool
+     *
+     * @throws Exception
+     */
+    private function findColumnsByUid(int $uid, array $columns): array|bool
+    {
+        $queryBuilder = $this->connectionPool->getQueryBuilderForTable('be_users');
+
+        return $queryBuilder
+            ->select(...$columns)
+            ->from('be_users')
+            ->where(
+                $queryBuilder->expr()->eq('uid', $queryBuilder->createNamedParameter($uid, Connection::PARAM_INT)),
+            )
+            ->executeQuery()->fetchAssociative();
     }
 
     /**

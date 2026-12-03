@@ -335,6 +335,23 @@ class AbstractSelectionService
         return PlannerUtility::hasComments($record) ? $this->commentRepository->countTodoAllByRecord((int) $record['uid'], $table, 'todo_total') : 0;
     }
 
+    /**
+     * @param array<int, Status> $allStatus
+     *
+     * @return array<int, Status>
+     */
+    protected function filterAllowedStatuses(array $allStatus): array
+    {
+        if (!PermissionUtility::canChangeStatus()) {
+            return [];
+        }
+
+        return array_filter(
+            $allStatus,
+            static fn (Status $status): bool => PermissionUtility::isStatusAllowedForUser($status->getUid()),
+        );
+    }
+
     protected function getLanguageService(): LanguageService
     {
         return $GLOBALS['LANG'];
@@ -362,14 +379,7 @@ class AbstractSelectionService
      */
     private function addAllFolderStatusItems(array $selectionEntriesToAdd, array $allStatus, ?int $currentStatus, string $combinedIdentifier): array
     {
-        if (!PermissionUtility::canChangeStatus()) {
-            return $selectionEntriesToAdd;
-        }
-
-        foreach ($allStatus as $statusItem) {
-            if (!PermissionUtility::isStatusAllowedForUser($statusItem->getUid())) {
-                continue;
-            }
+        foreach ($this->filterAllowedStatuses($allStatus) as $statusItem) {
             $selectionEntriesToAdd = $this->addFolderStatusItemToSelection($selectionEntriesToAdd, $statusItem, $currentStatus, $combinedIdentifier);
         }
 
@@ -427,17 +437,7 @@ class AbstractSelectionService
      */
     private function addAllStatusItems(array $selectionEntriesToAdd, array $allStatus, array|bool|null $record, string $table, int $uid): array
     {
-        // Check if user can change status at all
-        if (!PermissionUtility::canChangeStatus()) {
-            return $selectionEntriesToAdd;
-        }
-
-        foreach ($allStatus as $statusItem) {
-            // Only add status if user is allowed to use it
-            if (!PermissionUtility::isStatusAllowedForUser($statusItem->getUid())) {
-                continue;
-            }
-
+        foreach ($this->filterAllowedStatuses($allStatus) as $statusItem) {
             $selectionEntriesToAdd = $this->addStatusItemToSelection($selectionEntriesToAdd, $statusItem, $this->getCurrentStatus($record), $table, $uid, $record);
         }
 

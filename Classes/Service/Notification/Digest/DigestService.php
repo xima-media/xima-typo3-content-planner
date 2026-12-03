@@ -64,7 +64,7 @@ final class DigestService implements LoggerAwareInterface
      */
     public function processRecipient(int $backendUserUid, bool $dryRun): DigestRunResult
     {
-        $recipient = $this->backendUserRepository->findByUid($backendUserUid);
+        $recipient = $this->backendUserRepository->findContactByUid($backendUserUid);
         if (!is_array($recipient) || (bool) ($recipient['deleted'] ?? false) || (bool) ($recipient['disable'] ?? false)) {
             return DigestRunResult::skipped($backendUserUid, 'recipient no longer exists or is disabled');
         }

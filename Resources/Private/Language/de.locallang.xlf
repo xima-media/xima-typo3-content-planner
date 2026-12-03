@@ -792,34 +792,6 @@
 				<source>Oldest first</source>
 				<target>Älteste zuerst</target>
 			</trans-unit>
-			<trans-unit id="comment.filter.show">
-				<source>Show</source>
-				<target>Anzeigen</target>
-			</trans-unit>
-			<trans-unit id="comment.filter.show.open">
-				<source>Open</source>
-				<target>Offen</target>
-			</trans-unit>
-			<trans-unit id="comment.filter.show.todo">
-				<source>With open to-dos</source>
-				<target>Mit offenen To-dos</target>
-			</trans-unit>
-			<trans-unit id="comment.filter.show.all">
-				<source>All</source>
-				<target>Alle</target>
-			</trans-unit>
-			<trans-unit id="comment.filter.sort">
-				<source>Sort</source>
-				<target>Sortierung</target>
-			</trans-unit>
-			<trans-unit id="comment.filter.sort.newest">
-				<source>Newest first</source>
-				<target>Neueste zuerst</target>
-			</trans-unit>
-			<trans-unit id="comment.filter.sort.oldest">
-				<source>Oldest first</source>
-				<target>Älteste zuerst</target>
-			</trans-unit>
 			<trans-unit id="comment.filter.toggle">
 				<source>Filter</source>
 				<target>Filter</target>
