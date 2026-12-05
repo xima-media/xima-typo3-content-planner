@@ -31,7 +31,7 @@ use Xima\XimaTypo3ContentPlanner\Tests\Functional\AbstractFunctionalTestCase;
  */
 final class FileListModifierTest extends AbstractFunctionalTestCase
 {
-    protected array $coreExtensionsToLoad = ['filelist'];
+    protected array $coreExtensionsToLoad = ['beuser', 'dashboard', 'filelist'];
 
     private FileListModifier $subject;
 

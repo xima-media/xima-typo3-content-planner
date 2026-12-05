@@ -880,7 +880,7 @@ parameters:
 			path: ../../Classes/Widgets/Provider/StatusOverviewDataProvider.php
 
 		-
-			message: '#^Method Psr\\Http\\Server\\RequestHandlerInterface@anonymous/Tests/Functional/AbstractFunctionalTestCase\.php\:87\:\:__construct\(\) has parameter \$headers with no value type specified in iterable type array\.$#'
+			message: '#^Method Psr\\Http\\Server\\RequestHandlerInterface@anonymous/Tests/Functional/AbstractFunctionalTestCase\.php\:93\:\:__construct\(\) has parameter \$headers with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
 			path: ../Functional/AbstractFunctionalTestCase.php
