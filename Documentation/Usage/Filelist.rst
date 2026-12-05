@@ -56,4 +56,3 @@ The Content Planner integration works in the following filelist views:
 
 - **List View**: Full support with status dropdowns and color indicators
 - **Tiles View**: Status color indicators on tiles
-
