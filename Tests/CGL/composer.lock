@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "af424fd495e982178c2f40d01c7dcc29",
+    "content-hash": "16e8078c2474a12e4ca9fe00cbf76d93",
     "packages": [],
     "packages-dev": [
         {
@@ -1377,140 +1377,6 @@
             "published-time": "2026-09-22T09:55:06+00:00"
         },
         {
-            "name": "helmich/typo3-typoscript-lint",
-            "version": "v3.3.0",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/martin-helmich/typo3-typoscript-lint.git",
-                "reference": "1c99db936e946e8ceb286f132c54216f421490e2"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/martin-helmich/typo3-typoscript-lint/zipball/1c99db936e946e8ceb286f132c54216f421490e2",
-                "reference": "1c99db936e946e8ceb286f132c54216f421490e2",
-                "shasum": ""
-            },
-            "require": {
-                "ext-dom": "*",
-                "ext-json": "*",
-                "helmich/typo3-typoscript-parser": "^2.3",
-                "php": "^8.1",
-                "symfony/config": "^5.4 || ^6.4 || ^7.0",
-                "symfony/console": "^5.4 || ^6.4 || ^7.0",
-                "symfony/dependency-injection": "^5.4 || ^6.4 || ^7.0",
-                "symfony/event-dispatcher": "^5.4 || ^6.4 || ^7.0",
-                "symfony/filesystem": "^5.4 || ^6.4 || ^7.0",
-                "symfony/finder": "^5.4 || ^6.4 || ^7.0",
-                "symfony/yaml": "^5.4 || ^6.4 || ^7.0"
-            },
-            "require-dev": {
-                "mikey179/vfsstream": "^1.6.11",
-                "phpspec/prophecy-phpunit": "^2.0.2",
-                "phpstan/phpstan": "^2.0.3",
-                "phpunit/phpunit": "^10.5.11 || ^11.5.0"
-            },
-            "bin": [
-                "typoscript-lint"
-            ],
-            "type": "library",
-            "autoload": {
-                "psr-4": {
-                    "Helmich\\TypoScriptLint\\": "src/"
-                }
-            },
-            "notification-url": "https://packagist.org/downloads/",
-            "license": [
-                "MIT"
-            ],
-            "authors": [
-                {
-                    "name": "Martin Helmich",
-                    "email": "m.helmich@mittwald.de",
-                    "role": "lead"
-                }
-            ],
-            "description": "Static code analysis for the TypoScript configuration language.",
-            "homepage": "https://github.com/martin-helmich",
-            "support": {
-                "issues": "https://github.com/martin-helmich/typo3-typoscript-lint/issues",
-                "source": "https://github.com/martin-helmich/typo3-typoscript-lint/tree/v3.3.0"
-            },
-            "funding": [
-                {
-                    "url": "https://donate.helmich.me",
-                    "type": "custom"
-                },
-                {
-                    "url": "https://github.com/martin-helmich",
-                    "type": "github"
-                }
-            ],
-            "time": "2025-01-30T15:00:07+00:00"
-        },
-        {
-            "name": "helmich/typo3-typoscript-parser",
-            "version": "v2.8.1",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/martin-helmich/typo3-typoscript-parser.git",
-                "reference": "dd9f7a3acbd240670e168619d308df603d4b56d6"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/martin-helmich/typo3-typoscript-parser/zipball/dd9f7a3acbd240670e168619d308df603d4b56d6",
-                "reference": "dd9f7a3acbd240670e168619d308df603d4b56d6",
-                "shasum": ""
-            },
-            "require": {
-                "php": ">=8.1",
-                "symfony/config": "^5.4 || ^6.4 || ^7.0",
-                "symfony/console": "^5.4 || ^6.4 || ^7.0",
-                "symfony/dependency-injection": "^5.4 || ^6.4 || ^7.0",
-                "symfony/yaml": "^5.4 || ^6.4 || ^7.0"
-            },
-            "require-dev": {
-                "php-vfs/php-vfs": "^1.4.2",
-                "phpspec/prophecy-phpunit": "^2.1.0",
-                "phpstan/phpstan": "^2.0",
-                "phpunit/phpunit": "^10.5 || ^11.5",
-                "symfony/phpunit-bridge": "^5.4 || ^6.4 || ^7.0"
-            },
-            "type": "library",
-            "autoload": {
-                "psr-4": {
-                    "Helmich\\TypoScriptParser\\": "src/"
-                }
-            },
-            "notification-url": "https://packagist.org/downloads/",
-            "license": [
-                "MIT"
-            ],
-            "authors": [
-                {
-                    "name": "Martin Helmich",
-                    "email": "m.helmich@mittwald.de",
-                    "role": "lead"
-                }
-            ],
-            "description": "Parser for the TYPO3 configuration language TypoScript.",
-            "homepage": "https://github.com/martin-helmich",
-            "support": {
-                "issues": "https://github.com/martin-helmich/typo3-typoscript-parser/issues",
-                "source": "https://github.com/martin-helmich/typo3-typoscript-parser/tree/v2.8.1"
-            },
-            "funding": [
-                {
-                    "url": "https://donate.helmich.me",
-                    "type": "custom"
-                },
-                {
-                    "url": "https://github.com/martin-helmich",
-                    "type": "github"
-                }
-            ],
-            "time": "2025-08-31T09:10:27+00:00"
-        },
-        {
             "name": "idiosyncratic/editorconfig",
             "version": "0.1.3",
             "source": {
@@ -2523,11 +2389,11 @@
         },
         {
             "name": "phpstan/phpstan",
-            "version": "2.3.1",
+            "version": "2.3.7",
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/phpstan/phpstan/zipball/6155239b488e95d26d1ebd95c6b4bb294d7f09db",
-                "reference": "6155239b488e95d26d1ebd95c6b4bb294d7f09db",
+                "url": "https://api.github.com/repos/phpstan/phpstan/zipball/90c91c2498849ab8cc4e873864bbf1cb2bf6ea12",
+                "reference": "90c91c2498849ab8cc4e873864bbf1cb2bf6ea12",
                 "shasum": ""
             },
             "require": {
@@ -2583,8 +2449,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-10-08T21:09:11+00:00",
-            "published-time": "2026-10-08T21:09:23+00:00"
+            "time": "2026-11-19T10:31:11+00:00",
+            "published-time": "2026-11-19T10:31:27+00:00"
         },
         {
             "name": "phpstan/phpstan-deprecation-rules",
@@ -3493,21 +3359,21 @@
         },
         {
             "name": "rector/rector",
-            "version": "2.7.0",
+            "version": "2.9.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/rectorphp/rector.git",
-                "reference": "4d6a39b7fff302cac0ce90cd959a53c2f6a32776"
+                "reference": "8a06053cae42915224f9357566162ccb1076001a"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/rectorphp/rector/zipball/4d6a39b7fff302cac0ce90cd959a53c2f6a32776",
-                "reference": "4d6a39b7fff302cac0ce90cd959a53c2f6a32776",
+                "url": "https://api.github.com/repos/rectorphp/rector/zipball/8a06053cae42915224f9357566162ccb1076001a",
+                "reference": "8a06053cae42915224f9357566162ccb1076001a",
                 "shasum": ""
             },
             "require": {
                 "php": "^7.4|^8.0",
-                "phpstan/phpstan": "^2.3.0"
+                "phpstan/phpstan": "^2.3.5"
             },
             "conflict": {
                 "rector/rector-doctrine": "*",
@@ -3538,7 +3404,7 @@
             ],
             "support": {
                 "issues": "https://github.com/rectorphp/rector/issues",
-                "source": "https://github.com/rectorphp/rector/tree/2.7.0"
+                "source": "https://github.com/rectorphp/rector/tree/2.9.2"
             },
             "funding": [
                 {
@@ -3546,7 +3412,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-10-06T08:46:45+00:00"
+            "time": "2026-11-24T23:34:02+00:00",
+            "published-time": "2026-11-24T23:34:08+00:00"
         },
         {
             "name": "saschaegerer/phpstan-typo3",
@@ -3972,16 +3839,16 @@
         },
         {
             "name": "ssch/typo3-rector",
-            "version": "v3.16.0",
+            "version": "v3.18.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/sabbelasichon/typo3-rector.git",
-                "reference": "55a455f4020c017917f75f3a73217987a14d2f98"
+                "reference": "8aa08a914269005919ef4d8da87c6e4ef9a15f70"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/sabbelasichon/typo3-rector/zipball/55a455f4020c017917f75f3a73217987a14d2f98",
-                "reference": "55a455f4020c017917f75f3a73217987a14d2f98",
+                "url": "https://api.github.com/repos/sabbelasichon/typo3-rector/zipball/8aa08a914269005919ef4d8da87c6e4ef9a15f70",
+                "reference": "8aa08a914269005919ef4d8da87c6e4ef9a15f70",
                 "shasum": ""
             },
             "require": {
@@ -3992,7 +3859,7 @@
                 "nikic/php-parser": "^5.7.0",
                 "php": "^7.4 || ^8.0",
                 "phpstan/phpstan": "^2.1.34",
-                "rector/rector": "^2.5.2",
+                "rector/rector": "^2.8.3",
                 "symfony/console": "^5.4 || ^6.4 || ^7.0",
                 "symfony/filesystem": "^5.4 || ^6.4 || ^7.0",
                 "symfony/finder": "^5.4 || ^6.4 || ^7.0",
@@ -4008,6 +3875,7 @@
                 "phpstan/phpstan-deprecation-rules": "^2.0.1",
                 "phpstan/phpstan-phpunit": "^2.0.1",
                 "phpunit/phpunit": "^9.6.17 || ^10.0",
+                "simonschaufi/rule-doc-generator": "^13.0",
                 "symfony/config": "^5.0 || ^6.0 || ^7.0",
                 "symfony/dependency-injection": "^5.4.36 || ^6.4.2 || ^7.0.2",
                 "symfony/http-kernel": "^5.4.37 || ^6.4.2 || ^7.0.2",
@@ -4084,7 +3952,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-09-10T09:35:15+00:00"
+            "time": "2026-12-04T09:57:06+00:00",
+            "published-time": "2026-12-04T09:58:04+00:00"
         },
         {
             "name": "symfony/config",

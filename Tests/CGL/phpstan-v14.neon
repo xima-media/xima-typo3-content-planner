@@ -1,4 +1,13 @@
-# TYPO3 v14. Needs a root vendor/ installed with typo3/cms-core ^14.3.
+# TYPO3 v14. Needs a root vendor/ installed with typo3/cms-core ^14.3, CI runs it next to phpstan.neon.
 includes:
-	- phpstan.base.neon
-	- phpstan-baseline-v14.neon
+	- phpstan.neon
+
+parameters:
+	# Replaces the list of phpstan.neon, so the shared entries are repeated. Keep both in sync.
+	excludePaths!:
+		analyse:
+			- ../../Tests/Functional/Fixtures/Extensions/*/vendor (?)
+			- ../../Tests/Functional/Fixtures/Extensions/*/ext_emconf.php
+			- ../../Configuration/Services.php
+			- ../../Classes/Integration/PagetreeFacets/ContentPlannerFacet.php
+			- ../../Classes/Integration/PagetreeFacets/RegisterContentPlannerFacetListener.php

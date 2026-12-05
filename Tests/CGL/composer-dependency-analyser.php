@@ -23,7 +23,14 @@ $loader->register();
 
 $configuration = new ComposerDependencyAnalyser\Config\Configuration();
 $configuration
-    ->addPathToScan($rootPath.'/Configuration', false)
+    ->addPathsToScan([
+        $rootPath.'/Classes',
+        $rootPath.'/Configuration',
+    ], false)
+    ->addPathsToScan([
+        $rootPath.'/Tests/Unit',
+        $rootPath.'/Tests/Functional',
+    ], true)
     ->addPathsToExclude([
         $rootPath.'/Tests/CGL',
     ])
@@ -45,5 +52,17 @@ $configuration
     // A newer lock file makes the ignored classes known, which is no reason to fail
     ->disableReportingUnmatchedIgnores()
 ;
+
+// A freshly generated extension has no classes yet, so nothing in production code uses the core.
+$hasClasses = is_dir($rootPath.'/Classes') && [] !== array_filter(
+    iterator_to_array(new RecursiveIteratorIterator(new RecursiveDirectoryIterator($rootPath.'/Classes', FilesystemIterator::SKIP_DOTS))),
+    static fn (SplFileInfo $file): bool => 'php' === $file->getExtension(),
+);
+if (!$hasClasses) {
+    $configuration
+        ->ignoreErrorsOnPackage('typo3/cms-core', [ErrorType::UNUSED_DEPENDENCY, ErrorType::PROD_DEPENDENCY_ONLY_IN_DEV])
+        ->disableReportingUnmatchedIgnores()
+    ;
+}
 
 return $configuration;

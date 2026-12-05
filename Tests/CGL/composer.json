@@ -2,23 +2,24 @@
 	"authors": [
 		{
 			"name": "Konrad Michalik",
-			"email": "km@move-elevator.de",
+			"email": "hej@konradmichalik.dev",
 			"role": "Maintainer"
 		}
 	],
 	"require-dev": {
 		"armin/editorconfig-cli": "^2.2.1",
 		"ergebnis/composer-normalize": "^2.59.0",
-		"helmich/typo3-typoscript-lint": "^3.3.0",
 		"konradmichalik/php-cs-fixer-preset": "^0.4.0",
 		"konradmichalik/php-doc-block-header-fixer": "^0.5.0",
-		"konradmichalik/phpstan-typo3-dead-code": "^0.3",
-		"konradmichalik/phpstan-typo3-preset": "^0.7",
+		"konradmichalik/phpstan-typo3-dead-code": "^0.3.1",
+		"konradmichalik/phpstan-typo3-preset": "^0.7.1",
 		"move-elevator/composer-translation-validator": "^1.8.0",
+		"phpstan/phpstan": "~2.3.7",
 		"phpstan/phpstan-phpunit": "^1.0 || ^2.0",
 		"psr/http-message": "^1.0 || ^2.0",
+		"rector/rector": "^2.9.2",
 		"shipmonk/composer-dependency-analyser": "1.8.4",
-		"ssch/typo3-rector": "^2.10 || ^3.15",
+		"ssch/typo3-rector": "^3.18.0",
 		"typo3/coding-standards": "^0.7 || ^0.8 || ^0.9"
 	},
 	"replace": {
@@ -58,12 +59,11 @@
 			"@lint:composer",
 			"@lint:editorconfig",
 			"@lint:language",
-			"@lint:php",
-			"@lint:typoscript"
+			"@lint:php"
 		],
 		"lint:composer": "@fix:composer --dry-run",
-		"lint:editorconfig": "ec --git-only",
-		"lint:language": "@composer validate-translations ./../../Resources/Private/Language",
+		"lint:editorconfig": "ec --git-only -d ../.. -n",
+		"lint:language": "@composer validate-translations ../../Resources/Private/Language",
 		"lint:php": "@fix:php --dry-run",
 		"migration": [
 			"@migration:rector"
@@ -72,7 +72,7 @@
 		"sca": [
 			"@sca:php"
 		],
-		"sca:php": "phpstan analyse --memory-limit=2G -a ../../vendor/autoload.php",
-		"sca:php:v14": "@sca:php -c phpstan-v14.neon"
+		"sca:php": "phpstan analyse --memory-limit=2G --autoload-file=../../vendor/autoload.php",
+		"sca:php:v14": "@sca:php --configuration=phpstan-v14.neon"
 	}
 }

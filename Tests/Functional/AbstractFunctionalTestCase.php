@@ -33,6 +33,12 @@ use Xima\XimaTypo3ContentPlanner\Configuration;
  */
 abstract class AbstractFunctionalTestCase extends FunctionalTestCase
 {
+    // TYPO3 14.3 reads the dependencies from composer.json, which requires these core packages
+    protected array $coreExtensionsToLoad = [
+        'beuser',
+        'dashboard',
+    ];
+
     protected array $testExtensionsToLoad = [
         'xima/xima-typo3-content-planner',
     ];
