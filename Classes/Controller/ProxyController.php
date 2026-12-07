@@ -243,7 +243,7 @@ class ProxyController extends ActionController
         $messages = self::MESSAGES;
 
         foreach ($keys as $key) {
-            if (!isset($messages[$key])) {
+            if (!is_array($messages) || !isset($messages[$key])) {
                 return null;
             }
             $messages = $messages[$key];
