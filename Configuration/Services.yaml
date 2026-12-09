@@ -100,6 +100,9 @@ services:
   Xima\XimaTypo3ContentPlanner\Service\RecordStateService:
     public: true
 
+  Xima\XimaTypo3ContentPlanner\Upgrade\RecordStateUpgradeWizard:
+    public: true
+
   Xima\XimaTypo3ContentPlanner\Service\WatcherService:
     public: true
 

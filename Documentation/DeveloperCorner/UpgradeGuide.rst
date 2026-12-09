@@ -16,6 +16,30 @@ extension's public PHP API (events, repositories, models).
 3.0.0
 =====
 
+Status and assignee move into a record state table
+--------------------------------------------------
+
+Status and assignee are stored in the new table
+``tx_ximatypo3contentplanner_record_state``, one row per planned record. The old columns on
+``pages``, ``tt_content``, ``sys_file_metadata`` and the folder table stay in place for now and
+are still written, so nothing reads wrong until they are removed in a later 3.0 step.
+
+After updating, run the database schema update, then the upgrade wizard once::
+
+   vendor/bin/typo3 extension:setup
+   vendor/bin/typo3 upgrade:run xima_typo3_content_planner_recordState
+
+The wizard copies status and assignee of every record that has one, including hidden records.
+Records marked as deleted and workspace versions are skipped, the live record carries the state.
+Pages, content elements, files and folders are copied even if their support is switched off in
+the extension configuration. It can be run again at any time: rows that already exist are not
+touched. ``typo3 upgrade:list`` shows the wizard, it is also available in the Admin Tools upgrade
+module. Copied rows carry the last change of the record as their time and no user.
+
+Write status and assignee through ``PlannerUtility::updateStatusForRecord()`` or
+``Xima\XimaTypo3ContentPlanner\Service\RecordStateService``, not with your own SQL on the old
+columns, otherwise the state table falls out of step.
+
 Dashboard widgets merged into "Key figures"
 -------------------------------------------
 
