@@ -51,11 +51,15 @@ final class RecordStateUpgradeWizardTest extends AbstractFunctionalTestCase
     #[Test]
     public function updateIsNecessaryBeforeTheStateTableExists(): void
     {
-        $this->get(ConnectionPool::class)
-            ->getConnectionForTable('tx_ximatypo3contentplanner_record_state')
-            ->executeStatement('DROP TABLE tx_ximatypo3contentplanner_record_state');
+        $table = 'tx_ximatypo3contentplanner_record_state';
+        $schemaManager = $this->get(ConnectionPool::class)->getConnectionForTable($table)->createSchemaManager();
+        $schemaManager->renameTable($table, 'state_hidden');
 
-        self::assertTrue($this->subject->updateNecessary());
+        try {
+            self::assertTrue($this->subject->updateNecessary());
+        } finally {
+            $schemaManager->renameTable('state_hidden', $table);
+        }
     }
 
     #[Test]

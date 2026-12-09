@@ -11,3 +11,16 @@ parameters:
 			- ../../Configuration/Services.php
 			- ../../Classes/Integration/PagetreeFacets/ContentPlannerFacet.php
 			- ../../Classes/Integration/PagetreeFacets/RegisterContentPlannerFacetListener.php
+
+	ignoreErrors:
+		# The Core replacements only exist since v14, the extension still supports v13. Move to
+		# TYPO3\CMS\Core\Attribute and TYPO3\CMS\Core\Upgrades once v13 is dropped.
+		-
+			identifier: attribute.deprecated
+			path: ../../Classes/Upgrade/RecordStateUpgradeWizard.php
+		-
+			identifier: class.implementsDeprecatedInterface
+			path: ../../Classes/Upgrade/RecordStateUpgradeWizard.php
+		-
+			identifier: classConstant.deprecatedClass
+			path: ../../Classes/Upgrade/RecordStateUpgradeWizard.php
