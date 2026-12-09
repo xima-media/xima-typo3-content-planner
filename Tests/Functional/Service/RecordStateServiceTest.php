@@ -28,6 +28,7 @@ use Xima\XimaTypo3ContentPlanner\Tests\Functional\AbstractFunctionalTestCase;
  */
 final class RecordStateServiceTest extends AbstractFunctionalTestCase
 {
+    protected bool $migrateLegacyStateAfterImport = false;
     private RecordStateService $subject;
     private RecordStateRepository $states;
 

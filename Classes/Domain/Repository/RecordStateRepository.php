@@ -17,6 +17,7 @@ use Doctrine\DBAL\{ArrayParameterType, Exception};
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Database\{Connection, ConnectionPool};
+use TYPO3\CMS\Core\Database\Query\QueryBuilder;
 use Xima\XimaTypo3ContentPlanner\Configuration;
 use Xima\XimaTypo3ContentPlanner\Domain\Model\Dto\RecordState;
 
@@ -77,6 +78,48 @@ class RecordStateRepository
         }
 
         return $result;
+    }
+
+    /**
+     * Sub-select of the live uids of $table that carry a status. The parameters are created on
+     * the outer builder, which executes the statement.
+     */
+    public function plannedUidsSubSelect(QueryBuilder $outer, string $table): string
+    {
+        $subQuery = $this->connectionPool->getQueryBuilderForTable(self::TABLE);
+
+        return $subQuery
+            ->select('record_uid')
+            ->from(self::TABLE)
+            ->where(
+                $subQuery->expr()->eq('tablename', $outer->createNamedParameter($table)),
+                $subQuery->expr()->gt('status', $outer->createNamedParameter(0, Connection::PARAM_INT)),
+            )
+            ->getSQL();
+    }
+
+    /**
+     * Adds status and assignee to rows of $table under the legacy column names, so the readers
+     * of these rows do not care where the state lives.
+     *
+     * @param list<array<string, mixed>> $rows
+     *
+     * @return list<array<string, mixed>>
+     *
+     * @throws Exception
+     */
+    public function mergeInto(string $table, array $rows): array
+    {
+        $states = $this->findMany($table, array_map(static fn (array $row): int => (int) $row['uid'], $rows));
+
+        return array_map(static function (array $row) use ($states): array {
+            $state = $states[(int) $row['uid']] ?? null;
+
+            return $row + [
+                Configuration::FIELD_STATUS => null === $state ? 0 : (int) $state->status,
+                Configuration::FIELD_ASSIGNEE => null === $state ? 0 : (int) $state->assignee,
+            ];
+        }, $rows);
     }
 
     /**

@@ -68,7 +68,7 @@ final class DataHandlerHookStatusChangeTest extends AbstractFunctionalTestCase
 
         self::assertNotSame([], $dataHandler->errorLog, 'the fixture must make the core refuse this write');
         self::assertSame(1, $this->statusOf('pages', self::PROTECTED_PAGE));
-        self::assertNull($this->stateStatusOf('pages', self::PROTECTED_PAGE), 'a rejected write must not reach the state table');
+        self::assertSame(1, $this->stateStatusOf('pages', self::PROTECTED_PAGE), 'a rejected write must not change the state table');
         self::assertFalse($this->isCommentDeleted(2), 'the comment of a rejected reset must survive');
         self::assertSame(1, $this->statusOf('tt_content', 2), 'content elements must keep their status');
         self::assertSame([], $this->events, 'no listener may see a rejected change');

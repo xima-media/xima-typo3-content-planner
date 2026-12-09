@@ -29,6 +29,8 @@ use Xima\XimaTypo3ContentPlanner\Upgrade\RecordStateUpgradeWizard;
  */
 final class RecordStateUpgradeWizardTest extends AbstractFunctionalTestCase
 {
+    protected bool $migrateLegacyStateAfterImport = false;
+
     private RecordStateUpgradeWizard $subject;
     private RecordStateRepository $states;
 

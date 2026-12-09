@@ -21,7 +21,7 @@ use TYPO3\CMS\Core\Database\{Connection, ConnectionPool};
 use TYPO3\CMS\Core\Database\Query\QueryBuilder;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use Xima\XimaTypo3ContentPlanner\Configuration;
-use Xima\XimaTypo3ContentPlanner\Domain\Repository\RecordRepository;
+use Xima\XimaTypo3ContentPlanner\Domain\Repository\{RecordRepository, RecordStateRepository};
 
 /**
  * RecordRepositoryTest.
@@ -70,7 +70,7 @@ final class RecordRepositoryTest extends TestCase
         $connectionPool = $this->createMock(ConnectionPool::class);
         $connectionPool->method('getQueryBuilderForTable')->with('pages')->willReturn($queryBuilder);
 
-        $subject = new RecordRepository($connectionPool);
+        $subject = new RecordRepository($connectionPool, self::createStub(RecordStateRepository::class));
 
         $paginatedResult = $subject->findAllByFilter(null, null, null, null, null, 5);
 
@@ -99,7 +99,7 @@ final class RecordRepositoryTest extends TestCase
         $connectionPool = $this->createMock(ConnectionPool::class);
         $connectionPool->method('getQueryBuilderForTable')->with('pages')->willReturn($queryBuilder);
 
-        $subject = new RecordRepository($connectionPool);
+        $subject = new RecordRepository($connectionPool, self::createStub(RecordStateRepository::class));
 
         $paginatedResult = $subject->findAllByFilter(null, null, null, null, null, 5, false, null, 40);
 
@@ -125,7 +125,7 @@ final class RecordRepositoryTest extends TestCase
         $connectionPool = $this->createMock(ConnectionPool::class);
         $connectionPool->method('getQueryBuilderForTable')->with('pages')->willReturn($queryBuilder);
 
-        $subject = new RecordRepository($connectionPool);
+        $subject = new RecordRepository($connectionPool, self::createStub(RecordStateRepository::class));
 
         self::assertSame(0, $subject->countVisibleByAssignee(7));
     }

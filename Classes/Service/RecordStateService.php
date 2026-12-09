@@ -16,16 +16,17 @@ namespace Xima\XimaTypo3ContentPlanner\Service;
 use Doctrine\DBAL\Exception;
 use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Database\{Connection, ConnectionPool};
+use TYPO3\CMS\Core\Database\Query\Restriction\{EndTimeRestriction, HiddenRestriction, StartTimeRestriction};
 use Xima\XimaTypo3ContentPlanner\Configuration;
 use Xima\XimaTypo3ContentPlanner\Domain\Model\Dto\RecordState;
 use Xima\XimaTypo3ContentPlanner\Domain\Repository\{RecordRepository, RecordStateRepository};
+use Xima\XimaTypo3ContentPlanner\Utility\Data\RecordRestrictionUtility;
 use Xima\XimaTypo3ContentPlanner\Utility\ExtensionUtility;
 use Xima\XimaTypo3ContentPlanner\Utility\Security\PermissionUtility;
 
 use function array_key_exists;
 use function array_map;
 use function intval;
-use function is_array;
 use function is_numeric;
 
 /**
@@ -117,15 +118,15 @@ class RecordStateService
             return;
         }
 
-        $record = $this->recordRepository->findByUid($table, $uid, true);
-        if (!is_array($record)) {
+        $legacy = $this->legacyState($table, $uid);
+        if (null === $legacy) {
             $this->forget($table, $uid);
 
             return;
         }
 
-        $status = $this->positiveUid($record[Configuration::FIELD_STATUS] ?? null);
-        $assignee = $this->positiveUid($record[Configuration::FIELD_ASSIGNEE] ?? null);
+        $status = $this->positiveUid($legacy['status']);
+        $assignee = $this->positiveUid($legacy['assignee']);
         $current = $this->stateRepository->find($table, $uid) ?? new RecordState($table, $uid);
         $now = $this->now();
         $by = PermissionUtility::getCurrentUserId() ?? 0;
@@ -134,6 +135,34 @@ class RecordStateService
         [$assignedAt, $assignedBy] = $this->stamp($current->assignee, $assignee, $current->assignedAt, $current->assignedBy, $now, $by);
 
         $this->stateRepository->save(new RecordState($table, $uid, $status, $assignee, $changedAt, $changedBy, $assignedAt, $assignedBy));
+    }
+
+    /**
+     * Status and assignee as the legacy columns hold them, null when the live record does not
+     * exist. Hidden and scheduled records count, like for every status.
+     *
+     * @return array{status: int, assignee: int}|null
+     *
+     * @throws Exception
+     */
+    private function legacyState(string $table, int $uid): ?array
+    {
+        $queryBuilder = $this->connectionPool->getQueryBuilderForTable($table);
+        $queryBuilder->getRestrictions()->removeByType(HiddenRestriction::class);
+        $queryBuilder->getRestrictions()->removeByType(StartTimeRestriction::class);
+        $queryBuilder->getRestrictions()->removeByType(EndTimeRestriction::class);
+        $queryBuilder
+            ->select(Configuration::FIELD_STATUS, Configuration::FIELD_ASSIGNEE)
+            ->from($table)
+            ->andWhere($queryBuilder->expr()->eq('uid', $queryBuilder->createNamedParameter($uid, Connection::PARAM_INT)));
+        RecordRestrictionUtility::applyLiveRestrictions($queryBuilder, $table);
+
+        $row = $queryBuilder->executeQuery()->fetchAssociative();
+
+        return false === $row ? null : [
+            'status' => (int) $row[Configuration::FIELD_STATUS],
+            'assignee' => (int) $row[Configuration::FIELD_ASSIGNEE],
+        ];
     }
 
     /**

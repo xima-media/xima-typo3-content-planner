@@ -10,8 +10,8 @@ import {
 /*
  * Covers #313's page-tree status indicator: the colour chip
  * `AfterPageTreeItemsPreparedListener` attaches to every tree node via core's tree
- * Label DTO (see Documentation/DeveloperCorner/PageTreeIntegration.rst for why the
- * TreeController XCLASS exists to make status/comment columns available to it), and
+ * Label DTO (status and comment counts come from the record state and comment tables, see
+ * Documentation/DeveloperCorner/PageTreeIntegration.rst), and
  * StatusItemProvider's page-tree context menu, whose status change is applied via
  * AJAX and a targeted tree refresh rather than a full reload (context-menu-actions.js).
  */

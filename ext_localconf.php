@@ -15,7 +15,6 @@ use Xima\XimaTypo3ContentPlanner\Configuration;
 
 defined('TYPO3') || exit;
 
-Configuration::overrideClasses();
 Configuration::addRtePresets();
 Configuration::registerMailTemplates();
 Configuration::registerCache();
