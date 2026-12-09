@@ -1,0 +1,22 @@
+"pages"
+,"uid","pid","title","tstamp","deleted","t3ver_oid","t3ver_wsid","tx_ximatypo3contentplanner_status","tx_ximatypo3contentplanner_assignee","tx_ximatypo3contentplanner_comments"
+,1,0,"Status and assignee",1100,0,0,0,2,5,0
+,2,0,"Only assignee",1200,0,0,0,0,6,0
+,3,0,"Only comments",1300,0,0,0,0,0,3
+,4,0,"Deleted",1400,1,0,0,2,5,0
+,5,0,"Workspace version of 1",1500,0,1,1,2,5,0
+,6,0,"Hidden status 0",1600,0,0,0,0,0,0
+"tt_content"
+,"uid","pid","tstamp","deleted","hidden","tx_ximatypo3contentplanner_status","tx_ximatypo3contentplanner_assignee","tx_ximatypo3contentplanner_comments"
+,1,1,2100,0,1,1,0,0
+"sys_file"
+,"uid","pid","storage","identifier","name","extension","mime_type","missing"
+,1,0,1,"/user_upload/example.pdf","example.pdf","pdf","application/pdf",0
+"sys_file_metadata"
+,"uid","pid","file","tstamp","tx_ximatypo3contentplanner_status","tx_ximatypo3contentplanner_assignee","tx_ximatypo3contentplanner_comments"
+,1,0,1,3100,3,0,0
+"tx_ximatypo3contentplanner_folder"
+,"uid","pid","folder_identifier","storage_uid","tx_ximatypo3contentplanner_status","tx_ximatypo3contentplanner_assignee","tx_ximatypo3contentplanner_comments","tstamp","crdate","deleted"
+,1,0,"/user_upload/",1,2,1,0,4100,4100,0
+,2,0,"/only_comments/",1,0,0,4,4200,4200,0
+,3,0,"/deleted_folder/",1,2,0,0,4300,4300,1
