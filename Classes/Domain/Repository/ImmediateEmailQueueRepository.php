@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Xima\XimaTypo3ContentPlanner\Domain\Repository;
 
 use Doctrine\DBAL\Exception;
+use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Database\{Connection, ConnectionPool};
 use TYPO3\CMS\Core\Database\Query\QueryBuilder;
 use Xima\XimaTypo3ContentPlanner\Configuration;
@@ -37,7 +38,7 @@ use Xima\XimaTypo3ContentPlanner\Domain\Model\Notification;
  */
 class ImmediateEmailQueueRepository
 {
-    public function __construct(private readonly ConnectionPool $connectionPool) {}
+    public function __construct(private readonly ConnectionPool $connectionPool, private readonly Context $context) {}
 
     /**
      * @throws Exception
@@ -122,7 +123,7 @@ class ImmediateEmailQueueRepository
         }
 
         $token = bin2hex(random_bytes(16));
-        $now = time();
+        $now = (int) $this->context->getPropertyFromAspect('date', 'timestamp');
 
         $updateBuilder = $this->connectionPool->getQueryBuilderForTable(Configuration::TABLE_IMMEDIATE_QUEUE);
         $affected = $updateBuilder

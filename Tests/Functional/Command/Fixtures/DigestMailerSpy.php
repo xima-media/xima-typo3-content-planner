@@ -42,7 +42,7 @@ final class DigestMailerSpy implements MailerInterface
     public function send(RawMessage $message, ?Envelope $envelope = null): void
     {
         if ($this->throwOnSend) {
-            throw new TransportException('Simulated transport failure for testing.');
+            throw new TransportException('Simulated transport failure for testing.', 1765281001);
         }
 
         if ($message instanceof Email) {

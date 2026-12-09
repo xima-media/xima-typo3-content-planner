@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Xima\XimaTypo3ContentPlanner\Service\Notification\Digest;
 
 use Doctrine\DBAL\Exception;
+use JsonException;
 use Psr\Log\{LoggerAwareInterface, LoggerAwareTrait};
 use TYPO3\CMS\Core\Localization\{LanguageService, LanguageServiceFactory};
 use TYPO3\CMS\Core\Mail\MailerInterface;
@@ -208,7 +209,11 @@ final class DigestService implements LoggerAwareInterface
     private function decodeRow(array $row): array
     {
         $payload = $row['payload'] ?? null;
-        $decoded = is_string($payload) && '' !== $payload ? json_decode($payload, true) : null;
+        try {
+            $decoded = is_string($payload) && '' !== $payload ? json_decode($payload, true, 512, \JSON_THROW_ON_ERROR) : null;
+        } catch (JsonException) {
+            $decoded = null;
+        }
         $row['payload'] = is_array($decoded) ? $decoded : [];
 
         return $row;

@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Xima\XimaTypo3ContentPlanner\Domain\Repository;
 
 use Doctrine\DBAL\Exception;
+use JsonException;
 use TYPO3\CMS\Core\Database\{Connection, ConnectionPool};
 use Xima\XimaTypo3ContentPlanner\Configuration;
 
@@ -62,7 +63,11 @@ class AssignmentHistoryRepository
             ->fetchAllAssociative();
 
         foreach ($rows as $row) {
-            $history = json_decode((string) $row['history_data'], true);
+            try {
+                $history = json_decode((string) $row['history_data'], true, 512, \JSON_THROW_ON_ERROR);
+            } catch (JsonException) {
+                continue;
+            }
             $newAssignee = is_array($history) ? ($history['newRecord'][Configuration::FIELD_ASSIGNEE] ?? null) : null;
             if (null !== $newAssignee && (int) $newAssignee === $assignee) {
                 return ['timestamp' => (int) $row['tstamp'], 'userUid' => (int) $row['userid']];

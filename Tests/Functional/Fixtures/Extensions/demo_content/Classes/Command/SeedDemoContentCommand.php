@@ -343,6 +343,6 @@ final class SeedDemoContentCommand extends Command
             return;
         }
 
-        throw new RuntimeException(sprintf('Seeding demo content failed while %s: %s', $action, implode('; ', $dataHandler->errorLog)));
+        throw new RuntimeException(sprintf('Seeding demo content failed while %s: %s', $action, implode('; ', $dataHandler->errorLog)), 1765281002);
     }
 }

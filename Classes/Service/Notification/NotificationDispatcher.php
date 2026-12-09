@@ -16,6 +16,7 @@ namespace Xima\XimaTypo3ContentPlanner\Service\Notification;
 use Doctrine\DBAL\Exception;
 use Psr\Log\{LoggerAwareInterface, LoggerAwareTrait};
 use Throwable;
+use TYPO3\CMS\Core\Context\Context;
 use Xima\XimaTypo3ContentPlanner\Domain\Model\{Notification, NotificationEventType, NotificationReason};
 use Xima\XimaTypo3ContentPlanner\Domain\Repository\BackendUserRepository;
 use Xima\XimaTypo3ContentPlanner\Service\WatcherService;
@@ -47,8 +48,7 @@ class NotificationDispatcher implements LoggerAwareInterface
         private readonly WatcherService $watcherService,
         private readonly NotificationSuppressionState $suppressionState,
         private readonly BackendUserRepository $backendUserRepository,
-        private readonly iterable $channels,
-    ) {}
+        private readonly iterable $channels, private readonly Context $context) {}
 
     /**
      * @param array<string, mixed> $payload
@@ -76,7 +76,7 @@ class NotificationDispatcher implements LoggerAwareInterface
         // land, keeps being written to.
         $activeRecipients = array_flip($this->backendUserRepository->filterActiveUids(array_keys($watchers)));
 
-        $crdate = time();
+        $crdate = (int) $this->context->getPropertyFromAspect('date', 'timestamp');
         foreach ($watchers as $recipientUid => $source) {
             if ($recipientUid === $actorUid || !isset($activeRecipients[$recipientUid])) {
                 continue;
@@ -154,7 +154,7 @@ class NotificationDispatcher implements LoggerAwareInterface
             $actorUid,
             NotificationReason::Mentioned,
             $payload,
-            time(),
+            (int) $this->context->getPropertyFromAspect('date', 'timestamp'),
         );
 
         foreach ($this->channels as $channel) {

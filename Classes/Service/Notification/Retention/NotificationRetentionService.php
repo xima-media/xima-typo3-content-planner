@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Xima\XimaTypo3ContentPlanner\Service\Notification\Retention;
 
 use Doctrine\DBAL\Exception;
+use TYPO3\CMS\Core\Context\Context;
 use Xima\XimaTypo3ContentPlanner\Domain\Model\Dto\RetentionRunResult;
 use Xima\XimaTypo3ContentPlanner\Domain\Repository\{BackendUserRepository, ImmediateEmailQueueRepository, NotificationRepository, RecordRepository, WatcherRepository};
 
@@ -55,15 +56,14 @@ final readonly class NotificationRetentionService
         private WatcherRepository $watcherRepository,
         private RecordRepository $recordRepository,
         private BackendUserRepository $backendUserRepository,
-        private ImmediateEmailQueueRepository $immediateEmailQueueRepository,
-    ) {}
+        private ImmediateEmailQueueRepository $immediateEmailQueueRepository, private Context $context) {}
 
     /**
      * @throws Exception
      */
     public function run(int $readRetentionDays, int $unreadRetentionDays, bool $dryRun): RetentionRunResult
     {
-        $now = time();
+        $now = (int) $this->context->getPropertyFromAspect('date', 'timestamp');
 
         $readDeleted = $this->notificationRepository->deleteOlderThan(
             true,

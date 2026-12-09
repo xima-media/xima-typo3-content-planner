@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Xima\XimaTypo3ContentPlanner\Tests\Functional\Service\Notification\Immediate;
 
 use PHPUnit\Framework\Attributes\Test;
+use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
 use Xima\XimaTypo3ContentPlanner\Configuration;
@@ -68,6 +69,7 @@ final class ImmediateEmailServiceTest extends AbstractFunctionalTestCase
             $this->get(RecordRepository::class),
             $this->get(RecipientAccessChecker::class),
             new ImmediateEmailRecipientEligibility(),
+            $this->get(Context::class),
         );
     }
 

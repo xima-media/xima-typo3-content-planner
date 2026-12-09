@@ -15,6 +15,7 @@ namespace Xima\XimaTypo3ContentPlanner\Domain\Repository;
 
 use Doctrine\DBAL\Exception;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
+use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Database\{Connection, ConnectionPool};
 use TYPO3\CMS\Core\Database\Query\QueryBuilder;
 use Xima\XimaTypo3ContentPlanner\Configuration;
@@ -54,7 +55,7 @@ class WatcherRepository
      */
     private const DELETE_CHUNK_SIZE = 500;
 
-    public function __construct(private readonly ConnectionPool $connectionPool) {}
+    public function __construct(private readonly ConnectionPool $connectionPool, private readonly Context $context) {}
 
     /**
      * @return array<string, mixed>|false
@@ -135,7 +136,7 @@ class WatcherRepository
         $updated = $queryBuilder
             ->update(Configuration::TABLE_WATCHER)
             ->set('source', $source->value)
-            ->set('tstamp', time())
+            ->set('tstamp', (int) $this->context->getPropertyFromAspect('date', 'timestamp'))
             ->where(
                 $queryBuilder->expr()->eq('tablename', $queryBuilder->createNamedParameter($table)),
                 $queryBuilder->expr()->eq('record_uid', $queryBuilder->createNamedParameter($uid, Connection::PARAM_INT)),
@@ -389,7 +390,7 @@ class WatcherRepository
             ->update(Configuration::TABLE_WATCHER)
             ->set('mode', $mode->value)
             ->set('source', $source->value)
-            ->set('tstamp', time())
+            ->set('tstamp', (int) $this->context->getPropertyFromAspect('date', 'timestamp'))
             ->where(
                 $queryBuilder->expr()->eq('uid', $queryBuilder->createNamedParameter($watcherUid, Connection::PARAM_INT)),
             )
@@ -401,7 +402,7 @@ class WatcherRepository
      */
     private function insertRow(string $table, int $uid, int $beUser, WatchMode $mode, WatchSource $source): void
     {
-        $now = time();
+        $now = (int) $this->context->getPropertyFromAspect('date', 'timestamp');
         $this->connectionPool->getQueryBuilderForTable(Configuration::TABLE_WATCHER)
             ->insert(Configuration::TABLE_WATCHER)
             ->values([

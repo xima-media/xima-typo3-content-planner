@@ -14,6 +14,8 @@ declare(strict_types=1);
 namespace Xima\XimaTypo3ContentPlanner\Service\Notification\Immediate;
 
 use Doctrine\DBAL\Exception;
+use JsonException;
+use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Localization\{LanguageService, LanguageServiceFactory};
 use TYPO3\CMS\Core\Mail\MailerInterface;
 use Xima\XimaTypo3ContentPlanner\Configuration;
@@ -52,7 +54,7 @@ class ImmediateEmailService
      * 15 minutes - issue #306's "simple throttle" acceptance criterion. Anchored on the queue's
      * own `sent_at` column rather than injected, mirroring how
      * {@see \Xima\XimaTypo3ContentPlanner\Service\Notification\Retention\NotificationRetentionService}
-     * compares stored timestamps against a plain `time()` call.
+     * compares stored timestamps against a plain `(int) $this->context->getPropertyFromAspect('date', 'timestamp')` call.
      */
     private const THROTTLE_WINDOW_SECONDS = 900;
 
@@ -84,8 +86,7 @@ class ImmediateEmailService
         private readonly LanguageServiceFactory $languageServiceFactory,
         private readonly RecordRepository $recordRepository,
         private readonly RecipientAccessChecker $accessChecker,
-        private readonly ImmediateEmailRecipientEligibility $eligibility,
-    ) {}
+        private readonly ImmediateEmailRecipientEligibility $eligibility, private readonly Context $context) {}
 
     /**
      * @param array<string, mixed> $recipient be_users row, already validated eligible by the
@@ -142,13 +143,13 @@ class ImmediateEmailService
     {
         $lastSentAt = $this->queueRepository->findLastSentAt($backendUserUid, $table, $recordUid);
 
-        if (null !== $lastSentAt && (time() - $lastSentAt) < self::THROTTLE_WINDOW_SECONDS) {
+        if (null !== $lastSentAt && ((int) $this->context->getPropertyFromAspect('date', 'timestamp') - $lastSentAt) < self::THROTTLE_WINDOW_SECONDS) {
             // Still inside the throttle window: queued, flushed together with this event the
             // next time one arrives after the window has passed (or by flushDueQueues()).
             return false;
         }
 
-        $sentInWindow = $this->queueRepository->countSentSince($backendUserUid, time() - self::GLOBAL_LIMIT_WINDOW_SECONDS);
+        $sentInWindow = $this->queueRepository->countSentSince($backendUserUid, (int) $this->context->getPropertyFromAspect('date', 'timestamp') - self::GLOBAL_LIMIT_WINDOW_SECONDS);
 
         if ($sentInWindow >= self::GLOBAL_LIMIT_PER_WINDOW) {
             return false;
@@ -184,7 +185,7 @@ class ImmediateEmailService
         // never a superset it merely observed. A transport failure below leaves the claim in
         // place; it becomes reclaimable once CLAIM_LEASE_SECONDS has passed, so the mail is
         // retried rather than silently dropped.
-        $claimedRows = $this->queueRepository->claimPending($uids, time() - self::CLAIM_LEASE_SECONDS);
+        $claimedRows = $this->queueRepository->claimPending($uids, (int) $this->context->getPropertyFromAspect('date', 'timestamp') - self::CLAIM_LEASE_SECONDS);
 
         if ([] === $claimedRows) {
             return false;
@@ -193,7 +194,7 @@ class ImmediateEmailService
         $this->sendInRecipientLanguage($recipient, $claimedRows);
 
         $claimedUids = array_map(static fn (array $row): int => (int) $row['uid'], $claimedRows);
-        $this->queueRepository->markSent($claimedUids, time());
+        $this->queueRepository->markSent($claimedUids, (int) $this->context->getPropertyFromAspect('date', 'timestamp'));
 
         return true;
     }
@@ -251,7 +252,11 @@ class ImmediateEmailService
     private function decodeRow(array $row): array
     {
         $payload = $row['payload'] ?? null;
-        $decoded = is_string($payload) && '' !== $payload ? json_decode($payload, true) : null;
+        try {
+            $decoded = is_string($payload) && '' !== $payload ? json_decode($payload, true, 512, \JSON_THROW_ON_ERROR) : null;
+        } catch (JsonException) {
+            $decoded = null;
+        }
         $row['payload'] = is_array($decoded) ? $decoded : [];
 
         return $row;

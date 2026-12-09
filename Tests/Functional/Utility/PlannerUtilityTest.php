@@ -23,8 +23,6 @@ use Xima\XimaTypo3ContentPlanner\Domain\Repository\{CommentRepository, RecordRep
 use Xima\XimaTypo3ContentPlanner\Tests\Functional\AbstractFunctionalTestCase;
 use Xima\XimaTypo3ContentPlanner\Utility\PlannerUtility;
 
-use function count;
-
 /**
  * PlannerUtilityTest.
  *

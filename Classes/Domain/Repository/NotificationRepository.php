@@ -14,6 +14,8 @@ declare(strict_types=1);
 namespace Xima\XimaTypo3ContentPlanner\Domain\Repository;
 
 use Doctrine\DBAL\Exception;
+use JsonException;
+use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Database\{Connection, ConnectionPool};
 use TYPO3\CMS\Core\Database\Query\QueryBuilder;
 use Xima\XimaTypo3ContentPlanner\Configuration;
@@ -50,7 +52,7 @@ class NotificationRepository
      */
     private const DELETE_CHUNK_SIZE = 500;
 
-    public function __construct(private readonly ConnectionPool $connectionPool) {}
+    public function __construct(private readonly ConnectionPool $connectionPool, private readonly Context $context) {}
 
     /**
      * @throws Exception
@@ -212,7 +214,7 @@ class NotificationRepository
 
         $affected = $queryBuilder
             ->update(Configuration::TABLE_NOTIFICATION)
-            ->set('read_at', time())
+            ->set('read_at', (int) $this->context->getPropertyFromAspect('date', 'timestamp'))
             ->where(
                 $queryBuilder->expr()->eq('uid', $queryBuilder->createNamedParameter($uid, Connection::PARAM_INT)),
                 $queryBuilder->expr()->eq(
@@ -303,7 +305,7 @@ class NotificationRepository
 
         return $queryBuilder
             ->update(Configuration::TABLE_NOTIFICATION)
-            ->set('digested_at', time())
+            ->set('digested_at', (int) $this->context->getPropertyFromAspect('date', 'timestamp'))
             ->where(
                 $queryBuilder->expr()->in('uid', $queryBuilder->createNamedParameter($uids, Connection::PARAM_INT_ARRAY)),
                 $queryBuilder->expr()->eq(
@@ -324,7 +326,7 @@ class NotificationRepository
 
         return $queryBuilder
             ->update(Configuration::TABLE_NOTIFICATION)
-            ->set('read_at', time())
+            ->set('read_at', (int) $this->context->getPropertyFromAspect('date', 'timestamp'))
             ->where(
                 $queryBuilder->expr()->eq(
                     'backend_user',
@@ -445,7 +447,11 @@ class NotificationRepository
      */
     private function mergeIntoExistingContentChangeRow(int $uid, mixed $existingPayload, Notification $notification): bool
     {
-        $decoded = is_string($existingPayload) && '' !== $existingPayload ? json_decode($existingPayload, true) : [];
+        try {
+            $decoded = is_string($existingPayload) && '' !== $existingPayload ? json_decode($existingPayload, true, 512, \JSON_THROW_ON_ERROR) : [];
+        } catch (JsonException) {
+            $decoded = [];
+        }
         $merged = ContentChangePayloadMerger::merge(is_array($decoded) ? $decoded : [], $notification->getPayload());
 
         $queryBuilder = $this->connectionPool->getQueryBuilderForTable(Configuration::TABLE_NOTIFICATION);

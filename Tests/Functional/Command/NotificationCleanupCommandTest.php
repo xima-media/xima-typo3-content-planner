@@ -16,6 +16,7 @@ namespace Xima\XimaTypo3ContentPlanner\Tests\Functional\Command;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
+use TYPO3\CMS\Core\Context\Context;
 use Xima\XimaTypo3ContentPlanner\Command\NotificationCleanupCommand;
 use Xima\XimaTypo3ContentPlanner\Configuration;
 use Xima\XimaTypo3ContentPlanner\Domain\Model\{Notification, NotificationEventType, NotificationReason, WatchMode, WatchSource};
@@ -65,6 +66,7 @@ final class NotificationCleanupCommandTest extends AbstractFunctionalTestCase
             $this->get(RecordRepository::class),
             $this->get(BackendUserRepository::class),
             $this->get(ImmediateEmailQueueRepository::class),
+            $this->get(Context::class),
         );
 
         $command = new NotificationCleanupCommand($retentionService);

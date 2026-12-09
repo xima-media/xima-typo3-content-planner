@@ -13,8 +13,10 @@ declare(strict_types=1);
 
 namespace Xima\XimaTypo3ContentPlanner\Tests\Unit\Service\Notification;
 
+use DateTimeImmutable;
 use PHPUnit\Framework\Attributes\{DataProvider, Test};
 use PHPUnit\Framework\TestCase;
+use TYPO3\CMS\Core\Context\{Context, DateTimeAspect};
 use Xima\XimaTypo3ContentPlanner\Domain\Repository\{BackendUserRepository, NotificationRepository, RecordRepository};
 use Xima\XimaTypo3ContentPlanner\Service\Notification\{NotificationCenterDataProvider, NotificationSentenceBuilder};
 
@@ -57,6 +59,7 @@ final class NotificationCenterDataProviderTest extends TestCase
             $this->createMock(RecordRepository::class),
             $this->createMock(BackendUserRepository::class),
             $this->createMock(NotificationSentenceBuilder::class),
+            $this->createContext(),
         );
 
         self::assertSame($expectedLabel, $subject->getUnreadBadgeLabel(5));
@@ -73,6 +76,7 @@ final class NotificationCenterDataProviderTest extends TestCase
             $this->createMock(RecordRepository::class),
             $this->createMock(BackendUserRepository::class),
             $this->createMock(NotificationSentenceBuilder::class),
+            $this->createContext(),
         );
 
         self::assertSame(42, $subject->getUnreadCount(7));
@@ -89,8 +93,17 @@ final class NotificationCenterDataProviderTest extends TestCase
             $this->createMock(RecordRepository::class),
             $this->createMock(BackendUserRepository::class),
             $this->createMock(NotificationSentenceBuilder::class),
+            $this->createContext(),
         );
 
         self::assertSame([], $subject->getLatestForDropdown(3));
+    }
+
+    private function createContext(): Context
+    {
+        $context = new Context();
+        $context->setAspect('date', new DateTimeAspect(new DateTimeImmutable()));
+
+        return $context;
     }
 }
