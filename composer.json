@@ -81,7 +81,7 @@
 			},
 			"cms-package-dir": "{$vendor-dir}/typo3/cms",
 			"extension-key": "xima_typo3_content_planner",
-			"version": "2.6.0",
+			"version": "2.6.1",
 			"web-dir": "public"
 		}
 	},
