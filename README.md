@@ -5,21 +5,20 @@
 # TYPO3 extension `xima_typo3_content_planner`
 
 [![Latest Stable Version](https://typo3-badges.dev/badge/xima_typo3_content_planner/version/shields.svg)](https://extensions.typo3.org/extension/xima_typo3_content_planner)
-![TYPO3](https://img.shields.io/badge/TYPO3-13.4%20%7C%2014.3-orange.svg)
+[![Supported TYPO3 versions](https://typo3-badges.dev/badge/xima_typo3_content_planner/typo3/shields.svg)](https://extensions.typo3.org/extension/xima_typo3_content_planner)
 [![Supported PHP Versions](https://img.shields.io/packagist/dependency-v/xima/xima-typo3-content-planner/php?logo=php)](https://packagist.org/packages/xima/xima-typo3-content-planner)
-[![Coverage](https://img.shields.io/coverallsCoverage/github/xima-media/xima-typo3-content-planner?logo=coveralls)](https://coveralls.io/github/xima-media/xima-typo3-content-planner)
+[![Coverage](https://coveralls.io/repos/github/xima-media/xima-typo3-content-planner/badge.svg?branch=main)](https://coveralls.io/github/xima-media/xima-typo3-content-planner)
 [![CGL](https://img.shields.io/github/actions/workflow/status/xima-media/xima-typo3-content-planner/cgl.yml?label=cgl&logo=github)](https://github.com/xima-media/xima-typo3-content-planner/actions/workflows/cgl.yml)
 [![Tests](https://img.shields.io/github/actions/workflow/status/xima-media/xima-typo3-content-planner/tests.yml?label=tests&logo=github)](https://github.com/xima-media/xima-typo3-content-planner/actions/workflows/tests.yml)
 [![License](https://poser.pugx.org/xima/xima-typo3-content-planner/license)](LICENSE.md)
 
 </div>
 
-This TYPO3 extension adds content planning capabilities to the TYPO3 backend: assign a **status** to pages (and other records), **assign** responsible editors and leave **comments** with todos — all directly in the page tree, record list and file list.
-
-> [!NOTE]
-> Ideal for content migrations, editorial workflows or any process where you need to track who is working on what.
+This TYPO3 extension adds a status, responsible editors and comments with todos to pages and other records in the backend.
 
 ![Page](./Documentation/Images/page.jpg)
+
+TYPO3 has no built-in way to see which pages are still in progress, who is responsible and what is left to do, so teams track this in spreadsheets or tickets outside the backend. This extension keeps that information on the record itself and shows it in the page tree, the record list and the file list, which fits content migrations and editorial workflows.
 
 ## ✨ Features
 
@@ -55,10 +54,10 @@ This TYPO3 extension adds content planning capabilities to the TYPO3 backend: as
 
 ### Requirements
 
-* TYPO3 13.4 LTS & 14.3+
-* PHP 8.2+
+* TYPO3 13.4 LTS or 14.3 LTS
+* PHP 8.2, 8.3, 8.4, 8.5, or 8.6
 
-### Supports
+### Compatibility
 
 | **Version** | **TYPO3** | **PHP** |
 |-------------|-----------|---------|
@@ -76,12 +75,11 @@ composer require xima/xima-typo3-content-planner
 
 ### TER
 
-[![TER version](https://typo3-badges.dev/badge/xima_typo3_content_planner/version/shields.svg)](https://extensions.typo3.org/extension/xima_typo3_content_planner)
 [![TER downloads](https://typo3-badges.dev/badge/xima_typo3_content_planner/downloads/shields.svg)](https://extensions.typo3.org/extension/xima_typo3_content_planner)
 
 Download the zip file from [TYPO3 extension repository (TER)](https://extensions.typo3.org/extension/xima_typo3_content_planner).
 
-## 📂 Setup
+### Setup
 
 After the installation, update the database schema and setup the extension:
 
@@ -106,7 +104,11 @@ ones older than 90 days by default (both configurable in the extension configura
 watcher/notification rows for deleted records or deleted/disabled backend users. Add `--dry-run`
 to either command to preview its effect without changing anything.
 
-## 📙 Documentation
+## 🚀 Quick start
+
+After the setup, open a page in the **Page** module and pick a status in the status dropdown of the module header. The status then shows in the page tree, and the same dropdown is available for records in the **List** module.
+
+## 📚 Documentation
 
 Please have a look at the
 [official extension documentation](https://docs.typo3.org/p/xima/xima-typo3-content-planner/main/en-us/Index.html).

@@ -292,12 +292,10 @@ final class DataHandlerHookTest extends AbstractFunctionalTestCase
         $dispatcher = $this->createMock(EventDispatcherInterface::class);
         $dispatcher->expects(self::once())
             ->method('dispatch')
-            ->with(self::callback(static function (CommentCreatedEvent $event): bool {
-                return 'pages' === $event->getTable()
-                    && 10 === $event->getRecordUid()
-                    && 42 === $event->getCommentUid()
-                    && 1 === $event->getAuthorUid();
-            }));
+            ->with(self::callback(static fn (CommentCreatedEvent $event): bool => 'pages' === $event->getTable()
+                && 10 === $event->getRecordUid()
+                && 42 === $event->getCommentUid()
+                && 1 === $event->getAuthorUid()));
 
         $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
         $dataHandler->substNEWwithIDs = ['NEW1' => 42];

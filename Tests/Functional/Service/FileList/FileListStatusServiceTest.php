@@ -114,7 +114,6 @@ final class FileListStatusServiceTest extends AbstractFunctionalTestCase
     private function invokeBuildFileCssRule(int $metaUid, Status $status, bool $isTilesView): string
     {
         $method = new ReflectionMethod($this->subject, 'buildFileCssRule');
-        $method->setAccessible(true);
 
         return $method->invoke($this->subject, $metaUid, $status, $isTilesView);
     }
@@ -122,7 +121,6 @@ final class FileListStatusServiceTest extends AbstractFunctionalTestCase
     private function invokeBuildFolderCssRule(string $combinedIdentifier, Status $status, bool $isTilesView): string
     {
         $method = new ReflectionMethod($this->subject, 'buildFolderCssRule');
-        $method->setAccessible(true);
 
         return $method->invoke($this->subject, $combinedIdentifier, $status, $isTilesView);
     }

@@ -1,10 +1,73 @@
-# TYPO3 v13. phpstan-v14.neon covers v14, CI runs both.
 includes:
-	- phpstan.base.neon
+	- %rootDir%/../../konradmichalik/phpstan-typo3-preset/phpstan.neon.dist
+	- %rootDir%/../../phpstan/phpstan-phpunit/extension.neon
+	- %rootDir%/../../phpstan/phpstan-phpunit/rules.neon
+	- %rootDir%/../../shipmonk/dead-code-detector/rules.neon
+	- %rootDir%/../../konradmichalik/phpstan-typo3-dead-code/rules.neon
+	# ttt comes from the root project, its rule flags direct changes of global state in tests
+	- ../../vendor/konradmichalik/ttt/extension.neon
 	- phpstan-baseline.neon
 
 parameters:
+	level: 8
+
+	scanDirectories:
+		- ../../vendor
+	# The dead code detector finds route targets, TCA callbacks and TypoScript through Configuration and ext_localconf.php.
+	paths:
+		- ../../Classes
+		- ../../Configuration
+		- ../../ext_localconf.php
+		- ../../Tests/Unit
+		- ../../Tests/Functional
+
 	excludePaths:
-		# TYPO3 v14 only - uses classes that don't exist in v13
+		- ../../Tests/Functional/Fixtures/Extensions/*/vendor (?)
+		- ../../Tests/Functional/Fixtures/Extensions/*/ext_emconf.php
+		# Names classes that cannot be autoloaded (v14 only widget, suggest-only pagetree facets), which the dead code detector's real autoloader trips over
+		- ../../Configuration/Services.php
+		# konradmichalik/typo3-pagetree-facets is suggest-only and never installed for PHPStan
+		- ../../Classes/Integration/PagetreeFacets/ContentPlannerFacet.php
+		- ../../Classes/Integration/PagetreeFacets/RegisterContentPlannerFacetListener.php
+		# TYPO3 v14 only, uses classes that do not exist in v13. phpstan-v14.neon analyses them
 		- ../../Classes/EventListener/AfterFileStorageTreeItemsPreparedListener.php
 		- ../../Classes/Widgets/ConfigurableContentStatusWidget.php
+
+	# Members used only by tests count as dead code.
+	shipmonkDeadCode:
+		usageExcluders:
+			tests:
+				enabled: true
+				devPaths:
+					- %currentWorkingDirectory%/../../Tests
+
+	# Project-specific rule exceptions go below this line, each with a comment explaining why.
+
+	ignoreErrors:
+		# Abstract test cases are extended by design.
+		-
+			identifier: ergebnis.finalInAbstractClass
+			path: ../../Tests/*
+		# The detector does not see the calls through these interfaces, they are made by BackendContentModifierMiddleware
+		# on the interface type and by AbstractSelectionService on its own implementations.
+		-
+			identifier: shipmonk.deadMethod
+			paths:
+				- ../../Classes/Service/ContentModifier/ModifierInterface.php
+				- ../../Classes/Service/SelectionBuilder/SelectionInterface.php
+		# Only called from RegisterContentPlannerFacetListener, which is excluded above.
+		-
+			identifier: shipmonk.deadMethod
+			path: ../../Classes/Utility/ExtensionUtility.php
+		# Constructor arguments of the abstract widget, part of the DI signature that subclasses pass through.
+		-
+			identifier: shipmonk.deadProperty.neverRead
+			path: ../../Classes/Widgets/AbstractWidget.php
+
+	typo3DeadCode:
+		markFluidAccess: true
+
+	typo3:
+		requestGetAttributeMapping:
+			routing: 'TYPO3\CMS\Backend\Routing\RouteResult'
+			route: 'TYPO3\CMS\Backend\Routing\Route'
