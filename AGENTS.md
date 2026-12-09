@@ -53,7 +53,7 @@ ddev composer test:coverage    # both suites, merged with phpcov into .Build/cov
 
 - Unit tests use `konradmichalik/ttt`, registered as PHPUnit extension in `phpunit.xml`. Set global state through its attributes, not by hand. Both PHPUnit configs fail on warnings and risky tests
 - Functional tests extend `Tests\Functional\AbstractFunctionalTestCase` (loads the extension, provides `loginBackendUser()` and `setUpBackendRequest()`). CSV fixtures live in `Fixtures/` subfolders.
-- `RecordRepository::findAllByFilter()` builds raw UNION SQL that is invalid on SQLite. Its tests skip on SQLite and run in CI against MySQL and MariaDB. Locally against the DDEV MariaDB: `ddev exec env typo3DatabaseDriver=mysqli typo3DatabaseHost=db typo3DatabaseUsername=root typo3DatabasePassword=root typo3DatabaseName=ft vendor/bin/phpunit -c phpunit.functional.xml`
+- `RecordFilterQuery` builds the records-module query on the state table with joins, so its tests run on SQLite too. Check query changes against MariaDB as well (grouping, sort expressions). Locally against the DDEV MariaDB: `ddev exec env typo3DatabaseDriver=mysqli typo3DatabaseHost=db typo3DatabaseUsername=root typo3DatabasePassword=root typo3DatabaseName=ft vendor/bin/phpunit -c phpunit.functional.xml`
 - The testing framework sets `ONLY_FULL_GROUP_BY` on MySQL and MariaDB, so `SELECT table.* ... GROUP BY uid` passes on SQLite but fails on MariaDB.
 - CI also runs CGL, a security workflow and OpenSSF Scorecard
 - CI (`.github/workflows/tests.yml`, reusable workflow) runs unit and functional tests on SQLite with PHP 8.2 to 8.6, TYPO3 13.4 and 14.3, highest and lowest dependencies, plus the functional suite on MySQL 8.4 and MariaDB 11.4 with PHP 8.5 and highest dependencies.

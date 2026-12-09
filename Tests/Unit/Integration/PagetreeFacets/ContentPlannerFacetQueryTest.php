@@ -15,6 +15,7 @@ namespace Xima\XimaTypo3ContentPlanner\Tests\Unit\Integration\PagetreeFacets;
 
 use PHPUnit\Framework\TestCase;
 use TYPO3\CMS\Core\Database\ConnectionPool;
+use Xima\XimaTypo3ContentPlanner\Domain\Repository\RecordStateRepository;
 use Xima\XimaTypo3ContentPlanner\Integration\PagetreeFacets\ContentPlannerFacetQuery;
 
 /**
@@ -29,7 +30,7 @@ final class ContentPlannerFacetQueryTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->subject = new ContentPlannerFacetQuery($this->createMock(ConnectionPool::class));
+        $this->subject = new ContentPlannerFacetQuery($this->createMock(ConnectionPool::class), self::createStub(RecordStateRepository::class));
     }
 
     public function testFilterAllowedStatusUidsIntersectsWhenAllowedListIsNotEmpty(): void

@@ -162,9 +162,11 @@ final class ContentPlannerFacetQueryTest extends AbstractFunctionalTestCase
     }
 
     #[Test]
-    public function resolveByCommentsNoneMatchesPagesWithZeroCommentCounter(): void
+    public function resolveByCommentsNoneMatchesPagesWithoutOpenComments(): void
     {
-        self::assertSame([3], $this->subject->resolveByComments(['none'], currentUserUid: 0, todoEnabled: false, includeContentElements: false));
+        $result = $this->subject->resolveByComments(['none'], currentUserUid: 0, todoEnabled: false, includeContentElements: false);
+        sort($result);
+        self::assertSame([1, 3], $result);
     }
 
     #[Test]

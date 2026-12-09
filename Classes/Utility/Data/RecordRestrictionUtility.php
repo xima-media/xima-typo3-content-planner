@@ -48,7 +48,7 @@ class RecordRestrictionUtility
     }
 
     /**
-     * Deleted/workspace restriction for QueryBuilder-based reads, mirroring buildLiveRestrictionSql().
+     * Deleted/workspace restriction for QueryBuilder-based reads.
      */
     public static function applyLiveRestrictions(QueryBuilder $queryBuilder, string $table): void
     {
@@ -57,25 +57,5 @@ class RecordRestrictionUtility
         }
 
         self::applyWorkspaceRestriction($queryBuilder, $table);
-    }
-
-    /**
-     * Deleted/workspace SQL fragment for raw UNION queries, e.g. " AND deleted = 0 AND t3ver_wsid = 0".
-     * Empty per condition when the table doesn't have that restriction.
-     */
-    public static function buildLiveRestrictionSql(string $table, string $alias = ''): string
-    {
-        $prefix = '' !== $alias ? $alias.'.' : '';
-        $sql = '';
-
-        if (self::hasDeletedRestriction($table)) {
-            $sql .= ' AND '.$prefix.'deleted = 0';
-        }
-
-        if (self::hasWorkspaceRestriction($table)) {
-            $sql .= ' AND '.$prefix.'t3ver_wsid = 0';
-        }
-
-        return $sql;
     }
 }

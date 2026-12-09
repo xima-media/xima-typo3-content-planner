@@ -176,12 +176,6 @@ parameters:
 			path: ../../Classes/Domain/Repository/RecordRepository.php
 
 		-
-			message: '#^Only booleans are allowed in an if condition, bool\|null given\.$#'
-			identifier: if.condNotBoolean
-			count: 1
-			path: ../../Classes/Domain/Repository/RecordRepository.php
-
-		-
 			message: '#^Property Xima\\XimaTypo3ContentPlanner\\Domain\\Repository\\StatusRepository\:\:\$runtimeStatusCache \(array\<int, Xima\\XimaTypo3ContentPlanner\\Domain\\Model\\Status\|null\>\) does not accept array\<int\|string, Xima\\XimaTypo3ContentPlanner\\Domain\\Model\\Status\|null\>\.$#'
 			identifier: assign.propertyType
 			count: 3
@@ -1339,12 +1333,6 @@ parameters:
 			identifier: ttt.directGlobalState
 			count: 1
 			path: ../Unit/Controller/FolderControllerTest.php
-
-		-
-			message: '#^Test changes global state directly\: GeneralUtility\:\:addInstance\(\)\.$#'
-			identifier: ttt.directGlobalState
-			count: 2
-			path: ../Unit/Domain/Repository/RecordRepositoryTest.php
 
 		-
 			message: '#^Call to static method PHPUnit\\Framework\\Assert\:\:assertSame\(\) with ''xima_typo3_content…'' and ''xima_typo3_content…'' will always evaluate to true\.$#'

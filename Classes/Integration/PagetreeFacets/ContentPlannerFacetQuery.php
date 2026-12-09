@@ -18,6 +18,7 @@ use TYPO3\CMS\Core\Database\{Connection, ConnectionPool};
 use TYPO3\CMS\Core\Database\Query\QueryBuilder;
 use TYPO3\CMS\Core\Database\Query\Restriction\DeletedRestriction;
 use Xima\XimaTypo3ContentPlanner\Configuration;
+use Xima\XimaTypo3ContentPlanner\Domain\Repository\RecordStateRepository;
 use Xima\XimaTypo3ContentPlanner\Utility\ExtensionUtility;
 
 use function array_diff;
@@ -46,7 +47,10 @@ use function intval;
  */
 final readonly class ContentPlannerFacetQuery
 {
-    public function __construct(private ConnectionPool $connectionPool) {}
+    public function __construct(
+        private ConnectionPool $connectionPool,
+        private RecordStateRepository $recordStates,
+    ) {}
 
     /**
      * @param list<int> $requestedUids
@@ -76,7 +80,7 @@ final readonly class ContentPlannerFacetQuery
             $values,
         ), static fn (?int $value): bool => null !== $value));
 
-        return $this->resolveFieldMatch(Configuration::FIELD_STATUS, $uids, $matchNone, $includeContentElements);
+        return $this->resolveStateMatch('status', $uids, $matchNone, $includeContentElements);
     }
 
     /**
@@ -96,7 +100,7 @@ final readonly class ContentPlannerFacetQuery
             }
         }
 
-        return $this->resolveFieldMatch(Configuration::FIELD_ASSIGNEE, array_values(array_unique($uids)), $matchNone, $includeContentElements);
+        return $this->resolveStateMatch('assignee', array_values(array_unique($uids)), $matchNone, $includeContentElements);
     }
 
     /**
@@ -118,7 +122,7 @@ final readonly class ContentPlannerFacetQuery
         $pageUidSets = [];
 
         if (in_array('none', $values, true)) {
-            $pageUidSets[] = $this->resolveFieldMatch(Configuration::FIELD_COMMENTS, [0], false, $includeContentElements);
+            $pageUidSets[] = $this->resolveWithoutOpenComments($includeContentElements);
         }
 
         $commentStates = array_values(array_diff($values, ['none']));
@@ -213,36 +217,59 @@ final readonly class ContentPlannerFacetQuery
     }
 
     /**
-     * @param list<int> $intValues
+     * @param 'status'|'assignee' $column
+     * @param list<int>           $intValues
      *
      * @return list<int> page uids
      */
-    private function resolveFieldMatch(string $field, array $intValues, bool $matchNull, bool $includeContentElements): array
+    private function resolveStateMatch(string $column, array $intValues, bool $matchNone, bool $includeContentElements): array
     {
-        if ([] === $intValues && !$matchNull) {
+        if ([] === $intValues && !$matchNone) {
             return [];
         }
 
-        $tables = $this->pageHostedTables($includeContentElements);
         $pageUidSets = [];
-        foreach ($tables as $table) {
+        foreach ($this->pageHostedTables($includeContentElements) as $table) {
             $pageUidSets[] = $this->fetchPageUidsForTable(
                 $table,
-                static function (QueryBuilder $queryBuilder) use ($field, $intValues, $matchNull): void {
+                function (QueryBuilder $queryBuilder) use ($table, $column, $intValues, $matchNone): void {
                     $conditions = [];
                     if ([] !== $intValues) {
-                        $conditions[] = $queryBuilder->expr()->in(
-                            $field,
-                            $queryBuilder->createNamedParameter($intValues, ArrayParameterType::INTEGER),
-                        );
+                        $conditions[] = $queryBuilder->expr()->in('uid', $this->recordStates->uidsSubSelect($queryBuilder, $table, $column, $intValues));
                     }
-                    if ($matchNull) {
-                        $conditions[] = $queryBuilder->expr()->or(
-                            $queryBuilder->expr()->isNull($field),
-                            $queryBuilder->expr()->eq($field, 0),
-                        );
+                    if ($matchNone) {
+                        $conditions[] = $queryBuilder->expr()->notIn('uid', $this->recordStates->uidsSubSelect($queryBuilder, $table, $column));
                     }
                     $queryBuilder->where($queryBuilder->expr()->or(...$conditions));
+                },
+            );
+        }
+
+        return array_values(array_unique(array_merge(...$pageUidSets)));
+    }
+
+    /**
+     * @return list<int> page uids
+     */
+    private function resolveWithoutOpenComments(bool $includeContentElements): array
+    {
+        $pageUidSets = [];
+        foreach ($this->pageHostedTables($includeContentElements) as $table) {
+            $pageUidSets[] = $this->fetchPageUidsForTable(
+                $table,
+                function (QueryBuilder $queryBuilder) use ($table): void {
+                    $comments = $this->connectionPool->getQueryBuilderForTable(Configuration::TABLE_COMMENT);
+                    $comments->getRestrictions()->removeAll();
+                    $openComments = $comments
+                        ->select('foreign_uid')
+                        ->from(Configuration::TABLE_COMMENT)
+                        ->where(
+                            $comments->expr()->eq('foreign_table', $queryBuilder->createNamedParameter($table)),
+                            $comments->expr()->eq('deleted', 0),
+                            $comments->expr()->eq('resolved_date', 0),
+                        )
+                        ->getSQL();
+                    $queryBuilder->where($queryBuilder->expr()->notIn('uid', $openComments));
                 },
             );
         }

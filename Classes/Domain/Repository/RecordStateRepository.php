@@ -81,10 +81,13 @@ class RecordStateRepository
     }
 
     /**
-     * Sub-select of the live uids of $table that carry a status. The parameters are created on
-     * the outer builder, which executes the statement.
+     * Sub-select of the record uids of $table that have $column set, or one of $values.
+     * The parameters are created on the outer builder, which executes the statement.
+     *
+     * @param 'status'|'assignee' $column
+     * @param list<int>|null      $values
      */
-    public function plannedUidsSubSelect(QueryBuilder $outer, string $table): string
+    public function uidsSubSelect(QueryBuilder $outer, string $table, string $column = 'status', ?array $values = null): string
     {
         $subQuery = $this->connectionPool->getQueryBuilderForTable(self::TABLE);
 
@@ -93,7 +96,9 @@ class RecordStateRepository
             ->from(self::TABLE)
             ->where(
                 $subQuery->expr()->eq('tablename', $outer->createNamedParameter($table)),
-                $subQuery->expr()->gt('status', $outer->createNamedParameter(0, Connection::PARAM_INT)),
+                null === $values
+                    ? $subQuery->expr()->gt($column, $outer->createNamedParameter(0, Connection::PARAM_INT))
+                    : $subQuery->expr()->in($column, $outer->createNamedParameter($values, ArrayParameterType::INTEGER)),
             )
             ->getSQL();
     }
