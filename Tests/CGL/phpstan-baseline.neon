@@ -80,36 +80,6 @@ parameters:
 			path: ../../Classes/Controller/ProxyController.php
 
 		-
-			message: '#^Cannot access offset ''uid'' on non\-empty\-array\<string, mixed\>\|true\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
-			path: ../../Classes/Controller/RecordController.php
-
-		-
-			message: '#^Only booleans are allowed in a negated boolean, array\<string, mixed\>\|bool\|null given\.$#'
-			identifier: booleanNot.exprNotBoolean
-			count: 3
-			path: ../../Classes/Controller/RecordController.php
-
-		-
-			message: '#^Parameter \#1 \$record of static method Xima\\XimaTypo3ContentPlanner\\Service\\Header\\InfoGenerator\:\:canUnassignRecord\(\) expects array\<string, mixed\>, array\<string, mixed\>\|true given\.$#'
-			identifier: argument.type
-			count: 1
-			path: ../../Classes/Controller/RecordController.php
-
-		-
-			message: '#^Parameter \#1 \$record of static method Xima\\XimaTypo3ContentPlanner\\Service\\Header\\InfoGenerator\:\:checkAssignToCurrentUser\(\) expects array\<string, mixed\>, array\<string, mixed\>\|true given\.$#'
-			identifier: argument.type
-			count: 1
-			path: ../../Classes/Controller/RecordController.php
-
-		-
-			message: '#^Parameter \#1 \$record of static method Xima\\XimaTypo3ContentPlanner\\Service\\Header\\InfoGenerator\:\:checkUnassign\(\) expects array\<string, mixed\>, array\<string, mixed\>\|true given\.$#'
-			identifier: argument.type
-			count: 1
-			path: ../../Classes/Controller/RecordController.php
-
-		-
 			message: '#^Unused Xima\\XimaTypo3ContentPlanner\\Domain\\Model\\BackendUser\:\:setHide \(all usages excluded by tests excluder\)$#'
 			identifier: shipmonk.deadMethod
 			count: 1
@@ -449,18 +419,6 @@ parameters:
 			path: ../../Classes/Service/ContentModifier/WebListModifier.php
 
 		-
-			message: '#^Method Xima\\XimaTypo3ContentPlanner\\Service\\Header\\InfoGenerator\:\:getComments\(\) should return array\<int, array\<string, mixed\>\> but returns array\<int, array\<string, mixed\>\|Xima\\XimaTypo3ContentPlanner\\Domain\\Model\\Dto\\CommentItem\>\.$#'
-			identifier: return.type
-			count: 1
-			path: ../../Classes/Service/Header/InfoGenerator.php
-
-		-
-			message: '#^Method Xima\\XimaTypo3ContentPlanner\\Service\\Header\\InfoGenerator\:\:getFolderComments\(\) should return array\<int, array\<string, mixed\>\> but returns array\<int, array\<string, mixed\>\|Xima\\XimaTypo3ContentPlanner\\Domain\\Model\\Dto\\CommentItem\>\.$#'
-			identifier: return.type
-			count: 1
-			path: ../../Classes/Service/Header/InfoGenerator.php
-
-		-
 			message: '#^Parameter \#3 \$table of method Xima\\XimaTypo3ContentPlanner\\Service\\Header\\InfoGenerator\:\:renderStatusHeaderContentView\(\) expects string, string\|null given\.$#'
 			identifier: argument.type
 			count: 1
@@ -495,12 +453,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: ../../Classes/Service/SelectionBuilder/DropDownSelectionService.php
-
-		-
-			message: '#^Method Xima\\XimaTypo3ContentPlanner\\Service\\SelectionBuilder\\ListSelectionService\:\:generateBulkSelection\(\) should return array\<string, string\> but returns array\<int\|string, mixed\>\.$#'
-			identifier: return.type
-			count: 1
-			path: ../../Classes/Service/SelectionBuilder/ListSelectionService.php
 
 		-
 			message: '#^Parameter \#1 \$table of method Xima\\XimaTypo3ContentPlanner\\Service\\SelectionBuilder\\AbstractSelectionService\:\:buildUriForStatusChange\(\) expects string, string\|null given\.$#'
@@ -993,24 +945,6 @@ parameters:
 			path: ../Functional/Hooks/DataHandlerHookTest.php
 
 		-
-			message: '#^Cannot access property \$data on array\<string, mixed\>\|Xima\\XimaTypo3ContentPlanner\\Domain\\Model\\Dto\\CommentItem\.$#'
-			identifier: property.nonObject
-			count: 8
-			path: ../Functional/Repository/CommentRepositoryTest.php
-
-		-
-			message: '#^Cannot call method getReplies\(\) on array\<string, mixed\>\|Xima\\XimaTypo3ContentPlanner\\Domain\\Model\\Dto\\CommentItem\.$#'
-			identifier: method.nonObject
-			count: 2
-			path: ../Functional/Repository/CommentRepositoryTest.php
-
-		-
-			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(array\<string, mixed\>\|Xima\\XimaTypo3ContentPlanner\\Domain\\Model\\Dto\\CommentItem\)\: mixed\)\|null, Closure\(Xima\\XimaTypo3ContentPlanner\\Domain\\Model\\Dto\\CommentItem\)\: int given\.$#'
-			identifier: argument.type
-			count: 2
-			path: ../Functional/Repository/CommentRepositoryTest.php
-
-		-
 			message: '#^Call to static method PHPUnit\\Framework\\Assert\:\:assertInstanceOf\(\) with ''Xima\\\\XimaTypo3ContentPlanner\\\\Domain\\\\Model\\\\Status'' and Xima\\XimaTypo3ContentPlanner\\Domain\\Model\\Status will always evaluate to true\.$#'
 			identifier: staticMethod.alreadyNarrowedType
 			count: 1
@@ -1044,12 +978,6 @@ parameters:
 			message: '#^Call to static method PHPUnit\\Framework\\Assert\:\:assertArrayHasKey\(\) with ''3'' and \*NEVER\* will always evaluate to true\.$#'
 			identifier: staticMethod.alreadyNarrowedType
 			count: 2
-			path: ../Functional/Service/SelectionBuilder/ContextMenuSelectionServiceTest.php
-
-		-
-			message: '#^Offset ''1'' does not exist on non\-empty\-array\<string, mixed\>\.$#'
-			identifier: offsetAccess.notFound
-			count: 1
 			path: ../Functional/Service/SelectionBuilder/ContextMenuSelectionServiceTest.php
 
 		-
@@ -1163,7 +1091,7 @@ parameters:
 		-
 			message: '#^Cannot call method getReplies\(\) on array\<string, mixed\>\|Xima\\XimaTypo3ContentPlanner\\Domain\\Model\\Dto\\CommentItem\.$#'
 			identifier: method.nonObject
-			count: 6
+			count: 2
 			path: ../Functional/Utility/PlannerUtilityTest.php
 
 		-
@@ -1182,12 +1110,6 @@ parameters:
 			message: '#^Parameter \#2 \$callback of function array_filter expects \(callable\(array\<string, mixed\>\|Xima\\XimaTypo3ContentPlanner\\Domain\\Model\\Dto\\CommentItem\)\: bool\)\|null, Closure\(Xima\\XimaTypo3ContentPlanner\\Domain\\Model\\Dto\\CommentItem\)\: bool given\.$#'
 			identifier: argument.type
 			count: 2
-			path: ../Functional/Utility/PlannerUtilityTest.php
-
-		-
-			message: '#^Parameter \#2 \$callback of function array_filter expects \(callable\(array\<string, mixed\>\|Xima\\XimaTypo3ContentPlanner\\Domain\\Model\\Dto\\CommentItem\)\: bool\)\|null, Closure\(array\)\: bool given\.$#'
-			identifier: argument.type
-			count: 1
 			path: ../Functional/Utility/PlannerUtilityTest.php
 
 		-
@@ -1456,54 +1378,6 @@ parameters:
 
 		-
 			message: '#^Call to static method PHPUnit\\Framework\\Assert\:\:assertNull\(\) with null will always evaluate to true\.$#'
-			identifier: staticMethod.alreadyNarrowedType
-			count: 1
-			path: ../Unit/Service/Header/HeaderModeTest.php
-
-		-
-			message: '#^Call to static method PHPUnit\\Framework\\Assert\:\:assertSame\(\) with ''edit'' and ''edit'' will always evaluate to true\.$#'
-			identifier: staticMethod.alreadyNarrowedType
-			count: 1
-			path: ../Unit/Service/Header/HeaderModeTest.php
-
-		-
-			message: '#^Call to static method PHPUnit\\Framework\\Assert\:\:assertSame\(\) with ''file_list'' and ''file_list'' will always evaluate to true\.$#'
-			identifier: staticMethod.alreadyNarrowedType
-			count: 1
-			path: ../Unit/Service/Header/HeaderModeTest.php
-
-		-
-			message: '#^Call to static method PHPUnit\\Framework\\Assert\:\:assertSame\(\) with ''web_layout'' and ''web_layout'' will always evaluate to true\.$#'
-			identifier: staticMethod.alreadyNarrowedType
-			count: 1
-			path: ../Unit/Service/Header/HeaderModeTest.php
-
-		-
-			message: '#^Call to static method PHPUnit\\Framework\\Assert\:\:assertSame\(\) with ''web_list'' and ''web_list'' will always evaluate to true\.$#'
-			identifier: staticMethod.alreadyNarrowedType
-			count: 1
-			path: ../Unit/Service/Header/HeaderModeTest.php
-
-		-
-			message: '#^Call to static method PHPUnit\\Framework\\Assert\:\:assertSame\(\) with Xima\\XimaTypo3ContentPlanner\\Service\\Header\\HeaderMode\:\:EDIT and Xima\\XimaTypo3ContentPlanner\\Service\\Header\\HeaderMode\:\:EDIT will always evaluate to true\.$#'
-			identifier: staticMethod.alreadyNarrowedType
-			count: 1
-			path: ../Unit/Service/Header/HeaderModeTest.php
-
-		-
-			message: '#^Call to static method PHPUnit\\Framework\\Assert\:\:assertSame\(\) with Xima\\XimaTypo3ContentPlanner\\Service\\Header\\HeaderMode\:\:FILE_LIST and Xima\\XimaTypo3ContentPlanner\\Service\\Header\\HeaderMode\:\:FILE_LIST will always evaluate to true\.$#'
-			identifier: staticMethod.alreadyNarrowedType
-			count: 1
-			path: ../Unit/Service/Header/HeaderModeTest.php
-
-		-
-			message: '#^Call to static method PHPUnit\\Framework\\Assert\:\:assertSame\(\) with Xima\\XimaTypo3ContentPlanner\\Service\\Header\\HeaderMode\:\:WEB_LAYOUT and Xima\\XimaTypo3ContentPlanner\\Service\\Header\\HeaderMode\:\:WEB_LAYOUT will always evaluate to true\.$#'
-			identifier: staticMethod.alreadyNarrowedType
-			count: 1
-			path: ../Unit/Service/Header/HeaderModeTest.php
-
-		-
-			message: '#^Call to static method PHPUnit\\Framework\\Assert\:\:assertSame\(\) with Xima\\XimaTypo3ContentPlanner\\Service\\Header\\HeaderMode\:\:WEB_LIST and Xima\\XimaTypo3ContentPlanner\\Service\\Header\\HeaderMode\:\:WEB_LIST will always evaluate to true\.$#'
 			identifier: staticMethod.alreadyNarrowedType
 			count: 1
 			path: ../Unit/Service/Header/HeaderModeTest.php
