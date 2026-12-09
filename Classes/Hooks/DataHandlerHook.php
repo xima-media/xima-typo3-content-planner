@@ -35,6 +35,7 @@ use Xima\XimaTypo3ContentPlanner\Utility\Security\{CommentCreationGuard, Permiss
 
 use function array_key_exists;
 use function is_array;
+use function is_int;
 use function is_string;
 use function strlen;
 
@@ -209,8 +210,8 @@ final readonly class DataHandlerHook // @phpstan-ignore complexity.classLike (al
 
         if ('new' === $status && ExtensionUtility::isRegisteredRecordTable($table)) {
             $newUid = $dataHandler->substNEWwithIDs[$id] ?? null;
-            if (MathUtility::canBeInterpretedAsInteger($newUid)) {
-                $this->recordStateService->mirror($table, (int) $newUid, $fieldArray);
+            if (is_int($newUid)) {
+                $this->recordStateService->mirror($table, $newUid, $fieldArray);
             }
         }
 
