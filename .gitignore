@@ -4,7 +4,6 @@
 .idea/
 .test/
 Configuration/TCA/Overrides/sys_category.php
-Configuration/TCA/Overrides/tt_content.php
 Documentation-GENERATED-temp/
 config/
 node_modules/
