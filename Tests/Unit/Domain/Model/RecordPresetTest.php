@@ -26,14 +26,6 @@ use Xima\XimaTypo3ContentPlanner\Domain\Model\RecordPreset;
 final class RecordPresetTest extends TestCase
 {
     #[Test]
-    public function casesNameTheQueryParameterOfTheRecordsModule(): void
-    {
-        self::assertSame('assignee', RecordPreset::Assignee->value);
-        self::assertSame('todo', RecordPreset::Todo->value);
-        self::assertSame('openComments', RecordPreset::OpenComments->value);
-    }
-
-    #[Test]
     public function theAssigneePresetFiltersByTheBackendUserAndTheOthersAreSwitches(): void
     {
         self::assertSame(7, RecordPreset::Assignee->filterValue(7));

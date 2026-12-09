@@ -270,6 +270,9 @@ final class EmailDigestCommandTest extends AbstractFunctionalTestCase
         self::assertSame([], $this->mailerSpy->sentMessages);
     }
 
+    /**
+     * @param list<int> $actorUids
+     */
     private function createContentChange(int $recipientUid, int $crdate, int $changeCount, array $actorUids, int $recordUid = 1): void
     {
         $this->notificationRepository->create(new Notification(

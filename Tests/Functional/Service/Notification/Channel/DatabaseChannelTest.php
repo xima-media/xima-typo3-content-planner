@@ -56,7 +56,7 @@ final class DatabaseChannelTest extends AbstractFunctionalTestCase
     {
         $this->subject->deliver($this->buildNotification());
 
-        self::assertSame(1, (int) $this->getConnectionPool()
+        self::assertSame(1, $this->getConnectionPool()
             ->getConnectionForTable(Configuration::TABLE_NOTIFICATION)
             ->count('*', Configuration::TABLE_NOTIFICATION, []));
     }

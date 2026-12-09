@@ -75,6 +75,8 @@ final class CommentFirstFlowManagerTest extends AbstractFunctionalTestCase
         $context = $this->subject->buildContext([Configuration::FIELD_STATUS => 0]);
 
         self::assertTrue($context['active']);
+        self::assertArrayHasKey('mode', $context);
+        self::assertArrayHasKey('defaultStatus', $context);
         self::assertSame('oneClick', $context['mode']);
         self::assertSame(1, $context['defaultStatus']['uid']);
         self::assertSame('Draft', $context['defaultStatus']['title']);
@@ -89,6 +91,8 @@ final class CommentFirstFlowManagerTest extends AbstractFunctionalTestCase
         $context = $this->subject->buildContext([Configuration::FIELD_STATUS => 0]);
 
         self::assertTrue($context['active']);
+        self::assertArrayHasKey('mode', $context);
+        self::assertArrayHasKey('statuses', $context);
         self::assertSame('picker', $context['mode']);
         self::assertCount(2, $context['statuses']);
     }

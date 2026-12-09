@@ -61,7 +61,7 @@ final class ContentCommentWidgetTest extends AbstractFunctionalTestCase
     {
         $this->importCSVDataSet(__DIR__.'/Provider/Fixtures/pages.csv');
         $this->importCSVDataSet(__DIR__.'/Provider/Fixtures/comments.csv');
-        $GLOBALS['BE_USER']->user['tx_ximatypo3contentplanner_hide'] = 1;
+        $this->currentBackendUser()->user['tx_ximatypo3contentplanner_hide'] = 1;
 
         $content = $this->createWidget()->renderWidgetContent();
 

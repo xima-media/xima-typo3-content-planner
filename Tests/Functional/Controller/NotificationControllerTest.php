@@ -163,6 +163,8 @@ final class NotificationControllerTest extends AbstractFunctionalTestCase
             ->select(['uid'], Configuration::TABLE_NOTIFICATION, [], [], ['uid' => 'DESC'])
             ->fetchAssociative();
 
+        self::assertIsArray($row);
+
         return (int) $row['uid'];
     }
 
@@ -172,6 +174,8 @@ final class NotificationControllerTest extends AbstractFunctionalTestCase
             ->getConnectionForTable(Configuration::TABLE_NOTIFICATION)
             ->select(['read_at'], Configuration::TABLE_NOTIFICATION, ['uid' => $uid])
             ->fetchAssociative();
+
+        self::assertIsArray($row);
 
         return null === $row['read_at'] ? null : (int) $row['read_at'];
     }

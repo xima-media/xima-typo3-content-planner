@@ -332,9 +332,6 @@ final class HistoryItemTest extends AbstractFunctionalTestCase
         self::assertSame('pages', $item->data['relatedRecordTablename']);
     }
 
-    /**
-     * @return array<string, mixed>
-     */
     #[Test]
     public function getRelatedRecordHidesCommentEntriesOnPagesTheUserCannotSee(): void
     {
@@ -413,6 +410,9 @@ final class HistoryItemTest extends AbstractFunctionalTestCase
         $GLOBALS['TYPO3_REQUEST'] = $request;
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     private function pageHistoryRow(): array
     {
         return [

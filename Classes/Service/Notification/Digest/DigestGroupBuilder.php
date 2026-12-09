@@ -68,7 +68,7 @@ final class DigestGroupBuilder
     private function buildGroup(array $rows, callable $assigneeLabelResolver): DigestRecordGroup
     {
         usort($rows, static fn (array $a, array $b): int => $a['crdate'] <=> $b['crdate']);
-        $latest = $rows[array_key_last($rows)];
+        $latest = $rows[count($rows) - 1];
 
         $statusEvents = $this->eventsOfType($rows, NotificationEventType::StatusChanged);
         $assigneeEvents = $this->eventsOfType($rows, NotificationEventType::Assigned);

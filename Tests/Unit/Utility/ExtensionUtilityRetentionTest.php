@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Xima\XimaTypo3ContentPlanner\Tests\Unit\Utility;
 
+use KonradMichalik\Ttt\Traits\ConfVarsSandbox;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Xima\XimaTypo3ContentPlanner\Configuration;
@@ -26,10 +27,7 @@ use Xima\XimaTypo3ContentPlanner\Utility\ExtensionUtility;
  */
 final class ExtensionUtilityRetentionTest extends TestCase
 {
-    protected function tearDown(): void
-    {
-        unset($GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS'][Configuration::EXT_KEY]);
-    }
+    use ConfVarsSandbox;
 
     #[Test]
     public function anExplicitZeroDoesNotTurnRetentionIntoDeleteEverything(): void
@@ -65,6 +63,6 @@ final class ExtensionUtilityRetentionTest extends TestCase
 
     private function setSetting(string $key, string $value): void
     {
-        $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS'][Configuration::EXT_KEY][$key] = $value;
+        $this->setTypo3ConfVars(['EXTENSIONS' => [Configuration::EXT_KEY => [$key => $value]]]);
     }
 }

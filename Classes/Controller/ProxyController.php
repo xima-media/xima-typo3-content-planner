@@ -22,6 +22,8 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Extbase\Mvc\Controller\ActionController;
 use Xima\XimaTypo3ContentPlanner\Configuration;
 
+use function is_array;
+
 /**
  * ProxyController.
  *
@@ -221,7 +223,7 @@ class ProxyController extends ActionController
         $messages = self::MESSAGES;
 
         foreach ($keys as $key) {
-            if (!isset($messages[$key])) {
+            if (!is_array($messages) || !isset($messages[$key])) {
                 return null;
             }
             $messages = $messages[$key];

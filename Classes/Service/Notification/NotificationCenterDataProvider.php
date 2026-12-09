@@ -16,6 +16,7 @@ namespace Xima\XimaTypo3ContentPlanner\Service\Notification;
 use Doctrine\DBAL\Exception;
 use JsonException;
 use TYPO3\CMS\Backend\Routing\Exception\RouteNotFoundException;
+use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Localization\LanguageService;
 use Xima\XimaTypo3ContentPlanner\Configuration;
 use Xima\XimaTypo3ContentPlanner\Domain\Model\Dto\{NotificationItem, StatusItem};
@@ -60,8 +61,7 @@ class NotificationCenterDataProvider
         private readonly NotificationRepository $notificationRepository,
         private readonly RecordRepository $recordRepository,
         private readonly BackendUserRepository $backendUserRepository,
-        private readonly NotificationSentenceBuilder $sentenceBuilder,
-    ) {}
+        private readonly NotificationSentenceBuilder $sentenceBuilder, private readonly Context $context) {}
 
     /**
      * @throws Exception
@@ -138,7 +138,7 @@ class NotificationCenterDataProvider
             $sentence['tagLabel'],
             $sentence['tagHighlight'],
             $sentence['forYou'],
-            date('Y-m-d', (int) $row['crdate']) === date('Y-m-d') ? 'today' : 'earlier',
+            date('Y-m-d', (int) $row['crdate']) === date('Y-m-d', (int) $this->context->getPropertyFromAspect('date', 'timestamp')) ? 'today' : 'earlier',
             $sentence['modalTab'],
         );
     }

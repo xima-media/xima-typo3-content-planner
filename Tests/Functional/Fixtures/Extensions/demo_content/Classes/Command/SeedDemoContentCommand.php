@@ -29,6 +29,7 @@ use Xima\XimaTypo3ContentPlanner\Domain\Repository\{BackendUserRepository, Statu
 use function array_map;
 use function array_merge;
 use function implode;
+use function is_array;
 use function sprintf;
 
 /**
@@ -82,12 +83,6 @@ final class SeedDemoContentCommand extends Command
     /** Reply to COMMENT_CONTENT, so the thread renders the "Add a reply..." composer row. */
     public const REPLY_COMMENT_CONTENT = '<p>Demo reply seeded for e2e tests.</p>';
 
-    private const DEMO_PAGE_TITLES = [
-        self::ROOT_PAGE_TITLE,
-        self::STATUS_PAGE_TITLE,
-        self::DRAFT_PAGE_TITLE,
-    ];
-
     public function __construct(
         private readonly ConnectionPool $connectionPool,
         private readonly StatusRepository $statusRepository,
@@ -115,7 +110,7 @@ final class SeedDemoContentCommand extends Command
         Bootstrap::initializeBackendAuthentication();
 
         $assignee = $this->backendUserRepository->findByUsername(self::ASSIGNEE_USERNAME);
-        if (false === $assignee) {
+        if (!is_array($assignee)) {
             $output->writeln(sprintf(
                 '<error>No backend user "%s" found. Provision this instance via `ddev install` before seeding.</error>',
                 self::ASSIGNEE_USERNAME,
@@ -343,6 +338,6 @@ final class SeedDemoContentCommand extends Command
             return;
         }
 
-        throw new RuntimeException(sprintf('Seeding demo content failed while %s: %s', $action, implode('; ', $dataHandler->errorLog)));
+        throw new RuntimeException(sprintf('Seeding demo content failed while %s: %s', $action, implode('; ', $dataHandler->errorLog)), 1765281002);
     }
 }

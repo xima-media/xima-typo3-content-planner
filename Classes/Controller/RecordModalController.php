@@ -99,7 +99,9 @@ final readonly class RecordModalController
             return new JsonResponse(['error' => 'Failed to change the status'], 500);
         }
 
-        return new JsonResponse($this->buildContext($table, $uid, $this->recordRepository->findByUid($table, $uid, true) ?: []));
+        $record = $this->recordRepository->findByUid($table, $uid, true);
+
+        return new JsonResponse($this->buildContext($table, $uid, is_array($record) ? $record : []));
     }
 
     /**
@@ -118,7 +120,7 @@ final readonly class RecordModalController
         }
 
         $record = $this->recordRepository->findByUid($table, $uid, true);
-        if (!$record) {
+        if (!is_array($record)) {
             return new JsonResponse(['error' => 'Record not found'], 404);
         }
 

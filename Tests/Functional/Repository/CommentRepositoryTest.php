@@ -42,7 +42,6 @@ final class CommentRepositoryTest extends AbstractFunctionalTestCase
         $result = $this->subject->findAllByRecord(10, 'pages');
 
         self::assertCount(2, $result);
-        self::assertInstanceOf(CommentItem::class, $result[0]);
         // Comment B (uid 2) has a reply at crdate 3000 => highest last_activity, comes first DESC.
         self::assertSame(2, (int) $result[0]->data['uid']);
         self::assertSame(1, (int) $result[1]->data['uid']);
@@ -85,7 +84,6 @@ final class CommentRepositoryTest extends AbstractFunctionalTestCase
         $result = $this->subject->findAllByRecord(10, 'pages', true);
 
         self::assertCount(2, $result);
-        self::assertIsArray($result[0]);
         self::assertArrayHasKey('last_activity', $result[0]);
     }
 

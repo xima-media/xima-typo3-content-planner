@@ -65,7 +65,6 @@ final class TreeControllerTest extends AbstractFunctionalTestCase
         $controller = (new ReflectionClass(TreeController::class))->newInstanceWithoutConstructor();
 
         $method = new ReflectionMethod($controller, 'initializePageTreeRepository');
-        $method->setAccessible(true);
 
         return $method->invoke($controller);
     }
@@ -76,7 +75,6 @@ final class TreeControllerTest extends AbstractFunctionalTestCase
     private function getFields(PageTreeRepository $repository): array
     {
         $property = new ReflectionProperty($repository, 'fields');
-        $property->setAccessible(true);
 
         return $property->getValue($repository);
     }
@@ -87,7 +85,6 @@ final class TreeControllerTest extends AbstractFunctionalTestCase
     private function getAdditionalQueryRestrictions(PageTreeRepository $repository): array
     {
         $property = new ReflectionProperty($repository, 'additionalQueryRestrictions');
-        $property->setAccessible(true);
 
         return $property->getValue($repository);
     }
@@ -95,7 +92,6 @@ final class TreeControllerTest extends AbstractFunctionalTestCase
     private function getAdditionalWhereClause(PageTreeRepository $repository): ?string
     {
         $property = new ReflectionProperty($repository, 'additionalWhereClause');
-        $property->setAccessible(true);
 
         return $property->getValue($repository);
     }

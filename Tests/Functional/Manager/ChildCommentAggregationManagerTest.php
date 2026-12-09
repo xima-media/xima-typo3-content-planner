@@ -89,6 +89,8 @@ final class ChildCommentAggregationManagerTest extends AbstractFunctionalTestCas
         $context = $this->subject->buildContext('pages', 1, true);
 
         self::assertTrue($context['active']);
+        self::assertArrayHasKey('items', $context);
+        self::assertArrayHasKey('hasMore', $context);
         self::assertCount(2, $context['items']);
         self::assertFalse($context['hasMore']);
 
@@ -111,6 +113,7 @@ final class ChildCommentAggregationManagerTest extends AbstractFunctionalTestCas
         $context = $this->subject->buildContext('pages', 1, true, false, 'DESC', true);
 
         self::assertTrue($context['active']);
+        self::assertArrayHasKey('items', $context);
         self::assertCount(1, $context['items']);
         self::assertSame(1, $context['count']);
         self::assertSame(1, (int) $context['items'][0]->data['uid']);

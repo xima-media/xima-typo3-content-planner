@@ -1,8 +1,26 @@
 parameters:
 	ignoreErrors:
 		-
-			message: '#^Class cognitive complexity is 41, keep it under 40$#'
-			identifier: complexity.classLike
+			message: '#^Argument of an invalid type array\<string, mixed\>\|true supplied for foreach, only iterables are supported\.$#'
+			identifier: foreach.nonIterable
+			count: 1
+			path: ../../Classes/Backend/ContextMenu/ItemProviders/StatusItemProvider.php
+
+		-
+			message: '#^Only booleans are allowed in a negated boolean, array\<string, mixed\>\|false given\.$#'
+			identifier: booleanNot.exprNotBoolean
+			count: 1
+			path: ../../Classes/Backend/ContextMenu/ItemProviders/StatusItemProvider.php
+
+		-
+			message: '#^Only booleans are allowed in a ternary operator condition, array\<string, mixed\>\|false given\.$#'
+			identifier: ternary.condNotBoolean
+			count: 1
+			path: ../../Classes/Backend/ContextMenu/ItemProviders/StatusItemProvider.php
+
+		-
+			message: '#^Only numeric types are allowed in \+, int\<0, max\>\|false given on the left side\.$#'
+			identifier: plus.leftNonNumeric
 			count: 1
 			path: ../../Classes/Backend/ContextMenu/ItemProviders/StatusItemProvider.php
 
@@ -25,82 +43,259 @@ parameters:
 			path: ../../Classes/Backend/ContextMenu/ItemProviders/StatusItemProvider.php
 
 		-
-			message: '#^Class cognitive complexity is 41, keep it under 40$#'
-			identifier: complexity.classLike
+			message: '#^Parameter \#2 \$offset of function array_slice expects int, int\<0, max\>\|false given\.$#'
+			identifier: argument.type
 			count: 1
-			path: ../../Classes/Controller/RecordController.php
+			path: ../../Classes/Backend/ContextMenu/ItemProviders/StatusItemProvider.php
 
 		-
-			message: '#^Unused Xima\\XimaTypo3ContentPlanner\\Domain\\Model\\Dto\\DigestRecordGroup\:\:getLatestCrdate$#'
+			message: '#^Call to function method_exists\(\) with ''TYPO3\\\\CMS\\\\Core\\\\Utility\\\\ExtensionManagementUtility'' and ''addUserSetting'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../Classes/Configuration.php
+			reportUnmatched: false
+
+		-
+			message: '#^Unused Xima\\XimaTypo3ContentPlanner\\Configuration\:\:EXT_NAME \(all usages excluded by tests excluder\)$#'
+			identifier: shipmonk.deadConstant
+			count: 1
+			path: ../../Classes/Configuration.php
+
+		-
+			message: '#^Cannot access offset ''identifier'' on array\|object\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: ../../Classes/Controller/FolderController.php
+
+		-
+			message: '#^Cannot access offset ''status'' on array\|object\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: ../../Classes/Controller/FolderController.php
+
+		-
+			message: '#^Method Xima\\XimaTypo3ContentPlanner\\Controller\\ProxyController\:\:getMessageByDotNotation\(\) should return array\<string, mixed\>\|null but returns array\<string, array\<string, array\<string, string\|TYPO3\\CMS\\Core\\Type\\ContextualFeedbackSeverity\>\|string\|TYPO3\\CMS\\Core\\Type\\ContextualFeedbackSeverity\>\|string\|TYPO3\\CMS\\Core\\Type\\ContextualFeedbackSeverity\>\|string\|TYPO3\\CMS\\Core\\Type\\ContextualFeedbackSeverity\:\:ERROR\|TYPO3\\CMS\\Core\\Type\\ContextualFeedbackSeverity\:\:NOTICE\|TYPO3\\CMS\\Core\\Type\\ContextualFeedbackSeverity\:\:OK\|TYPO3\\CMS\\Core\\Type\\ContextualFeedbackSeverity\:\:WARNING\.$#'
+			identifier: return.type
+			count: 1
+			path: ../../Classes/Controller/ProxyController.php
+
+		-
+			message: '#^Unused Xima\\XimaTypo3ContentPlanner\\Domain\\Model\\BackendUser\:\:setHide \(all usages excluded by tests excluder\)$#'
 			identifier: shipmonk.deadMethod
 			count: 1
-			path: ../../Classes/Domain/Model/Dto/DigestRecordGroup.php
+			path: ../../Classes/Domain/Model/BackendUser.php
 
 		-
-			message: '#^Unused Xima\\XimaTypo3ContentPlanner\\Domain\\Model\\Dto\\DigestRunResult\:\:getBackendUserUid$#'
+			message: '#^Unused Xima\\XimaTypo3ContentPlanner\\Domain\\Model\\BackendUser\:\:setLastMail \(all usages excluded by tests excluder\)$#'
 			identifier: shipmonk.deadMethod
 			count: 1
-			path: ../../Classes/Domain/Model/Dto/DigestRunResult.php
+			path: ../../Classes/Domain/Model/BackendUser.php
 
 		-
-			message: '#^Unused Xima\\XimaTypo3ContentPlanner\\Domain\\Model\\Dto\\DigestRunResult\:\:wasSent$#'
+			message: '#^Unused Xima\\XimaTypo3ContentPlanner\\Domain\\Model\\BackendUser\:\:setSubscribe \(all usages excluded by tests excluder\)$#'
 			identifier: shipmonk.deadMethod
 			count: 1
-			path: ../../Classes/Domain/Model/Dto/DigestRunResult.php
+			path: ../../Classes/Domain/Model/BackendUser.php
 
 		-
-			message: '#^Unused Xima\\XimaTypo3ContentPlanner\\Domain\\Model\\Dto\\RetentionRunResult\:\:getSentImmediateQueueRowsDeleted$#'
+			message: '#^Cannot access offset ''foreign_table'' on non\-empty\-array\<string, mixed\>\|true\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: ../../Classes/Domain/Model/Dto/HistoryItem.php
+
+		-
+			message: '#^Cannot access offset ''foreign_uid'' on non\-empty\-array\<string, mixed\>\|true\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: ../../Classes/Domain/Model/Dto/HistoryItem.php
+
+		-
+			message: '#^Cannot access offset ''tx_ximatypo3contentplanner_status'' on array\<string, mixed\>\|bool\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: ../../Classes/Domain/Model/Dto/HistoryItem.php
+
+		-
+			message: '#^Cannot access offset ''uid'' on array\<string, mixed\>\|bool\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: ../../Classes/Domain/Model/Dto/HistoryItem.php
+
+		-
+			message: '#^Method Xima\\XimaTypo3ContentPlanner\\Domain\\Model\\Dto\\HistoryItem\:\:getRelatedRecord\(\) should return array\<string, mixed\>\|bool but returns array\<string, mixed\>\|bool\|null\.$#'
+			identifier: return.type
+			count: 2
+			path: ../../Classes/Domain/Model/Dto/HistoryItem.php
+
+		-
+			message: '#^Only booleans are allowed in a negated boolean, array\<string, mixed\>\|bool given\.$#'
+			identifier: booleanNot.exprNotBoolean
+			count: 1
+			path: ../../Classes/Domain/Model/Dto/HistoryItem.php
+
+		-
+			message: '#^Parameter \#2 \$record of static method Xima\\XimaTypo3ContentPlanner\\Utility\\Security\\PermissionUtility\:\:checkAccessForRecord\(\) expects array\<string, mixed\>\|bool, array\<string, mixed\>\|bool\|null given\.$#'
+			identifier: argument.type
+			count: 2
+			path: ../../Classes/Domain/Model/Dto/HistoryItem.php
+
+		-
+			message: '#^Unused Xima\\XimaTypo3ContentPlanner\\Domain\\Model\\Dto\\HistoryItem\:\:getPid \(all usages excluded by tests excluder\)$#'
 			identifier: shipmonk.deadMethod
 			count: 1
-			path: ../../Classes/Domain/Model/Dto/RetentionRunResult.php
+			path: ../../Classes/Domain/Model/Dto/HistoryItem.php
 
 		-
-			message: '#^Calling json_decode\(\) is forbidden, Pass JSON_THROW_ON_ERROR, otherwise a parse error is indistinguishable from the literal null\.$#'
-			identifier: disallowed.function
-			count: 1
-			path: ../../Classes/Domain/Repository/AssignmentHistoryRepository.php
-
-		-
-			message: '#^Cognitive complexity for "Xima\\XimaTypo3ContentPlanner\\Domain\\Repository\\FolderStatusRepository\:\:findByCombinedIdentifiers\(\)" is 11, keep it under 10$#'
-			identifier: complexity.functionLike
+			message: '#^Only booleans are allowed in an if condition, array\<string, mixed\>\|false given\.$#'
+			identifier: if.condNotBoolean
 			count: 1
 			path: ../../Classes/Domain/Repository/FolderStatusRepository.php
 
 		-
-			message: '#^Calling time\(\) is forbidden, Read the date aspect instead\: \$context\-\>getPropertyFromAspect\(''date'', ''timestamp''\)\.$#'
-			identifier: disallowed.function
+			message: '#^Unused Xima\\XimaTypo3ContentPlanner\\Domain\\Repository\\FolderStatusRepository\:\:findByUid \(all usages excluded by tests excluder\)$#'
+			identifier: shipmonk.deadMethod
 			count: 1
-			path: ../../Classes/Domain/Repository/ImmediateEmailQueueRepository.php
+			path: ../../Classes/Domain/Repository/FolderStatusRepository.php
 
 		-
-			message: '#^Calling json_decode\(\) is forbidden, Pass JSON_THROW_ON_ERROR, otherwise a parse error is indistinguishable from the literal null\.$#'
-			identifier: disallowed.function
+			message: '#^Unused Xima\\XimaTypo3ContentPlanner\\Domain\\Repository\\FolderStatusRepository\:\:getCombinedIdentifier \(all usages excluded by tests excluder\)$#'
+			identifier: shipmonk.deadMethod
 			count: 1
-			path: ../../Classes/Domain/Repository/NotificationRepository.php
+			path: ../../Classes/Domain/Repository/FolderStatusRepository.php
 
 		-
-			message: '#^Calling time\(\) is forbidden, Read the date aspect instead\: \$context\-\>getPropertyFromAspect\(''date'', ''timestamp''\)\.$#'
-			identifier: disallowed.function
-			count: 3
-			path: ../../Classes/Domain/Repository/NotificationRepository.php
+			message: '#^Unused Xima\\XimaTypo3ContentPlanner\\Domain\\Repository\\FolderStatusRepository\:\:updateCommentsCount \(all usages excluded by tests excluder\)$#'
+			identifier: shipmonk.deadMethod
+			count: 1
+			path: ../../Classes/Domain/Repository/FolderStatusRepository.php
 
 		-
-			message: '#^Class cognitive complexity is 41, keep it under 40$#'
-			identifier: complexity.classLike
+			message: '#^Only booleans are allowed in an if condition, array\<string, mixed\>\|bool\|null given\.$#'
+			identifier: if.condNotBoolean
 			count: 1
 			path: ../../Classes/Domain/Repository/RecordRepository.php
 
 		-
-			message: '#^Calling time\(\) is forbidden, Read the date aspect instead\: \$context\-\>getPropertyFromAspect\(''date'', ''timestamp''\)\.$#'
-			identifier: disallowed.function
+			message: '#^Only booleans are allowed in an if condition, bool\|null given\.$#'
+			identifier: if.condNotBoolean
+			count: 1
+			path: ../../Classes/Domain/Repository/RecordRepository.php
+
+		-
+			message: '#^Property Xima\\XimaTypo3ContentPlanner\\Domain\\Repository\\StatusRepository\:\:\$runtimeStatusCache \(array\<int, Xima\\XimaTypo3ContentPlanner\\Domain\\Model\\Status\|null\>\) does not accept array\<int\|string, Xima\\XimaTypo3ContentPlanner\\Domain\\Model\\Status\|null\>\.$#'
+			identifier: assign.propertyType
 			count: 3
-			path: ../../Classes/Domain/Repository/WatcherRepository.php
+			path: ../../Classes/Domain/Repository/StatusRepository.php
+
+		-
+			message: '#^Unused Xima\\XimaTypo3ContentPlanner\\Domain\\Repository\\SysFileMetadataRepository\:\:findByUid \(all usages excluded by tests excluder\)$#'
+			identifier: shipmonk.deadMethod
+			count: 1
+			path: ../../Classes/Domain/Repository/SysFileMetadataRepository.php
+
+		-
+			message: '#^Unused Xima\\XimaTypo3ContentPlanner\\Domain\\Repository\\SysFileMetadataRepository\:\:updateStatus \(all usages excluded by tests excluder\)$#'
+			identifier: shipmonk.deadMethod
+			count: 1
+			path: ../../Classes/Domain/Repository/SysFileMetadataRepository.php
+
+		-
+			message: '#^Unused Xima\\XimaTypo3ContentPlanner\\Event\\PrepareStatusSelectionEvent\:\:NAME \(all usages excluded by tests excluder\)$#'
+			identifier: shipmonk.deadConstant
+			count: 1
+			path: ../../Classes/Event/PrepareStatusSelectionEvent.php
+
+		-
+			message: '#^Unused Xima\\XimaTypo3ContentPlanner\\Event\\StatusChangeEvent\:\:NAME \(all usages excluded by tests excluder\)$#'
+			identifier: shipmonk.deadConstant
+			count: 1
+			path: ../../Classes/Event/StatusChangeEvent.php
+
+		-
+			message: '#^Call to an undefined method object\:\:getItems\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: ../../Classes/EventListener/AfterFileStorageTreeItemsPreparedListener.php
+			reportUnmatched: false
+
+		-
+			message: '#^Call to an undefined method object\:\:setItems\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: ../../Classes/EventListener/AfterFileStorageTreeItemsPreparedListener.php
+			reportUnmatched: false
+
+		-
+			message: '#^Only booleans are allowed in a negated boolean, bool\|string given\.$#'
+			identifier: booleanNot.exprNotBoolean
+			count: 1
+			path: ../../Classes/EventListener/DrawBackendHeaderListener.php
+
+		-
+			message: '#^Parameter \#1 \$content of method TYPO3\\CMS\\Backend\\Controller\\Event\\ModifyPageLayoutContentEvent\:\:addHeaderContent\(\) expects string, string\|true given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../Classes/EventListener/DrawBackendHeaderListener.php
+
+		-
+			message: '#^Cannot access offset ''id'' on array\|object\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: ../../Classes/EventListener/ModifyButtonBarEventListener.php
+
+		-
+			message: '#^Only booleans are allowed in a negated boolean, array\<string, mixed\>\|bool\|null given\.$#'
+			identifier: booleanNot.exprNotBoolean
+			count: 1
+			path: ../../Classes/EventListener/ModifyButtonBarEventListener.php
+
+		-
+			message: '#^Parameter \#4 \$record of method Xima\\XimaTypo3ContentPlanner\\EventListener\\ModifyButtonBarEventListener\:\:addStatusDropdownButton\(\) expects array\<string, mixed\>, array\<string, mixed\>\|true given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../Classes/EventListener/ModifyButtonBarEventListener.php
+
+		-
+			message: '#^Call to an undefined method TYPO3\\CMS\\Backend\\RecordList\\Event\\ModifyRecordListRecordActionsEvent\:\:getTable\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: ../../Classes/EventListener/ModifyRecordListRecordActionsListener.php
+			reportUnmatched: false
+
+		-
+			message: '#^Instanceof between TYPO3\\CMS\\Core\\Domain\\RecordInterface and TYPO3\\CMS\\Core\\Domain\\RecordInterface will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 2
+			path: ../../Classes/EventListener/ModifyRecordListRecordActionsListener.php
+			reportUnmatched: false
 
 		-
 			message: '#^Instanceof between array and TYPO3\\CMS\\Core\\Domain\\RecordInterface will always evaluate to false\.$#'
 			identifier: instanceof.alwaysFalse
 			count: 2
 			path: ../../Classes/EventListener/ModifyRecordListRecordActionsListener.php
+			reportUnmatched: false
+
+		-
+			message: '#^Parameter \#1 \$action of method TYPO3\\CMS\\Backend\\RecordList\\Event\\ModifyRecordListRecordActionsEvent\:\:setAction\(\) expects TYPO3\\CMS\\Backend\\Template\\Components\\ComponentInterface\|null, string\|TYPO3\\CMS\\Backend\\Template\\Components\\Buttons\\DropDownButton given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../Classes/EventListener/ModifyRecordListRecordActionsListener.php
+			reportUnmatched: false
+
+		-
+			message: '#^Parameter \#1 \$action of method TYPO3\\CMS\\Backend\\RecordList\\Event\\ModifyRecordListRecordActionsEvent\:\:setAction\(\) expects string, string\|TYPO3\\CMS\\Backend\\Template\\Components\\Buttons\\DropDownButton given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../Classes/EventListener/ModifyRecordListRecordActionsListener.php
+			reportUnmatched: false
+
+		-
+			message: '#^Parameter \#3 \$group of method TYPO3\\CMS\\Backend\\RecordList\\Event\\ModifyRecordListRecordActionsEvent\:\:setAction\(\) expects TYPO3\\CMS\\Backend\\Template\\Components\\ActionGroup, string\|TYPO3\\CMS\\Backend\\Template\\Components\\ActionGroup\:\:primary given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../Classes/EventListener/ModifyRecordListRecordActionsListener.php
+			reportUnmatched: false
 
 		-
 			message: '#^Parameter \#1 \$result \(array\<string, mixed\>\) of method Xima\\XimaTypo3ContentPlanner\\Form\\FormDataProvider\\ContentPlannerFieldsReadOnly\:\:addData\(\) should be contravariant with parameter \$result \(array\) of method TYPO3\\CMS\\Backend\\Form\\FormDataProviderInterface\:\:addData\(\)$#'
@@ -109,142 +304,424 @@ parameters:
 			path: ../../Classes/Form/FormDataProvider/ContentPlannerFieldsReadOnly.php
 
 		-
-			message: '#^Cognitive complexity for "Xima\\XimaTypo3ContentPlanner\\Service\\Header\\ChipTrioButtonBuilder\:\:attachStatusDropdown\(\)" is 11, keep it under 10$#'
-			identifier: complexity.functionLike
+			message: '#^Cannot access offset ''content'' on non\-empty\-array\<string, mixed\>\|true\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
 			count: 1
-			path: ../../Classes/Service/Header/ChipTrioButtonBuilder.php
+			path: ../../Classes/Hooks/DataHandlerHook.php
 
 		-
-			message: '#^Class cognitive complexity is 44, keep it under 40$#'
-			identifier: complexity.classLike
+			message: '#^Cannot access offset ''parent_uid'' on non\-empty\-array\<string, mixed\>\|true\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: ../../Classes/Hooks/DataHandlerHook.php
+
+		-
+			message: '#^Casting to int something that''s already int\.$#'
+			identifier: cast.useless
+			count: 2
+			path: ../../Classes/Hooks/DataHandlerHook.php
+			reportUnmatched: false
+
+		-
+			message: '#^Offset ''uid'' might not exist on array\|null\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: ../../Classes/Hooks/DataHandlerHook.php
+
+		-
+			message: '#^Only booleans are allowed in &&, array\<string, mixed\>\|bool given on the left side\.$#'
+			identifier: booleanAnd.leftNotBoolean
+			count: 1
+			path: ../../Classes/Hooks/DataHandlerHook.php
+
+		-
+			message: '#^Only booleans are allowed in a negated boolean, array\<string, mixed\>\|bool given\.$#'
+			identifier: booleanNot.exprNotBoolean
+			count: 3
+			path: ../../Classes/Hooks/DataHandlerHook.php
+
+		-
+			message: '#^Parameter \#1 \$comment of static method Xima\\XimaTypo3ContentPlanner\\Utility\\Security\\PermissionUtility\:\:canEditComment\(\) expects array\<string, mixed\>, array\<string, mixed\>\|true given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../Classes/Hooks/DataHandlerHook.php
+
+		-
+			message: '#^Parameter \#1 \$parentComment of method Xima\\XimaTypo3ContentPlanner\\Hooks\\DataHandlerHook\:\:belongsToSameRecord\(\) expects array\<string, mixed\>, array\<string, mixed\>\|true given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../Classes/Hooks/DataHandlerHook.php
+
+		-
+			message: '#^Unused Xima\\XimaTypo3ContentPlanner\\Integration\\PagetreeFacets\\ContentPlannerFacetQuery\:\:filterAllowedStatusUids \(all usages excluded by tests excluder\)$#'
+			identifier: shipmonk.deadMethod
+			count: 1
+			path: ../../Classes/Integration/PagetreeFacets/ContentPlannerFacetQuery.php
+
+		-
+			message: '#^Unused Xima\\XimaTypo3ContentPlanner\\Integration\\PagetreeFacets\\ContentPlannerFacetQuery\:\:resolveByAssignee \(all usages excluded by tests excluder\)$#'
+			identifier: shipmonk.deadMethod
+			count: 1
+			path: ../../Classes/Integration/PagetreeFacets/ContentPlannerFacetQuery.php
+
+		-
+			message: '#^Unused Xima\\XimaTypo3ContentPlanner\\Integration\\PagetreeFacets\\ContentPlannerFacetQuery\:\:resolveByComments \(all usages excluded by tests excluder\)$#'
+			identifier: shipmonk.deadMethod
+			count: 1
+			path: ../../Classes/Integration/PagetreeFacets/ContentPlannerFacetQuery.php
+
+		-
+			message: '#^Unused Xima\\XimaTypo3ContentPlanner\\Integration\\PagetreeFacets\\ContentPlannerFacetQuery\:\:resolveByStatus \(all usages excluded by tests excluder\)$#'
+			identifier: shipmonk.deadMethod
+			count: 1
+			path: ../../Classes/Integration/PagetreeFacets/ContentPlannerFacetQuery.php
+
+		-
+			message: '#^Unused Xima\\XimaTypo3ContentPlanner\\Integration\\PagetreeFacets\\ContentPlannerFacetStateMapper\:\:hydrate \(all usages excluded by tests excluder\)$#'
+			identifier: shipmonk.deadMethod
+			count: 1
+			path: ../../Classes/Integration/PagetreeFacets/ContentPlannerFacetStateMapper.php
+
+		-
+			message: '#^Unused Xima\\XimaTypo3ContentPlanner\\Integration\\PagetreeFacets\\ContentPlannerFacetStateMapper\:\:serialize \(all usages excluded by tests excluder\)$#'
+			identifier: shipmonk.deadMethod
+			count: 1
+			path: ../../Classes/Integration/PagetreeFacets/ContentPlannerFacetStateMapper.php
+
+		-
+			message: '#^Parameter \#4 \$after of method Xima\\XimaTypo3ContentPlanner\\Service\\ContentModifier\\AbstractModifier\:\:insertAroundMatches\(\) expects string, string\|true given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../Classes/Service/ContentModifier/FileListModifier.php
+
+		-
+			message: '#^Only booleans are allowed in a negated boolean, bool\|string given\.$#'
+			identifier: booleanNot.exprNotBoolean
+			count: 1
+			path: ../../Classes/Service/ContentModifier/RecordEditModifier.php
+
+		-
+			message: '#^Parameter \#3 \$before of method Xima\\XimaTypo3ContentPlanner\\Service\\ContentModifier\\AbstractModifier\:\:insertAroundMatches\(\) expects string, string\|true given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../Classes/Service/ContentModifier/RecordEditModifier.php
+
+		-
+			message: '#^Only booleans are allowed in a negated boolean, bool\|string given\.$#'
+			identifier: booleanNot.exprNotBoolean
+			count: 1
+			path: ../../Classes/Service/ContentModifier/WebListModifier.php
+
+		-
+			message: '#^Parameter \#4 \$after of method Xima\\XimaTypo3ContentPlanner\\Service\\ContentModifier\\AbstractModifier\:\:insertAroundMatches\(\) expects string, string\|true given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../Classes/Service/ContentModifier/WebListModifier.php
+
+		-
+			message: '#^Parameter \#3 \$table of method Xima\\XimaTypo3ContentPlanner\\Service\\Header\\InfoGenerator\:\:renderStatusHeaderContentView\(\) expects string, string\|null given\.$#'
+			identifier: argument.type
 			count: 1
 			path: ../../Classes/Service/Header/InfoGenerator.php
 
 		-
-			message: '#^Calling json_decode\(\) is forbidden, Pass JSON_THROW_ON_ERROR, otherwise a parse error is indistinguishable from the literal null\.$#'
-			identifier: disallowed.function
+			message: '#^Method Xima\\XimaTypo3ContentPlanner\\Service\\SelectionBuilder\\AbstractSelectionService\:\:addAllStatusItems\(\) should return array\<string, mixed\> but returns array\<int\|string, mixed\>\.$#'
+			identifier: return.type
 			count: 1
-			path: ../../Classes/Service/Notification/Digest/DigestService.php
+			path: ../../Classes/Service/SelectionBuilder/AbstractSelectionService.php
 
 		-
-			message: '#^Calling json_decode\(\) is forbidden, Pass JSON_THROW_ON_ERROR, otherwise a parse error is indistinguishable from the literal null\.$#'
-			identifier: disallowed.function
+			message: '#^Parameter \#1 \$selectionEntriesToAdd of method Xima\\XimaTypo3ContentPlanner\\Service\\SelectionBuilder\\AbstractSelectionService\:\:addFolderStatusResetSection\(\) expects array\<string, mixed\>, array\<int\|string, mixed\> given\.$#'
+			identifier: argument.type
 			count: 1
-			path: ../../Classes/Service/Notification/Immediate/ImmediateEmailService.php
+			path: ../../Classes/Service/SelectionBuilder/AbstractSelectionService.php
 
 		-
-			message: '#^Calling time\(\) is forbidden, Read the date aspect instead\: \$context\-\>getPropertyFromAspect\(''date'', ''timestamp''\)\.$#'
-			identifier: disallowed.function
-			count: 4
-			path: ../../Classes/Service/Notification/Immediate/ImmediateEmailService.php
-
-		-
-			message: '#^Calling date\(\) is forbidden, Pass a timestamp from the date aspect\: \$context\-\>getPropertyFromAspect\(''date'', ''timestamp''\)\.$#'
-			identifier: disallowed.function
-			count: 1
-			path: ../../Classes/Service/Notification/NotificationCenterDataProvider.php
-
-		-
-			message: '#^Calling time\(\) is forbidden, Read the date aspect instead\: \$context\-\>getPropertyFromAspect\(''date'', ''timestamp''\)\.$#'
-			identifier: disallowed.function
+			message: '#^Parameter \#1 \$table of method Xima\\XimaTypo3ContentPlanner\\Service\\SelectionBuilder\\AbstractSelectionService\:\:buildUriForStatusChange\(\) expects string, string\|null given\.$#'
+			identifier: argument.type
 			count: 2
-			path: ../../Classes/Service/Notification/NotificationDispatcher.php
+			path: ../../Classes/Service/SelectionBuilder/DropDownSelectionService.php
 
 		-
-			message: '#^Cognitive complexity for "Xima\\XimaTypo3ContentPlanner\\Service\\Notification\\NotificationDispatcher\:\:dispatch\(\)" is 15, keep it under 10$#'
-			identifier: complexity.functionLike
+			message: '#^Parameter \#2 \$uid of method Xima\\XimaTypo3ContentPlanner\\Service\\SelectionBuilder\\AbstractSelectionService\:\:buildUriForStatusChange\(\) expects array\<int, int\>\|int, array\<int, int\>\|int\|null given\.$#'
+			identifier: argument.type
 			count: 1
-			path: ../../Classes/Service/Notification/NotificationDispatcher.php
+			path: ../../Classes/Service/SelectionBuilder/DropDownSelectionService.php
 
 		-
-			message: '#^Calling time\(\) is forbidden, Read the date aspect instead\: \$context\-\>getPropertyFromAspect\(''date'', ''timestamp''\)\.$#'
-			identifier: disallowed.function
+			message: '#^Parameter \#2 \$uid of method Xima\\XimaTypo3ContentPlanner\\Service\\SelectionBuilder\\AbstractSelectionService\:\:buildUriForStatusChange\(\) expects array\<int, int\>\|int, array\<int\>\|int\|null given\.$#'
+			identifier: argument.type
 			count: 1
-			path: ../../Classes/Service/Notification/Retention/NotificationRetentionService.php
+			path: ../../Classes/Service/SelectionBuilder/DropDownSelectionService.php
 
 		-
-			message: '#^Return type \(array\<int\|string, mixed\>\) of method Xima\\XimaTypo3ContentPlanner\\Service\\SelectionBuilder\\ListSelectionService\:\:addDividerItemToSelection\(\) should be covariant with return type \(array\<string, mixed\>\) of method Xima\\XimaTypo3ContentPlanner\\Service\\SelectionBuilder\\AbstractSelectionService\:\:addDividerItemToSelection\(\)$#'
-			identifier: method.childReturnType
+			message: '#^Parameter \#1 \$table of method Xima\\XimaTypo3ContentPlanner\\Service\\SelectionBuilder\\AbstractSelectionService\:\:buildUriForStatusChange\(\) expects string, string\|null given\.$#'
+			identifier: argument.type
+			count: 2
+			path: ../../Classes/Service/SelectionBuilder/ListSelectionService.php
+
+		-
+			message: '#^Parameter \#2 \$uid of method Xima\\XimaTypo3ContentPlanner\\Service\\SelectionBuilder\\AbstractSelectionService\:\:buildUriForStatusChange\(\) expects array\<int, int\>\|int, array\<int, int\>\|int\|null given\.$#'
+			identifier: argument.type
 			count: 1
 			path: ../../Classes/Service/SelectionBuilder/ListSelectionService.php
 
 		-
-			message: '#^Return type \(array\<int\|string, mixed\>\) of method Xima\\XimaTypo3ContentPlanner\\Service\\SelectionBuilder\\ListSelectionService\:\:addDividerItemToSelection\(\) should be covariant with return type \(array\<string, mixed\>\) of method Xima\\XimaTypo3ContentPlanner\\Service\\SelectionBuilder\\SelectionInterface\:\:addDividerItemToSelection\(\)$#'
-			identifier: method.childReturnType
+			message: '#^Parameter \#2 \$uid of method Xima\\XimaTypo3ContentPlanner\\Service\\SelectionBuilder\\AbstractSelectionService\:\:buildUriForStatusChange\(\) expects array\<int, int\>\|int, array\<int\>\|int\|null given\.$#'
+			identifier: argument.type
 			count: 1
 			path: ../../Classes/Service/SelectionBuilder/ListSelectionService.php
+
+		-
+			message: '#^Cannot call method getRoute\(\) on TYPO3\\CMS\\Backend\\Routing\\RouteResult\|null\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: ../../Classes/Service/SelectionBuilder/SelectionUriBuilder.php
+
+		-
+			message: '#^Call to an undefined method object\:\:createDropDownButton\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: ../../Classes/Utility/Compatibility/ComponentFactoryUtility.php
+
+		-
+			message: '#^Call to an undefined method object\:\:createDropDownDivider\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: ../../Classes/Utility/Compatibility/ComponentFactoryUtility.php
+
+		-
+			message: '#^Call to an undefined method object\:\:createDropDownHeader\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: ../../Classes/Utility/Compatibility/ComponentFactoryUtility.php
+
+		-
+			message: '#^Call to an undefined method object\:\:createDropDownItem\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: ../../Classes/Utility/Compatibility/ComponentFactoryUtility.php
 
 		-
 			message: '#^Parameter \#1 \$className of static method TYPO3\\CMS\\Core\\Utility\\GeneralUtility\:\:makeInstance\(\) expects class\-string\<TYPO3\\CMS\\Backend\\Template\\Components\\ComponentFactory\>, string given\.$#'
 			identifier: argument.type
 			count: 1
 			path: ../../Classes/Utility/Compatibility/ComponentFactoryUtility.php
+			reportUnmatched: false
 
 		-
-			message: '#^Cognitive complexity for "Xima\\XimaTypo3ContentPlanner\\Utility\\Data\\OverfetchPaginator\:\:paginateBatched\(\)" is 16, keep it under 10$#'
-			identifier: complexity.functionLike
+			message: '#^Unused Xima\\XimaTypo3ContentPlanner\\Utility\\Compatibility\\RouteUtility\:\:getRecordListRouteIdentifier \(all usages excluded by tests excluder\)$#'
+			identifier: shipmonk.deadMethod
 			count: 1
-			path: ../../Classes/Utility/Data/OverfetchPaginator.php
+			path: ../../Classes/Utility/Compatibility/RouteUtility.php
+
+		-
+			message: '#^Unused Xima\\XimaTypo3ContentPlanner\\Utility\\Compatibility\\RouteUtility\:\:isRecordEditRoute \(all usages excluded by tests excluder\)$#'
+			identifier: shipmonk.deadMethod
+			count: 1
+			path: ../../Classes/Utility/Compatibility/RouteUtility.php
+
+		-
+			message: '#^Parameter \#1 \$table of static method TYPO3\\CMS\\Backend\\Utility\\BackendUtility\:\:getRecord\(\) expects string, string\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../Classes/Utility/Data/ContentUtility.php
+
+		-
+			message: '#^Parameter \#2 \$uid of static method TYPO3\\CMS\\Backend\\Utility\\BackendUtility\:\:getRecord\(\) expects int\|string, int\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../Classes/Utility/Data/ContentUtility.php
+
+		-
+			message: '#^Only booleans are allowed in an if condition, bool\|string given\.$#'
+			identifier: if.condNotBoolean
+			count: 1
+			path: ../../Classes/Utility/Data/DiffUtility.php
+
+		-
+			message: '#^Cannot access property \$childNodes on DOMElement\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: ../../Classes/Utility/Data/TodoToggleUtility.php
+
+		-
+			message: '#^Only booleans are allowed in &&, array\<string, mixed\>\|bool\|null given on the left side\.$#'
+			identifier: booleanAnd.leftNotBoolean
+			count: 1
+			path: ../../Classes/Utility/ExtensionUtility.php
+
+		-
+			message: '#^Parameter \#2 \$array of function array_key_exists expects array, array\<string, mixed\>\|true given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../Classes/Utility/ExtensionUtility.php
+
+		-
+			message: '#^Unused Xima\\XimaTypo3ContentPlanner\\Utility\\PlannerUtility\:\:addCommentsToRecord \(all usages excluded by tests excluder\)$#'
+			identifier: shipmonk.deadMethod
+			count: 1
+			path: ../../Classes/Utility/PlannerUtility.php
+
+		-
+			message: '#^Unused Xima\\XimaTypo3ContentPlanner\\Utility\\PlannerUtility\:\:clearCommentsOfRecord \(all usages excluded by tests excluder\)$#'
+			identifier: shipmonk.deadMethod
+			count: 1
+			path: ../../Classes/Utility/PlannerUtility.php
+
+		-
+			message: '#^Unused Xima\\XimaTypo3ContentPlanner\\Utility\\PlannerUtility\:\:generateTodoForComment \(all usages excluded by tests excluder\)$#'
+			identifier: shipmonk.deadMethod
+			count: 1
+			path: ../../Classes/Utility/PlannerUtility.php
+
+		-
+			message: '#^Unused Xima\\XimaTypo3ContentPlanner\\Utility\\PlannerUtility\:\:getCommentsOfRecord \(all usages excluded by tests excluder\)$#'
+			identifier: shipmonk.deadMethod
+			count: 1
+			path: ../../Classes/Utility/PlannerUtility.php
+
+		-
+			message: '#^Unused Xima\\XimaTypo3ContentPlanner\\Utility\\PlannerUtility\:\:getListOfStatus \(all usages excluded by tests excluder\)$#'
+			identifier: shipmonk.deadMethod
+			count: 1
+			path: ../../Classes/Utility/PlannerUtility.php
+
+		-
+			message: '#^Unused Xima\\XimaTypo3ContentPlanner\\Utility\\PlannerUtility\:\:getStatusOfRecord \(all usages excluded by tests excluder\)$#'
+			identifier: shipmonk.deadMethod
+			count: 1
+			path: ../../Classes/Utility/PlannerUtility.php
+
+		-
+			message: '#^Unused Xima\\XimaTypo3ContentPlanner\\Utility\\PlannerUtility\:\:updateStatusForRecord \(all usages excluded by tests excluder\)$#'
+			identifier: shipmonk.deadMethod
+			count: 1
+			path: ../../Classes/Utility/PlannerUtility.php
+
+		-
+			message: '''
+				#^Call to deprecated method getPublicResourceWebPath\(\) of class TYPO3\\CMS\\Core\\Utility\\PathUtility\:
+				use system resource API instead$#
+			'''
+			identifier: staticMethod.deprecated
+			count: 1
+			path: ../../Classes/Utility/Rendering/AssetUtility.php
+			reportUnmatched: false
 
 		-
 			message: '#^Call to method createPublicResource\(\) on an unknown class TYPO3\\CMS\\Core\\SystemResource\\SystemResourceFactory\.$#'
 			identifier: class.notFound
 			count: 1
 			path: ../../Classes/Utility/Rendering/AssetUtility.php
+			reportUnmatched: false
 
 		-
 			message: '#^Call to method generateUri\(\) on an unknown class TYPO3\\CMS\\Core\\SystemResource\\Publishing\\SystemResourcePublisherInterface\.$#'
 			identifier: class.notFound
 			count: 1
 			path: ../../Classes/Utility/Rendering/AssetUtility.php
+			reportUnmatched: false
 
 		-
 			message: '#^Instantiated class TYPO3\\CMS\\Core\\SystemResource\\Publishing\\UriGenerationOptions not found\.$#'
 			identifier: class.notFound
 			count: 1
 			path: ../../Classes/Utility/Rendering/AssetUtility.php
+			reportUnmatched: false
 
 		-
 			message: '#^Parameter \#1 \$className of static method TYPO3\\CMS\\Core\\Utility\\GeneralUtility\:\:makeInstance\(\) expects class\-string\<TYPO3\\CMS\\Core\\SystemResource\\Publishing\\SystemResourcePublisherInterface\>, string given\.$#'
 			identifier: argument.type
 			count: 1
 			path: ../../Classes/Utility/Rendering/AssetUtility.php
+			reportUnmatched: false
 
 		-
 			message: '#^Parameter \#1 \$className of static method TYPO3\\CMS\\Core\\Utility\\GeneralUtility\:\:makeInstance\(\) expects class\-string\<TYPO3\\CMS\\Core\\SystemResource\\SystemResourceFactory\>, string given\.$#'
 			identifier: argument.type
 			count: 1
 			path: ../../Classes/Utility/Rendering/AssetUtility.php
+			reportUnmatched: false
 
 		-
-			message: '#^Method Psr\\Http\\Server\\RequestHandlerInterface@anonymous/Tests/Functional/AbstractFunctionalTestCase\.php\:87\:\:__construct\(\) has parameter \$headers with no value type specified in iterable type array\.$#'
+			message: '#^Only booleans are allowed in a negated boolean, array\<string, mixed\>\|bool given\.$#'
+			identifier: booleanNot.exprNotBoolean
+			count: 2
+			path: ../../Classes/Utility/Rendering/IconUtility.php
+
+		-
+			message: '#^Parameter \#1 \$backendUser of method TYPO3\\CMS\\Backend\\Backend\\Avatar\\Avatar\:\:render\(\) expects array\|null, array\<string, mixed\>\|true given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../Classes/Utility/Rendering/IconUtility.php
+
+		-
+			message: '#^Parameter \#2 \$row of method TYPO3\\CMS\\Core\\Imaging\\IconFactory\:\:getIconForRecord\(\) expects array, array\<string, mixed\>\|true given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../Classes/Utility/Rendering/IconUtility.php
+
+		-
+			message: '#^Offset ''uid'' might not exist on array\|null\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: ../../Classes/Utility/Routing/UrlUtility.php
+
+		-
+			message: '#^Offset ''username'' might not exist on array\|null\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: ../../Classes/Utility/Security/PermissionUtility.php
+
+		-
+			message: '#^Unused Xima\\XimaTypo3ContentPlanner\\Utility\\Security\\PermissionUtility\:\:resetCache \(all usages excluded by tests excluder\)$#'
+			identifier: shipmonk.deadMethod
+			count: 1
+			path: ../../Classes/Utility/Security/PermissionUtility.php
+
+		-
+			message: '#^Method Xima\\XimaTypo3ContentPlanner\\Widgets\\ConfigurableContentStatusWidget\:\:getStatusOptions\(\) should return array\<string, string\> but returns array\<int\|string, string\>\.$#'
+			identifier: return.type
+			count: 1
+			path: ../../Classes/Widgets/ConfigurableContentStatusWidget.php
+			reportUnmatched: false
+
+		-
+			message: '#^Method Xima\\XimaTypo3ContentPlanner\\Widgets\\Provider\\ContentCommentDataProvider\:\:getItems\(\) should return array\<Xima\\XimaTypo3ContentPlanner\\Domain\\Model\\Dto\\CommentItem\> but returns list\<Xima\\XimaTypo3ContentPlanner\\Domain\\Model\\Dto\\CommentItem\|null\>\.$#'
+			identifier: return.type
+			count: 1
+			path: ../../Classes/Widgets/Provider/ContentCommentDataProvider.php
+
+		-
+			message: '#^Method Xima\\XimaTypo3ContentPlanner\\Widgets\\Provider\\ContentUpdateDataProvider\:\:fetchUpdateData\(\) should return array\<Xima\\XimaTypo3ContentPlanner\\Domain\\Model\\Dto\\HistoryItem\> but returns list\<Xima\\XimaTypo3ContentPlanner\\Domain\\Model\\Dto\\HistoryItem\|null\>\.$#'
+			identifier: return.type
+			count: 2
+			path: ../../Classes/Widgets/Provider/ContentUpdateDataProvider.php
+
+		-
+			message: '#^Unused Xima\\XimaTypo3ContentPlanner\\Widgets\\Provider\\StatusOverviewDataProvider\:\:getLanguageService \(all usages excluded by tests excluder\)$#'
+			identifier: shipmonk.deadMethod
+			count: 1
+			path: ../../Classes/Widgets/Provider/StatusOverviewDataProvider.php
+
+		-
+			message: '#^Method Psr\\Http\\Server\\RequestHandlerInterface@anonymous/Tests/Functional/AbstractFunctionalTestCase\.php\:93\:\:__construct\(\) has parameter \$headers with no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
 			path: ../Functional/AbstractFunctionalTestCase.php
 
 		-
-			message: '#^Method Xima\\XimaTypo3ContentPlanner\\Tests\\Functional\\Command\\EmailDigestCommandTest\:\:createContentChange\(\) has parameter \$actorUids with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: ../Functional/Command/EmailDigestCommandTest.php
+			message: '#^Cannot access offset ''tx_ximatypo3contentplanner_assignee'' on array\<string, mixed\>\|bool\|null\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: ../Functional/Command/BulkUpdateCommandTest.php
 
 		-
-			message: '#^Exception is thrown without a code\.$#'
-			identifier: exceptionCode.missing
-			count: 1
-			path: ../Functional/Command/Fixtures/DigestMailerSpy.php
-
-		-
-			message: '#^Casting to int something that''s already int\.$#'
-			identifier: cast.useless
-			count: 1
-			path: ../Functional/Command/NotificationCleanupCommandTest.php
-
-		-
-			message: '#^Mixed property fetch in a "\$GLOBALS\[''BE_USER''\]\-\>\.\.\." can skip important errors\. Make sure the type is known$#'
-			identifier: typePerfect.noMixedPropertyFetcher
-			count: 1
-			path: ../Functional/Controller/RecordModalControllerTest.php
+			message: '#^Cannot access offset ''tx_ximatypo3contentplanner_status'' on array\<string, mixed\>\|bool\|null\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 5
+			path: ../Functional/Command/BulkUpdateCommandTest.php
 
 		-
 			message: '#^Call to static method PHPUnit\\Framework\\Assert\:\:assertInstanceOf\(\) with ''TYPO3\\\\CMS\\\\Backend\\\\Tree\\\\Repository\\\\PageTreeRepository'' and TYPO3\\CMS\\Backend\\Tree\\Repository\\PageTreeRepository will always evaluate to true\.$#'
@@ -277,18 +754,6 @@ parameters:
 			path: ../Functional/Domain/Model/Dto/HistoryItemTest.php
 
 		-
-			message: '#^Method Xima\\XimaTypo3ContentPlanner\\Tests\\Functional\\Domain\\Model\\Dto\\HistoryItemTest\:\:pageHistoryRow\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: ../Functional/Domain/Model/Dto/HistoryItemTest.php
-
-		-
-			message: '#^PHPDoc tag @return with type array\<string, mixed\> is incompatible with native type void\.$#'
-			identifier: return.phpDocType
-			count: 1
-			path: ../Functional/Domain/Model/Dto/HistoryItemTest.php
-
-		-
 			message: '#^Call to static method PHPUnit\\Framework\\Assert\:\:assertInstanceOf\(\) with ''Xima\\\\XimaTypo3ContentPlanner\\\\Domain\\\\Model\\\\Dto\\\\StatusItem'' and Xima\\XimaTypo3ContentPlanner\\Domain\\Model\\Dto\\StatusItem will always evaluate to true\.$#'
 			identifier: staticMethod.alreadyNarrowedType
 			count: 1
@@ -313,18 +778,6 @@ parameters:
 			path: ../Functional/Domain/Model/Dto/StatusItemTest.php
 
 		-
-			message: '#^Casting to int something that''s already int\.$#'
-			identifier: cast.useless
-			count: 1
-			path: ../Functional/Domain/Repository/NotificationRepositoryTest.php
-
-		-
-			message: '#^Casting to int something that''s already int\.$#'
-			identifier: cast.useless
-			count: 1
-			path: ../Functional/Domain/Repository/WatcherRepositoryTest.php
-
-		-
 			message: '#^Mixed property fetch in a "\$items\[0\]\[''labels''\]\[0\]\-\>\.\.\." can skip important errors\. Make sure the type is known$#'
 			identifier: typePerfect.noMixedPropertyFetcher
 			count: 1
@@ -335,23 +788,47 @@ parameters:
 			identifier: class.notFound
 			count: 1
 			path: ../Functional/EventListener/DrawBackendHeaderListenerTest.php
+			reportUnmatched: false
 
 		-
 			message: '#^Class TYPO3\\CMS\\Backend\\Context\\PageContextFactory not found\.$#'
 			identifier: class.notFound
 			count: 1
 			path: ../Functional/EventListener/DrawBackendHeaderListenerTest.php
+			reportUnmatched: false
+
+		-
+			message: '#^Class TYPO3\\CMS\\Backend\\Controller\\Event\\ModifyPageLayoutContentEvent constructor invoked with 2 parameters, 3 required\.$#'
+			identifier: arguments.count
+			count: 1
+			path: ../Functional/EventListener/DrawBackendHeaderListenerTest.php
+			reportUnmatched: false
 
 		-
 			message: '#^Class TYPO3\\CMS\\Backend\\Controller\\Event\\ModifyPageLayoutContentEvent constructor invoked with 3 parameters, 2 required\.$#'
 			identifier: arguments.count
 			count: 1
 			path: ../Functional/EventListener/DrawBackendHeaderListenerTest.php
+			reportUnmatched: false
+
+		-
+			message: '#^Class TYPO3\\CMS\\Backend\\Template\\Components\\ModifyButtonBarEvent constructor invoked with 2 parameters, 3 required\.$#'
+			identifier: arguments.count
+			count: 1
+			path: ../Functional/EventListener/ModifyButtonBarEventListenerTest.php
+			reportUnmatched: false
 
 		-
 			message: '#^Class TYPO3\\CMS\\Backend\\Template\\Components\\ModifyButtonBarEvent constructor invoked with 3 parameters, 2 required\.$#'
 			identifier: arguments.count
 			count: 1
+			path: ../Functional/EventListener/ModifyButtonBarEventListenerTest.php
+			reportUnmatched: false
+
+		-
+			message: '#^Parameter \#1 \$buttons of class TYPO3\\CMS\\Backend\\Template\\Components\\ModifyButtonBarEvent constructor expects array\<''left''\|''right'', array\<int, list\<TYPO3\\CMS\\Backend\\Template\\Components\\Buttons\\ButtonInterface\>\>\>, array\<string, mixed\> given\.$#'
+			identifier: argument.type
+			count: 2
 			path: ../Functional/EventListener/ModifyButtonBarEventListenerTest.php
 
 		-
@@ -359,96 +836,113 @@ parameters:
 			identifier: class.notFound
 			count: 1
 			path: ../Functional/EventListener/ModifyRecordListRecordActionsListenerTest.php
-
-		-
-			message: '#^Call to static method PHPUnit\\Framework\\Assert\:\:assertInstanceOf\(\) with ''TYPO3\\\\CMS\\\\Backend\\\\Template\\\\Components\\\\Buttons\\\\DropDownButton'' and string\|null will always evaluate to false\.$#'
-			identifier: staticMethod.impossibleType
-			count: 2
-			path: ../Functional/EventListener/ModifyRecordListRecordActionsListenerTest.php
+			reportUnmatched: false
 
 		-
 			message: '#^Call to static method PHPUnit\\Framework\\Assert\:\:assertSame\(\) with PHPUnit\\Framework\\MockObject\\MockObject&TYPO3\\CMS\\Backend\\Template\\Components\\ComponentInterface and string\|null will always evaluate to false\.$#'
 			identifier: staticMethod.impossibleType
 			count: 1
 			path: ../Functional/EventListener/ModifyRecordListRecordActionsListenerTest.php
+			reportUnmatched: false
 
 		-
 			message: '#^Class TYPO3\\CMS\\Backend\\RecordList\\Event\\ModifyRecordListRecordActionsEvent constructor invoked with 5 parameters, 4 required\.$#'
 			identifier: arguments.count
 			count: 2
 			path: ../Functional/EventListener/ModifyRecordListRecordActionsListenerTest.php
+			reportUnmatched: false
 
 		-
 			message: '#^Class TYPO3\\CMS\\Backend\\Template\\Components\\ComponentInterface not found\.$#'
 			identifier: class.notFound
 			count: 1
 			path: ../Functional/EventListener/ModifyRecordListRecordActionsListenerTest.php
+			reportUnmatched: false
 
 		-
 			message: '#^Instantiated class TYPO3\\CMS\\Backend\\Template\\Components\\ComponentGroup not found\.$#'
 			identifier: class.notFound
 			count: 4
 			path: ../Functional/EventListener/ModifyRecordListRecordActionsListenerTest.php
+			reportUnmatched: false
 
 		-
 			message: '#^Parameter \#1 \$actions of class TYPO3\\CMS\\Backend\\RecordList\\Event\\ModifyRecordListRecordActionsEvent constructor expects array, TYPO3\\CMS\\Backend\\Template\\Components\\ComponentGroup given\.$#'
 			identifier: argument.type
 			count: 2
 			path: ../Functional/EventListener/ModifyRecordListRecordActionsListenerTest.php
+			reportUnmatched: false
 
 		-
 			message: '#^Parameter \#2 \$table of class TYPO3\\CMS\\Backend\\RecordList\\Event\\ModifyRecordListRecordActionsEvent constructor expects string, TYPO3\\CMS\\Backend\\Template\\Components\\ComponentGroup given\.$#'
 			identifier: argument.type
 			count: 2
 			path: ../Functional/EventListener/ModifyRecordListRecordActionsListenerTest.php
+			reportUnmatched: false
 
 		-
 			message: '#^Parameter \#3 \$record of class TYPO3\\CMS\\Backend\\RecordList\\Event\\ModifyRecordListRecordActionsEvent constructor expects array, TYPO3\\CMS\\Core\\Domain\\RecordInterface given\.$#'
 			identifier: argument.type
 			count: 2
 			path: ../Functional/EventListener/ModifyRecordListRecordActionsListenerTest.php
+			reportUnmatched: false
 
 		-
-			message: '#^Constant Xima\\XimaTypo3ContentPlannerDemoContent\\Command\\SeedDemoContentCommand\:\:DEMO_PAGE_TITLES is unused\.$#'
-			identifier: classConstant.unused
+			message: '#^Casting to int something that''s already int\.$#'
+			identifier: cast.useless
+			count: 8
+			path: ../Functional/Hooks/DataHandlerHookDatamapTest.php
+			reportUnmatched: false
+
+		-
+			message: '#^Casting to int something that''s already int\.$#'
+			identifier: cast.useless
 			count: 1
-			path: ../Functional/Fixtures/Extensions/demo_content/Classes/Command/SeedDemoContentCommand.php
+			path: ../Functional/Hooks/DataHandlerHookInlineCommentsTest.php
+			reportUnmatched: false
 
 		-
-			message: '#^Exception is thrown without a code\.$#'
-			identifier: exceptionCode.missing
-			count: 1
-			path: ../Functional/Fixtures/Extensions/demo_content/Classes/Command/SeedDemoContentCommand.php
+			message: '#^Casting to int something that''s already int\.$#'
+			identifier: cast.useless
+			count: 4
+			path: ../Functional/Hooks/DataHandlerHookNewCommentTest.php
+			reportUnmatched: false
 
 		-
-			message: '#^Unused Xima\\XimaTypo3ContentPlannerDemoContent\\Command\\SeedDemoContentCommand\:\:DEMO_PAGE_TITLES$#'
-			identifier: shipmonk.deadConstant
-			count: 1
-			path: ../Functional/Fixtures/Extensions/demo_content/Classes/Command/SeedDemoContentCommand.php
+			message: '#^Offset ''author'' might not exist on array\<string, mixed\>\|null\.$#'
+			identifier: offsetAccess.notFound
+			count: 3
+			path: ../Functional/Hooks/DataHandlerHookTest.php
 
 		-
-			message: '#^Mixed property fetch in a "\$GLOBALS\[''BE_USER''\]\-\>\.\.\." can skip important errors\. Make sure the type is known$#'
-			identifier: typePerfect.noMixedPropertyFetcher
-			count: 1
-			path: ../Functional/Form/FormDataProvider/ContentPlannerFieldsReadOnlyTest.php
-
-		-
-			message: '#^Mixed property fetch in a "\$GLOBALS\[''BE_USER''\]\-\>\.\.\." can skip important errors\. Make sure the type is known$#'
-			identifier: typePerfect.noMixedPropertyFetcher
+			message: '#^Offset ''edited'' might not exist on array\<string, mixed\>\|null\.$#'
+			identifier: offsetAccess.notFound
 			count: 1
 			path: ../Functional/Hooks/DataHandlerHookTest.php
 
 		-
-			message: '#^Mixed property fetch in a "\$GLOBALS\[''BE_USER''\]\-\>\.\.\." can skip important errors\. Make sure the type is known$#'
-			identifier: typePerfect.noMixedPropertyFetcher
-			count: 8
-			path: ../Functional/Hooks/LiveStatusWriterTest.php
+			message: '#^Offset ''parent_uid'' might not exist on array\<string, mixed\>\|null\.$#'
+			identifier: offsetAccess.notFound
+			count: 3
+			path: ../Functional/Hooks/DataHandlerHookTest.php
 
 		-
-			message: '#^Parameter \#1 \$array \(list\<int\>\) of array_values is already a list, call has no effect\.$#'
-			identifier: arrayValues.list
+			message: '#^Offset ''resolved_date'' might not exist on array\<string, mixed\>\|null\.$#'
+			identifier: offsetAccess.notFound
 			count: 1
-			path: ../Functional/Repository/RecordRepositoryTest.php
+			path: ../Functional/Hooks/DataHandlerHookTest.php
+
+		-
+			message: '#^Offset ''resolved_user'' might not exist on array\<string, mixed\>\|null\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: ../Functional/Hooks/DataHandlerHookTest.php
+
+		-
+			message: '#^Parameter \#2 \$array of static method PHPUnit\\Framework\\Assert\:\:assertArrayNotHasKey\(\) expects array\<mixed\>\|ArrayAccess\<\(int\|string\), mixed\>, array\<string, mixed\>\|null given\.$#'
+			identifier: argument.type
+			count: 5
+			path: ../Functional/Hooks/DataHandlerHookTest.php
 
 		-
 			message: '#^Call to static method PHPUnit\\Framework\\Assert\:\:assertInstanceOf\(\) with ''Xima\\\\XimaTypo3ContentPlanner\\\\Domain\\\\Model\\\\Status'' and Xima\\XimaTypo3ContentPlanner\\Domain\\Model\\Status will always evaluate to true\.$#'
@@ -461,18 +955,6 @@ parameters:
 			identifier: staticMethod.alreadyNarrowedType
 			count: 1
 			path: ../Functional/Service/Header/InfoGeneratorTest.php
-
-		-
-			message: '#^Casting to int something that''s already int\.$#'
-			identifier: cast.useless
-			count: 1
-			path: ../Functional/Service/Notification/Channel/DatabaseChannelTest.php
-
-		-
-			message: '#^Casting to string something that''s already string\.$#'
-			identifier: cast.useless
-			count: 1
-			path: ../Functional/Service/Notification/NotificationCenterDataProviderTest.php
 
 		-
 			message: '#^Call to static method PHPUnit\\Framework\\Assert\:\:assertArrayHasKey\(\) with ''1'' and array\<string, mixed\> will always evaluate to false\.$#'
@@ -495,24 +977,6 @@ parameters:
 		-
 			message: '#^Call to static method PHPUnit\\Framework\\Assert\:\:assertArrayHasKey\(\) with ''3'' and \*NEVER\* will always evaluate to true\.$#'
 			identifier: staticMethod.alreadyNarrowedType
-			count: 2
-			path: ../Functional/Service/SelectionBuilder/ContextMenuSelectionServiceTest.php
-
-		-
-			message: '#^Offset ''1'' does not exist on array\<string, mixed\>\.$#'
-			identifier: offsetAccess.notFound
-			count: 1
-			path: ../Functional/Service/SelectionBuilder/ContextMenuSelectionServiceTest.php
-
-		-
-			message: '#^Offset ''1'' does not exist on non\-empty\-array\<string, mixed\>\.$#'
-			identifier: offsetAccess.notFound
-			count: 3
-			path: ../Functional/Service/SelectionBuilder/ContextMenuSelectionServiceTest.php
-
-		-
-			message: '#^Offset ''2'' does not exist on array\<string, mixed\>\.$#'
-			identifier: offsetAccess.notFound
 			count: 2
 			path: ../Functional/Service/SelectionBuilder/ContextMenuSelectionServiceTest.php
 
@@ -565,12 +1029,6 @@ parameters:
 			path: ../Functional/Service/SelectionBuilder/SelectionUriBuilderTest.php
 
 		-
-			message: '#^Casting to int something that''s already int\.$#'
-			identifier: cast.useless
-			count: 1
-			path: ../Functional/Service/WatcherServiceTest.php
-
-		-
 			message: '#^Call to static method PHPUnit\\Framework\\Assert\:\:assertInstanceOf\(\) with ''TYPO3\\\\CMS\\\\Backend\\\\Template\\\\Components\\\\Buttons\\\\DropDownButton'' and TYPO3\\CMS\\Backend\\Template\\Components\\Buttons\\DropDownButton will always evaluate to true\.$#'
 			identifier: staticMethod.alreadyNarrowedType
 			count: 1
@@ -601,12 +1059,6 @@ parameters:
 			path: ../Functional/Utility/Compatibility/ComponentFactoryUtilityTest.php
 
 		-
-			message: '#^Mixed property fetch in a "\$GLOBALS\[''BE_USER''\]\-\>\.\.\." can skip important errors\. Make sure the type is known$#'
-			identifier: typePerfect.noMixedPropertyFetcher
-			count: 3
-			path: ../Functional/Utility/Data/MentionUtilityTest.php
-
-		-
 			message: '#^Call to static method PHPUnit\\Framework\\Assert\:\:assertContainsOnlyString\(\) with array\<string\> will always evaluate to true\.$#'
 			identifier: staticMethod.alreadyNarrowedType
 			count: 1
@@ -619,8 +1071,50 @@ parameters:
 			path: ../Functional/Utility/ExtensionUtilityTest.php
 
 		-
-			message: '#^You should use assertCount\(\$expectedCount, \$variable\) instead of assertSame\(\$expectedCount, count\(\$variable\)\)\.$#'
-			identifier: phpunit.assertCount
+			message: '#^Cannot access offset ''tx_ximatypo3contentplanner_assignee'' on array\<string, mixed\>\|bool\|null\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: ../Functional/Utility/PlannerUtilityTest.php
+
+		-
+			message: '#^Cannot access offset ''tx_ximatypo3contentplanner_status'' on array\<string, mixed\>\|bool\|null\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 4
+			path: ../Functional/Utility/PlannerUtilityTest.php
+
+		-
+			message: '#^Cannot access property \$data on array\<string, mixed\>\|Xima\\XimaTypo3ContentPlanner\\Domain\\Model\\Dto\\CommentItem\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: ../Functional/Utility/PlannerUtilityTest.php
+
+		-
+			message: '#^Cannot call method getReplies\(\) on array\<string, mixed\>\|Xima\\XimaTypo3ContentPlanner\\Domain\\Model\\Dto\\CommentItem\.$#'
+			identifier: method.nonObject
+			count: 2
+			path: ../Functional/Utility/PlannerUtilityTest.php
+
+		-
+			message: '#^Cannot call method isResolved\(\) on array\<string, mixed\>\|Xima\\XimaTypo3ContentPlanner\\Domain\\Model\\Dto\\CommentItem\.$#'
+			identifier: method.nonObject
+			count: 2
+			path: ../Functional/Utility/PlannerUtilityTest.php
+
+		-
+			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(array\<string, mixed\>\|Xima\\XimaTypo3ContentPlanner\\Domain\\Model\\Dto\\CommentItem\)\: mixed\)\|null, Closure\(array\)\: string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../Functional/Utility/PlannerUtilityTest.php
+
+		-
+			message: '#^Parameter \#2 \$callback of function array_filter expects \(callable\(array\<string, mixed\>\|Xima\\XimaTypo3ContentPlanner\\Domain\\Model\\Dto\\CommentItem\)\: bool\)\|null, Closure\(Xima\\XimaTypo3ContentPlanner\\Domain\\Model\\Dto\\CommentItem\)\: bool given\.$#'
+			identifier: argument.type
+			count: 2
+			path: ../Functional/Utility/PlannerUtilityTest.php
+
+		-
+			message: '#^Parameter \#3 \$status of static method Xima\\XimaTypo3ContentPlanner\\Utility\\PlannerUtility\:\:updateStatusForRecord\(\) expects int\|string\|Xima\\XimaTypo3ContentPlanner\\Domain\\Model\\Status, Xima\\XimaTypo3ContentPlanner\\Domain\\Model\\Status\|null given\.$#'
+			identifier: argument.type
 			count: 1
 			path: ../Functional/Utility/PlannerUtilityTest.php
 
@@ -629,12 +1123,6 @@ parameters:
 			identifier: staticMethod.alreadyNarrowedType
 			count: 1
 			path: ../Functional/Utility/Rendering/ViewUtilityTest.php
-
-		-
-			message: '#^Mixed property fetch in a "\$GLOBALS\[''BE_USER''\]\-\>\.\.\." can skip important errors\. Make sure the type is known$#'
-			identifier: typePerfect.noMixedPropertyFetcher
-			count: 1
-			path: ../Functional/Widgets/ContentCommentWidgetTest.php
 
 		-
 			message: '#^Call to static method PHPUnit\\Framework\\Assert\:\:assertInstanceOf\(\) with ''Xima\\\\XimaTypo3ContentPlanner\\\\Domain\\\\Model\\\\Dto\\\\CommentItem'' and Xima\\XimaTypo3ContentPlanner\\Domain\\Model\\Dto\\CommentItem will always evaluate to true\.$#'
@@ -647,12 +1135,6 @@ parameters:
 			identifier: staticMethod.alreadyNarrowedType
 			count: 1
 			path: ../Functional/Widgets/Provider/ContentUpdateDataProviderTest.php
-
-		-
-			message: '#^Mixed property fetch in a "\$GLOBALS\[''BE_USER''\]\-\>\.\.\." can skip important errors\. Make sure the type is known$#'
-			identifier: typePerfect.noMixedPropertyFetcher
-			count: 1
-			path: ../Functional/Widgets/Provider/StatusOverviewDataProviderTest.php
 
 		-
 			message: '#^Call to static method PHPUnit\\Framework\\Assert\:\:assertSame\(\) with ''black'' and ''black'' will always evaluate to true\.$#'
@@ -775,12 +1257,6 @@ parameters:
 			path: ../Unit/ConfigurationTest.php
 
 		-
-			message: '#^Call to static method PHPUnit\\Framework\\Assert\:\:assertSame\(\) with ''@content\-planner/'' and ''@content\-planner/'' will always evaluate to true\.$#'
-			identifier: staticMethod.alreadyNarrowedType
-			count: 1
-			path: ../Unit/ConfigurationTest.php
-
-		-
 			message: '#^Call to static method PHPUnit\\Framework\\Assert\:\:assertSame\(\) with ''XimaTypo3ContentPla…'' and ''XimaTypo3ContentPla…'' will always evaluate to true\.$#'
 			identifier: staticMethod.alreadyNarrowedType
 			count: 1
@@ -859,29 +1335,20 @@ parameters:
 			path: ../Unit/ConfigurationTest.php
 
 		-
-			message: '#^Call to static method PHPUnit\\Framework\\Assert\:\:assertSame\(\) with ''assignee'' and ''assignee'' will always evaluate to true\.$#'
-			identifier: staticMethod.alreadyNarrowedType
-			count: 1
-			path: ../Unit/Domain/Model/RecordPresetTest.php
+			message: '#^Test changes global state directly\: \$GLOBALS\[''BE_USER''\] assignment\.$#'
+			identifier: ttt.directGlobalState
+			count: 2
+			path: ../Unit/Controller/FolderControllerTest.php
 
 		-
-			message: '#^Call to static method PHPUnit\\Framework\\Assert\:\:assertSame\(\) with ''openComments'' and ''openComments'' will always evaluate to true\.$#'
-			identifier: staticMethod.alreadyNarrowedType
+			message: '#^Test changes global state directly\: GeneralUtility\:\:addInstance\(\)\.$#'
+			identifier: ttt.directGlobalState
 			count: 1
-			path: ../Unit/Domain/Model/RecordPresetTest.php
+			path: ../Unit/Controller/FolderControllerTest.php
 
 		-
-			message: '#^Call to static method PHPUnit\\Framework\\Assert\:\:assertSame\(\) with ''todo'' and ''todo'' will always evaluate to true\.$#'
-			identifier: staticMethod.alreadyNarrowedType
-			count: 1
-			path: ../Unit/Domain/Model/RecordPresetTest.php
-
-		-
-			message: '''
-				#^Call to deprecated method isType\(\) of class PHPUnit\\Framework\\Assert\:
-				https\://github\.com/sebastianbergmann/phpunit/issues/6052$#
-			'''
-			identifier: staticMethod.deprecated
+			message: '#^Test changes global state directly\: GeneralUtility\:\:addInstance\(\)\.$#'
+			identifier: ttt.directGlobalState
 			count: 2
 			path: ../Unit/Domain/Repository/RecordRepositoryTest.php
 
@@ -910,106 +1377,28 @@ parameters:
 			path: ../Unit/Manager/StatusSelectionManagerTest.php
 
 		-
-			message: '#^Call to static method PHPUnit\\Framework\\Assert\:\:assertCount\(\) with 5 and array\{Xima\\XimaTypo3ContentPlanner\\Service\\Header\\HeaderMode\:\:EDIT, Xima\\XimaTypo3ContentPlanner\\Service\\Header\\HeaderMode\:\:WEB_LAYOUT, Xima\\XimaTypo3ContentPlanner\\Service\\Header\\HeaderMode\:\:WEB_LIST, Xima\\XimaTypo3ContentPlanner\\Service\\Header\\HeaderMode\:\:FILE_LIST, Xima\\XimaTypo3ContentPlanner\\Service\\Header\\HeaderMode\:\:CONTENT_ELEMENT\} will always evaluate to true\.$#'
-			identifier: staticMethod.alreadyNarrowedType
-			count: 1
-			path: ../Unit/Service/Header/HeaderModeTest.php
-
-		-
 			message: '#^Call to static method PHPUnit\\Framework\\Assert\:\:assertNull\(\) with null will always evaluate to true\.$#'
 			identifier: staticMethod.alreadyNarrowedType
 			count: 1
 			path: ../Unit/Service/Header/HeaderModeTest.php
 
 		-
-			message: '#^Call to static method PHPUnit\\Framework\\Assert\:\:assertSame\(\) with ''content_element'' and ''content_element'' will always evaluate to true\.$#'
-			identifier: staticMethod.alreadyNarrowedType
+			message: '#^Test changes global state directly\: \$GLOBALS\[''LANG''\] assignment\.$#'
+			identifier: ttt.directGlobalState
 			count: 1
-			path: ../Unit/Service/Header/HeaderModeTest.php
-
-		-
-			message: '#^Call to static method PHPUnit\\Framework\\Assert\:\:assertSame\(\) with ''edit'' and ''edit'' will always evaluate to true\.$#'
-			identifier: staticMethod.alreadyNarrowedType
-			count: 1
-			path: ../Unit/Service/Header/HeaderModeTest.php
-
-		-
-			message: '#^Call to static method PHPUnit\\Framework\\Assert\:\:assertSame\(\) with ''file_list'' and ''file_list'' will always evaluate to true\.$#'
-			identifier: staticMethod.alreadyNarrowedType
-			count: 1
-			path: ../Unit/Service/Header/HeaderModeTest.php
-
-		-
-			message: '#^Call to static method PHPUnit\\Framework\\Assert\:\:assertSame\(\) with ''web_layout'' and ''web_layout'' will always evaluate to true\.$#'
-			identifier: staticMethod.alreadyNarrowedType
-			count: 1
-			path: ../Unit/Service/Header/HeaderModeTest.php
-
-		-
-			message: '#^Call to static method PHPUnit\\Framework\\Assert\:\:assertSame\(\) with ''web_list'' and ''web_list'' will always evaluate to true\.$#'
-			identifier: staticMethod.alreadyNarrowedType
-			count: 1
-			path: ../Unit/Service/Header/HeaderModeTest.php
-
-		-
-			message: '#^Call to static method PHPUnit\\Framework\\Assert\:\:assertSame\(\) with Xima\\XimaTypo3ContentPlanner\\Service\\Header\\HeaderMode\:\:CONTENT_ELEMENT and Xima\\XimaTypo3ContentPlanner\\Service\\Header\\HeaderMode\:\:CONTENT_ELEMENT will always evaluate to true\.$#'
-			identifier: staticMethod.alreadyNarrowedType
-			count: 1
-			path: ../Unit/Service/Header/HeaderModeTest.php
-
-		-
-			message: '#^Call to static method PHPUnit\\Framework\\Assert\:\:assertSame\(\) with Xima\\XimaTypo3ContentPlanner\\Service\\Header\\HeaderMode\:\:EDIT and Xima\\XimaTypo3ContentPlanner\\Service\\Header\\HeaderMode\:\:EDIT will always evaluate to true\.$#'
-			identifier: staticMethod.alreadyNarrowedType
-			count: 1
-			path: ../Unit/Service/Header/HeaderModeTest.php
-
-		-
-			message: '#^Call to static method PHPUnit\\Framework\\Assert\:\:assertSame\(\) with Xima\\XimaTypo3ContentPlanner\\Service\\Header\\HeaderMode\:\:FILE_LIST and Xima\\XimaTypo3ContentPlanner\\Service\\Header\\HeaderMode\:\:FILE_LIST will always evaluate to true\.$#'
-			identifier: staticMethod.alreadyNarrowedType
-			count: 1
-			path: ../Unit/Service/Header/HeaderModeTest.php
-
-		-
-			message: '#^Call to static method PHPUnit\\Framework\\Assert\:\:assertSame\(\) with Xima\\XimaTypo3ContentPlanner\\Service\\Header\\HeaderMode\:\:WEB_LAYOUT and Xima\\XimaTypo3ContentPlanner\\Service\\Header\\HeaderMode\:\:WEB_LAYOUT will always evaluate to true\.$#'
-			identifier: staticMethod.alreadyNarrowedType
-			count: 1
-			path: ../Unit/Service/Header/HeaderModeTest.php
-
-		-
-			message: '#^Call to static method PHPUnit\\Framework\\Assert\:\:assertSame\(\) with Xima\\XimaTypo3ContentPlanner\\Service\\Header\\HeaderMode\:\:WEB_LIST and Xima\\XimaTypo3ContentPlanner\\Service\\Header\\HeaderMode\:\:WEB_LIST will always evaluate to true\.$#'
-			identifier: staticMethod.alreadyNarrowedType
-			count: 1
-			path: ../Unit/Service/Header/HeaderModeTest.php
-
-		-
-			message: '#^Method Xima\\XimaTypo3ContentPlanner\\Tests\\Unit\\Service\\Notification\\Digest\\DigestGroupBuilderTest\:\:contentChangeRow\(\) has parameter \$actorUids with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: ../Unit/Service/Notification/Digest/DigestGroupBuilderTest.php
-
-		-
-			message: '#^Call to static method PHPUnit\\Framework\\Assert\:\:assertSame\(\) with ''ctp\-mention'' and ''ctp\-mention'' will always evaluate to true\.$#'
-			identifier: staticMethod.alreadyNarrowedType
-			count: 1
-			path: ../Unit/Utility/Data/MentionUtilityTest.php
-
-		-
-			message: '#^Call to static method PHPUnit\\Framework\\Assert\:\:assertSame\(\) with ''data\-mention\-uid'' and ''data\-mention\-uid'' will always evaluate to true\.$#'
-			identifier: staticMethod.alreadyNarrowedType
-			count: 1
-			path: ../Unit/Utility/Data/MentionUtilityTest.php
-
-		-
-			message: '#^Parameter \#1 \$array \(list\<int\>\) of array_values is already a list, call has no effect\.$#'
-			identifier: arrayValues.list
-			count: 1
-			path: ../Unit/Utility/Data/OverfetchPaginatorTest.php
+			path: ../Unit/Utility/Data/DiffUtilityTest.php
 
 		-
 			message: '#^Call to function method_exists\(\) with ''Xima\\\\XimaTypo3ContentPlanner\\\\Utility\\\\ExtensionUtility'' and ''isPagetreeFacetsInt…'' will always evaluate to true\.$#'
 			identifier: function.alreadyNarrowedType
 			count: 1
 			path: ../Unit/Utility/ExtensionUtilityTest.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$userGroupsUID\.$#'
+			identifier: property.notFound
+			count: 2
+			path: ../Unit/Utility/Security/PermissionUtilityTest.php
 
 		-
 			message: '#^Method PHPUnit\\Framework\\MockObject\\Builder\\InvocationMocker\:\:willReturnOnConsecutiveCalls\(\) invoked with unpacked array with possibly string key, but it''s not allowed because of @no\-named\-arguments\.$#'
@@ -1030,7 +1419,33 @@ parameters:
 			path: ../Unit/Utility/Security/PermissionUtilityTest.php
 
 		-
-			message: '#^Out of 2940 possible return types, only 2939 \- 99\.9 %% actually have it\. Add more return types to get over 100 %%$#'
+			message: '#^Out of 1661 possible return types, only 1660 \- 99\.9 %% actually have it\. Add more return types to get over 100 %%$#'
 			identifier: typeCoverage.returnTypeCoverage
 			count: 1
 			path: ../Unit/Utility/Security/PermissionUtilityTest.php
+			reportUnmatched: false
+
+		-
+			message: '#^Out of 1679 possible return types, only 1678 \- 99\.9 %% actually have it\. Add more return types to get over 100 %%$#'
+			identifier: typeCoverage.returnTypeCoverage
+			count: 1
+			path: ../Unit/Utility/Security/PermissionUtilityTest.php
+			reportUnmatched: false
+
+		-
+			message: '#^Test changes global state directly\: \$GLOBALS\[''BE_USER''\] assignment\.$#'
+			identifier: ttt.directGlobalState
+			count: 49
+			path: ../Unit/Utility/Security/PermissionUtilityTest.php
+
+		-
+			message: '#^Test changes global state directly\: GeneralUtility\:\:addInstance\(\)\.$#'
+			identifier: ttt.directGlobalState
+			count: 1
+			path: ../Unit/Utility/Security/PermissionUtilityTest.php
+
+		-
+			message: '#^Test changes global state directly\: \$GLOBALS\[''LANG''\] assignment\.$#'
+			identifier: ttt.directGlobalState
+			count: 1
+			path: ../Unit/Widgets/Provider/StatusOverviewDataProviderTest.php

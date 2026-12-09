@@ -247,11 +247,13 @@ final class FolderStatusRepositoryTest extends AbstractFunctionalTestCase
     public function updateStatusInvalidatesCacheForCombinedIdentifier(): void
     {
         $cached = $this->subject->findByCombinedIdentifier('1:/user_upload/');
+        self::assertIsArray($cached);
         self::assertSame(2, (int) $cached['tx_ximatypo3contentplanner_status']);
 
         $this->subject->updateStatus(1, 4);
 
         $fresh = $this->subject->findByCombinedIdentifier('1:/user_upload/');
+        self::assertIsArray($fresh);
         self::assertSame(4, (int) $fresh['tx_ximatypo3contentplanner_status']);
     }
 
@@ -263,6 +265,7 @@ final class FolderStatusRepositoryTest extends AbstractFunctionalTestCase
         $this->subject->updateCommentsCount(1, 42);
 
         $fresh = $this->subject->findByCombinedIdentifier('1:/user_upload/');
+        self::assertIsArray($fresh);
         self::assertSame(42, (int) $fresh['tx_ximatypo3contentplanner_comments']);
     }
 
@@ -274,6 +277,7 @@ final class FolderStatusRepositoryTest extends AbstractFunctionalTestCase
         $this->subject->createOrUpdate('1:/user_upload/', 4, 9);
 
         $fresh = $this->subject->findByCombinedIdentifier('1:/user_upload/');
+        self::assertIsArray($fresh);
         self::assertSame(4, (int) $fresh['tx_ximatypo3contentplanner_status']);
         self::assertSame(9, (int) $fresh['tx_ximatypo3contentplanner_assignee']);
     }

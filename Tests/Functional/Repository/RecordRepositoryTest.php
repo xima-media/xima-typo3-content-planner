@@ -483,7 +483,7 @@ final class RecordRepositoryTest extends AbstractFunctionalTestCase
     ): array {
         $result = $this->subject->findAllByFilter($search, $status, $assignee, $type, $todo, $maxResults, $openComments);
 
-        return array_values(array_map(static fn (array $row): int => (int) $row['uid'], $result->items));
+        return array_map(static fn (array $row): int => (int) $row['uid'], $result->items);
     }
 
     // CI runs this suite against MySQL and MariaDB as well. The pagination algorithm itself is

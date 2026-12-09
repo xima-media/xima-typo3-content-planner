@@ -229,7 +229,7 @@ final class OverfetchPaginatorTest extends TestCase
     private static function paginateOver(array $source, int $pageSize, int $batchSize, int $maxBatches, callable $isVisible, int $skip = 0): PaginatedResult
     {
         return OverfetchPaginator::paginateBatched(
-            static fn (int $offset): array => array_values(array_slice($source, $offset, $batchSize)),
+            static fn (int $offset): array => array_slice($source, $offset, $batchSize),
             $pageSize,
             $batchSize,
             $maxBatches,

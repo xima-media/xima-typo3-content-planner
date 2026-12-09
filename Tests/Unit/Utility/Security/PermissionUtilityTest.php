@@ -577,10 +577,7 @@ final class PermissionUtilityTest extends TestCase
         GeneralUtility::addInstance(ConnectionPool::class, $connectionPool);
     }
 
-    /**
-     * @return object
-     */
-    private function createMockBackendUser(bool $isAdmin = false, array $user = [], array $permissions = [])
+    private function createMockBackendUser(bool $isAdmin = false, array $user = [], array $permissions = []): object
     {
         return new class($isAdmin, $user, $permissions) {
             /** @var array<string, mixed> */

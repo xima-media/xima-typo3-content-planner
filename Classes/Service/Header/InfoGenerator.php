@@ -135,10 +135,9 @@ class InfoGenerator
         /** @var BackendUserAuthentication $backendUser */
         $backendUser = $GLOBALS['BE_USER'];
 
-        return null === $record[Configuration::FIELD_ASSIGNEE]
-            || 0 === (int) $record[Configuration::FIELD_ASSIGNEE]
-            || (int) $record[Configuration::FIELD_ASSIGNEE] !==
-                (int) ($backendUser->user['uid'] ?? 0);
+        $assigneeId = (int) $record[Configuration::FIELD_ASSIGNEE];
+
+        return 0 === $assigneeId || $assigneeId !== (int) ($backendUser->user['uid'] ?? 0);
     }
 
     /**
@@ -170,18 +169,7 @@ class InfoGenerator
      */
     public static function checkUnassign(array $record): bool
     {
-        if (!array_key_exists(Configuration::FIELD_ASSIGNEE, $record)) {
-            return false;
-        }
-
-        if (
-            null !== $record[Configuration::FIELD_ASSIGNEE]
-            && 0 !== (int) $record[Configuration::FIELD_ASSIGNEE]
-        ) {
-            return true;
-        }
-
-        return false;
+        return 0 !== (int) ($record[Configuration::FIELD_ASSIGNEE] ?? 0);
     }
 
     /**
@@ -515,27 +503,24 @@ class InfoGenerator
      */
     private function getContentElements(array $record, string $table): ?array
     {
-        if (
-            ExtensionUtility::isRegisteredRecordTable('tt_content')
-            && 'pages' === $table
-        ) {
-            $contentElements = $this->recordRepository->findByPid(
-                'tt_content',
-                $record['uid'],
-                false,
-            );
-
-            // The CE hint dropdown leads with the element's own CType icon (e.g. "text",
-            // "bullets") rather than its status colour, so the list reads by content type
-            // first - the status icon further along the row already carries the status.
-            foreach ($contentElements as &$contentElement) {
-                $contentElement['typeIcon'] = IconUtility::getIconByRecord('tt_content', $contentElement, true);
-            }
-
-            return $contentElements;
+        if (!ExtensionUtility::isRegisteredRecordTable('tt_content') || 'pages' !== $table) {
+            return null;
         }
 
-        return null;
+        $contentElements = $this->recordRepository->findByPid(
+            'tt_content',
+            $record['uid'],
+            false,
+        );
+
+        // The CE hint dropdown leads with the element's own CType icon (e.g. "text",
+        // "bullets") rather than its status colour, so the list reads by content type
+        // first - the status icon further along the row already carries the status.
+        foreach ($contentElements as &$contentElement) {
+            $contentElement['typeIcon'] = IconUtility::getIconByRecord('tt_content', $contentElement, true);
+        }
+
+        return $contentElements;
     }
 
     private static function getBackendUserId(): int

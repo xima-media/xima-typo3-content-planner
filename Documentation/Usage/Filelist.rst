@@ -56,4 +56,3 @@ The Content Planner integration works in the following filelist views:
 
 - **List View**: Full support with status dropdowns and a status edge on the first cell of a row
 - **Tiles View**: A status edge on top of a tile
-

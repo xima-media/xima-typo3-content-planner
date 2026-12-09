@@ -13,8 +13,10 @@ declare(strict_types=1);
 
 namespace Xima\XimaTypo3ContentPlanner\Tests\Unit\Service\Notification;
 
+use DateTimeImmutable;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use TYPO3\CMS\Core\Context\{Context, DateTimeAspect};
 use Xima\XimaTypo3ContentPlanner\Domain\Model\{Notification, NotificationEventType, NotificationReason, WatchSource};
 use Xima\XimaTypo3ContentPlanner\Domain\Repository\BackendUserRepository;
 use Xima\XimaTypo3ContentPlanner\Service\Notification\{NotificationChannelInterface, NotificationDispatcher, NotificationSuppressionState};
@@ -46,7 +48,7 @@ final class NotificationDispatcherTest extends TestCase
             $delivered[] = $notification;
         });
 
-        $subject = new NotificationDispatcher($watcherService, new NotificationSuppressionState(), $this->createBackendUserRepository(), [$channel]);
+        $subject = new NotificationDispatcher($watcherService, new NotificationSuppressionState(), $this->createBackendUserRepository(), [$channel], $this->createContext());
         $subject->dispatch(NotificationEventType::StatusChanged, 'pages', 5, 1, ['title' => 'Home']);
 
         self::assertCount(2, $delivered);
@@ -68,7 +70,7 @@ final class NotificationDispatcherTest extends TestCase
         $channel->method('supports')->willReturn(false);
         $channel->expects(self::never())->method('deliver');
 
-        $subject = new NotificationDispatcher($watcherService, new NotificationSuppressionState(), $this->createBackendUserRepository(), [$channel]);
+        $subject = new NotificationDispatcher($watcherService, new NotificationSuppressionState(), $this->createBackendUserRepository(), [$channel], $this->createContext());
         $subject->dispatch(NotificationEventType::CommentAdded, 'pages', 5, null, []);
     }
 
@@ -84,7 +86,7 @@ final class NotificationDispatcherTest extends TestCase
         $suppressionState = new NotificationSuppressionState();
         $suppressionState->pause();
 
-        $subject = new NotificationDispatcher($watcherService, $suppressionState, $this->createBackendUserRepository(), [$channel]);
+        $subject = new NotificationDispatcher($watcherService, $suppressionState, $this->createBackendUserRepository(), [$channel], $this->createContext());
         $subject->dispatch(NotificationEventType::StatusChanged, 'pages', 5, 1, []);
     }
 
@@ -98,7 +100,7 @@ final class NotificationDispatcherTest extends TestCase
         $channel = $this->createMock(NotificationChannelInterface::class);
         $channel->expects(self::never())->method('deliver');
 
-        $subject = new NotificationDispatcher($watcherService, new NotificationSuppressionState(), $this->createBackendUserRepository(), [$channel]);
+        $subject = new NotificationDispatcher($watcherService, new NotificationSuppressionState(), $this->createBackendUserRepository(), [$channel], $this->createContext());
         $subject->dispatch(NotificationEventType::StatusChanged, 'sys_file_metadata', 5, 1, []);
     }
 
@@ -113,7 +115,7 @@ final class NotificationDispatcherTest extends TestCase
         $channel->method('supports')->willReturn(true);
         $channel->expects(self::once())->method('deliver');
 
-        $subject = new NotificationDispatcher($watcherService, new NotificationSuppressionState(), $this->createBackendUserRepository(), [$channel]);
+        $subject = new NotificationDispatcher($watcherService, new NotificationSuppressionState(), $this->createBackendUserRepository(), [$channel], $this->createContext());
         $subject->dispatch(NotificationEventType::StatusChanged, 'pages', 5, null, []);
     }
 
@@ -139,7 +141,7 @@ final class NotificationDispatcherTest extends TestCase
             $delivered[] = $notification->getRecipientUid();
         });
 
-        $subject = new NotificationDispatcher($watcherService, new NotificationSuppressionState(), $repository, [$channel]);
+        $subject = new NotificationDispatcher($watcherService, new NotificationSuppressionState(), $repository, [$channel], $this->createContext());
         $subject->dispatch(NotificationEventType::StatusChanged, 'pages', 5, 1, []);
 
         self::assertSame([2], $delivered);
@@ -165,7 +167,7 @@ final class NotificationDispatcherTest extends TestCase
             $delivered[] = $notification;
         });
 
-        $subject = new NotificationDispatcher($watcherService, new NotificationSuppressionState(), $this->createBackendUserRepository(), [$channel]);
+        $subject = new NotificationDispatcher($watcherService, new NotificationSuppressionState(), $this->createBackendUserRepository(), [$channel], $this->createContext());
         $subject->dispatchMention('pages', 5, 1, 2, ['title' => 'Home']);
 
         self::assertCount(1, $delivered);
@@ -185,7 +187,7 @@ final class NotificationDispatcherTest extends TestCase
         $channel = $this->createMock(NotificationChannelInterface::class);
         $channel->expects(self::never())->method('deliver');
 
-        $subject = new NotificationDispatcher($watcherService, new NotificationSuppressionState(), $this->createBackendUserRepository(), [$channel]);
+        $subject = new NotificationDispatcher($watcherService, new NotificationSuppressionState(), $this->createBackendUserRepository(), [$channel], $this->createContext());
         $subject->dispatchMention('pages', 5, 1, 1, []);
     }
 
@@ -201,7 +203,7 @@ final class NotificationDispatcherTest extends TestCase
         $suppressionState = new NotificationSuppressionState();
         $suppressionState->pause();
 
-        $subject = new NotificationDispatcher($watcherService, $suppressionState, $this->createBackendUserRepository(), [$channel]);
+        $subject = new NotificationDispatcher($watcherService, $suppressionState, $this->createBackendUserRepository(), [$channel], $this->createContext());
         $subject->dispatchMention('pages', 5, 1, 2, []);
     }
 
@@ -214,7 +216,7 @@ final class NotificationDispatcherTest extends TestCase
         $channel = $this->createMock(NotificationChannelInterface::class);
         $channel->expects(self::never())->method('deliver');
 
-        $subject = new NotificationDispatcher($watcherService, new NotificationSuppressionState(), $this->createBackendUserRepository(), [$channel]);
+        $subject = new NotificationDispatcher($watcherService, new NotificationSuppressionState(), $this->createBackendUserRepository(), [$channel], $this->createContext());
         $subject->dispatchMention('sys_file_metadata', 5, 1, 2, []);
     }
 
@@ -228,7 +230,7 @@ final class NotificationDispatcherTest extends TestCase
         $channel->method('supports')->willReturn(false);
         $channel->expects(self::never())->method('deliver');
 
-        $subject = new NotificationDispatcher($watcherService, new NotificationSuppressionState(), $this->createBackendUserRepository(), [$channel]);
+        $subject = new NotificationDispatcher($watcherService, new NotificationSuppressionState(), $this->createBackendUserRepository(), [$channel], $this->createContext());
         $subject->dispatchMention('pages', 5, 1, 2, []);
     }
 
@@ -242,5 +244,13 @@ final class NotificationDispatcherTest extends TestCase
         $repository->method('filterActiveUids')->willReturnArgument(0);
 
         return $repository;
+    }
+
+    private function createContext(): Context
+    {
+        $context = new Context();
+        $context->setAspect('date', new DateTimeAspect(new DateTimeImmutable()));
+
+        return $context;
     }
 }

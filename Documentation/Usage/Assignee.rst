@@ -79,4 +79,3 @@ The assignee can be selected in the edit form of the record in the "Content Plan
     :class: with-shadow
 
     Change the assignee of a record
-

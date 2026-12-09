@@ -18,6 +18,8 @@ use Xima\XimaTypo3ContentPlanner\Configuration;
 use Xima\XimaTypo3ContentPlanner\Service\SelectionBuilder\ContextMenuSelectionService;
 use Xima\XimaTypo3ContentPlanner\Tests\Functional\AbstractFunctionalTestCase;
 
+use function sprintf;
+
 /**
  * ContextMenuSelectionServiceTest.
  *
@@ -60,11 +62,12 @@ final class ContextMenuSelectionServiceTest extends AbstractFunctionalTestCase
         self::assertArrayHasKey('reset', $result);
         self::assertArrayHasKey('assignee', $result);
         self::assertArrayHasKey('comments', $result);
-        self::assertSame('change', $result['1']['callbackAction']);
+        $status = $this->entry($result, 1);
+        self::assertSame('change', $status['callbackAction']);
         // color/icon are exposed so StatusItemProvider can pass them to context-menu-actions.js
         // for the optimistic status-header update.
-        self::assertSame('blue', $result['1']['color']);
-        self::assertSame('flag', $result['1']['icon']);
+        self::assertSame('blue', $status['color']);
+        self::assertSame('flag', $status['icon']);
     }
 
     #[Test]
@@ -73,9 +76,11 @@ final class ContextMenuSelectionServiceTest extends AbstractFunctionalTestCase
         $result = $this->subject->generateSelection('pages', 1);
 
         self::assertIsArray($result);
-        self::assertTrue($result['2']['current']);
-        self::assertSame('content-planner-circle-check', $result['2']['iconIdentifier']);
-        self::assertArrayNotHasKey('current', $result['1']);
+        $current = $this->entry($result, 2);
+        $other = $this->entry($result, 1);
+        self::assertTrue($current['current']);
+        self::assertSame('content-planner-circle-check', $current['iconIdentifier']);
+        self::assertArrayNotHasKey('current', $other);
     }
 
     #[Test]
@@ -174,10 +179,10 @@ final class ContextMenuSelectionServiceTest extends AbstractFunctionalTestCase
         // Current status is uid 2: it stays in the list, marked as the current one.
         self::assertArrayHasKey('1', $result);
         self::assertArrayHasKey('3', $result);
-        self::assertTrue($result['2']['current']);
-        self::assertArrayNotHasKey('current', $result['1']);
-        self::assertSame('blue', $result['1']['color']);
-        self::assertSame('flag', $result['1']['icon']);
+        self::assertTrue($result[2]['current']);
+        self::assertArrayNotHasKey('current', $result[1]);
+        self::assertSame('blue', $result[1]['color']);
+        self::assertSame('flag', $result[1]['icon']);
     }
 
     #[Test]
@@ -204,5 +209,25 @@ final class ContextMenuSelectionServiceTest extends AbstractFunctionalTestCase
         self::assertArrayNotHasKey('assignee', $result);
         self::assertArrayNotHasKey('comments', $result);
         self::assertArrayHasKey('1', $result);
+    }
+
+    /**
+     * Status uids are numeric keys, which PHP stores as integers although the selection is typed with string keys.
+     *
+     * @param array<string, mixed> $selection
+     *
+     * @return array<string, mixed>
+     */
+    private function entry(array $selection, int $statusUid): array
+    {
+        foreach ($selection as $key => $entry) {
+            if ((int) $key === $statusUid) {
+                self::assertIsArray($entry);
+
+                return $entry;
+            }
+        }
+
+        self::fail(sprintf('The selection has no entry for status %d.', $statusUid));
     }
 }

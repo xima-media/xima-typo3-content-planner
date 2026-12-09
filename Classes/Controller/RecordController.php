@@ -71,21 +71,9 @@ class RecordController extends ActionController
             ? (int) $request->getQueryParams()['comment']
             : null;
 
-        if ('' === $table || 0 === $uid) {
-            return new JsonResponse(['error' => 'Missing required parameters'], 400);
-        }
-
-        if (!PermissionUtility::checkContentStatusVisibility()) {
-            return new JsonResponse(['error' => 'Access denied'], 403);
-        }
-
-        $record = $this->recordRepository->findByUid($table, $uid, true);
-        if (!$record) {
-            return new JsonResponse(['error' => 'Record not found'], 404);
-        }
-
-        if (!PermissionUtility::checkAccessForRecord($table, $record)) {
-            return new JsonResponse(['error' => 'Access denied'], 403);
+        $record = $this->loadAccessibleRecord($table, $uid);
+        if ($record instanceof JsonResponse) {
+            return $record;
         }
 
         $extraParams = $this->buildShareRedirectParams($table, $uid, $commentUid, (string) ($request->getQueryParams()['tab'] ?? ''));
@@ -123,21 +111,9 @@ class RecordController extends ActionController
         $showResolvedComments = $commentFilter->showResolved;
         $showTodoComments = $commentFilter->showTodo;
 
-        if ('' === $recordTable || 0 === $recordId) {
-            return new JsonResponse(['error' => 'Missing required parameters'], 400);
-        }
-
-        if (!PermissionUtility::checkContentStatusVisibility()) {
-            return new JsonResponse(['error' => 'Access denied'], 403);
-        }
-
-        $record = $this->recordRepository->findByUid($recordTable, $recordId, true);
-        if (!$record) {
-            return new JsonResponse(['error' => 'Record not found'], 404);
-        }
-
-        if (!PermissionUtility::checkAccessForRecord($recordTable, $record)) {
-            return new JsonResponse(['error' => 'Access denied'], 403);
+        $record = $this->loadAccessibleRecord($recordTable, $recordId);
+        if ($record instanceof JsonResponse) {
+            return $record;
         }
 
         /** @var BackendUserAuthentication $backendUser */
@@ -211,22 +187,9 @@ class RecordController extends ActionController
         $recordId = (int) ($request->getQueryParams()['uid'] ?? 0);
         $recordTable = $request->getQueryParams()['table'] ?? '';
 
-        if ('' === $recordTable || 0 === $recordId) {
-            return new JsonResponse(['error' => 'Missing required parameters'], 400);
-        }
-
-        if (!PermissionUtility::checkContentStatusVisibility()) {
-            return new JsonResponse(['error' => 'Access denied'], 403);
-        }
-
-        $record = $this->recordRepository->findByUid($recordTable, $recordId, true);
-
-        if (!$record) {
-            return new JsonResponse(['error' => 'Record not found'], 404);
-        }
-
-        if (!PermissionUtility::checkAccessForRecord($recordTable, $record)) {
-            return new JsonResponse(['error' => 'Access denied'], 403);
+        $record = $this->loadAccessibleRecord($recordTable, $recordId);
+        if ($record instanceof JsonResponse) {
+            return $record;
         }
 
         $currentAssignee = $this->resolveCurrentAssignee($request, $record);
@@ -444,5 +407,32 @@ class RecordController extends ActionController
     private function getLanguageService(): LanguageService
     {
         return $GLOBALS['LANG'];
+    }
+
+    /**
+     * Shared guard of the record bound actions: parameters, module permission, existence and record access.
+     *
+     * @return array<string, mixed>|JsonResponse the record, or the error response to return
+     */
+    private function loadAccessibleRecord(string $table, int $uid): array|JsonResponse
+    {
+        if ('' === $table || 0 === $uid) {
+            return new JsonResponse(['error' => 'Missing required parameters'], 400);
+        }
+
+        if (!PermissionUtility::checkContentStatusVisibility()) {
+            return new JsonResponse(['error' => 'Access denied'], 403);
+        }
+
+        $record = $this->recordRepository->findByUid($table, $uid, true);
+        if (!is_array($record)) {
+            return new JsonResponse(['error' => 'Record not found'], 404);
+        }
+
+        if (!PermissionUtility::checkAccessForRecord($table, $record)) {
+            return new JsonResponse(['error' => 'Access denied'], 403);
+        }
+
+        return $record;
     }
 }

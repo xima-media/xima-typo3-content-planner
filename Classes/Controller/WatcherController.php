@@ -25,6 +25,8 @@ use Xima\XimaTypo3ContentPlanner\Service\{WatcherPresentationService, WatcherSer
 use Xima\XimaTypo3ContentPlanner\Utility\Rendering\{AssetUtility, ViewUtility};
 use Xima\XimaTypo3ContentPlanner\Utility\Security\PermissionUtility;
 
+use function is_array;
+
 /**
  * WatcherController.
  *
@@ -73,7 +75,7 @@ class WatcherController extends ActionController
         }
 
         $record = $this->recordRepository->findByUid($table, $uid, true);
-        if (!$record) {
+        if (!is_array($record)) {
             return new JsonResponse(['error' => 'Record not found'], 404);
         }
 
@@ -128,7 +130,7 @@ class WatcherController extends ActionController
         }
 
         $record = $this->recordRepository->findByUid($table, $uid, true);
-        if (!$record) {
+        if (!is_array($record)) {
             return new JsonResponse(['error' => 'Record not found'], 404);
         }
 
@@ -164,7 +166,7 @@ class WatcherController extends ActionController
         }
 
         $record = $this->recordRepository->findByUid($table, $uid, true);
-        if (!$record) {
+        if (!is_array($record)) {
             return new JsonResponse(['error' => 'Record not found'], 404);
         }
 

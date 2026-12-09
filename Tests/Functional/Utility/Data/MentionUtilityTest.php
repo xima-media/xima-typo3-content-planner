@@ -71,7 +71,7 @@ final class MentionUtilityTest extends AbstractFunctionalTestCase
     #[Test]
     public function marksTheCurrentUsersOwnMentionSoItStandsOut(): void
     {
-        $ownUid = (int) $GLOBALS['BE_USER']->user['uid'];
+        $ownUid = $this->currentBackendUser()->getUserId();
 
         $rendered = MentionUtility::renderContentWithMentions(
             '<a class="ctp-mention" data-mention-uid="'.$ownUid.'">@me</a>',
@@ -85,7 +85,7 @@ final class MentionUtilityTest extends AbstractFunctionalTestCase
     #[Test]
     public function doesNotMarkSomeoneElsesMentionAsOwn(): void
     {
-        $otherUid = (int) $GLOBALS['BE_USER']->user['uid'] + 1;
+        $otherUid = (int) $this->currentBackendUser()->getUserId() + 1;
 
         $rendered = MentionUtility::renderContentWithMentions(
             '<a class="ctp-mention" data-mention-uid="'.$otherUid.'">@somebody</a>',
@@ -97,7 +97,7 @@ final class MentionUtilityTest extends AbstractFunctionalTestCase
     #[Test]
     public function rendersTheOwnMentionWithoutALanguageService(): void
     {
-        $ownUid = (int) $GLOBALS['BE_USER']->user['uid'];
+        $ownUid = $this->currentBackendUser()->getUserId();
         // The public API renders comments from CLI and scheduler contexts too, where there is no
         // $GLOBALS['LANG'] - losing the hint is fine, taking the comment down with it is not.
         unset($GLOBALS['LANG']);

@@ -38,7 +38,7 @@ final readonly class RecordPresetDataProvider implements ListDataProviderInterfa
     {
         /** @var BackendUserAuthentication $backendUser */
         $backendUser = $GLOBALS['BE_USER'];
-        $backendUserId = $backendUser->getUserId();
+        $backendUserId = $backendUser->getUserId() ?? 0;
         $items = [];
         foreach (RecordPreset::cases() as $preset) {
             $items[$preset->value] = $this->recordPresetService->count($preset, $backendUserId);

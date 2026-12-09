@@ -323,7 +323,7 @@ class BackendUserRepository
      */
     private function formatDisplayName(array|false $userRecord): string
     {
-        if (!$userRecord) {
+        if (!is_array($userRecord)) {
             return '';
         }
 

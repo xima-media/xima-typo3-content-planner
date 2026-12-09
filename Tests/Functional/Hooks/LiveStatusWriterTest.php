@@ -54,7 +54,7 @@ final class LiveStatusWriterTest extends AbstractFunctionalTestCase
     #[Test]
     public function inAWorkspaceTheStatusLeavesTheDatamapSoItDoesNotLandInAVersion(): void
     {
-        $GLOBALS['BE_USER']->workspace = 3;
+        $this->currentBackendUser()->workspace = 3;
         $dataHandler = $this->createDataHandler(['pages' => [10 => ['title' => 'New', Configuration::FIELD_STATUS => 3]]]);
 
         $this->subject->defer($dataHandler);
@@ -65,7 +65,7 @@ final class LiveStatusWriterTest extends AbstractFunctionalTestCase
     #[Test]
     public function aDatamapThatOnlyChangesTheStatusIsEmptiedCompletely(): void
     {
-        $GLOBALS['BE_USER']->workspace = 3;
+        $this->currentBackendUser()->workspace = 3;
         $dataHandler = $this->createDataHandler(['pages' => [10 => [Configuration::FIELD_STATUS => 3]]]);
 
         $this->subject->defer($dataHandler);
@@ -76,7 +76,7 @@ final class LiveStatusWriterTest extends AbstractFunctionalTestCase
     #[Test]
     public function applyWritesTheDeferredStatusToTheLiveRecord(): void
     {
-        $GLOBALS['BE_USER']->workspace = 3;
+        $this->currentBackendUser()->workspace = 3;
         $this->subject->defer($this->createDataHandler(['pages' => [10 => [Configuration::FIELD_STATUS => 3]]]));
 
         $this->subject->apply();
@@ -87,7 +87,7 @@ final class LiveStatusWriterTest extends AbstractFunctionalTestCase
     #[Test]
     public function applyWritesTheDeferredAssigneeToTheLiveRecordToo(): void
     {
-        $GLOBALS['BE_USER']->workspace = 3;
+        $this->currentBackendUser()->workspace = 3;
         $dataHandler = $this->createDataHandler(['pages' => [10 => ['title' => 'Same', Configuration::FIELD_ASSIGNEE => 2]]]);
 
         $this->subject->defer($dataHandler);
@@ -102,7 +102,7 @@ final class LiveStatusWriterTest extends AbstractFunctionalTestCase
     {
         // The workspaces extension is not part of the test setup, which is what switches versioning on.
         $GLOBALS['TCA']['pages']['ctrl']['versioningWS'] = true;
-        $GLOBALS['BE_USER']->workspace = 3;
+        $this->currentBackendUser()->workspace = 3;
         $this->subject->defer($this->createDataHandler(['pages' => [10 => [Configuration::FIELD_STATUS => 3]]]));
 
         $this->subject->apply();
@@ -122,7 +122,7 @@ final class LiveStatusWriterTest extends AbstractFunctionalTestCase
             }
         };
         $user->workspace = 3;
-        $GLOBALS['BE_USER']->workspace = 3;
+        $this->currentBackendUser()->workspace = 3;
         $dataHandler = $this->createDataHandler(['pages' => [10 => [Configuration::FIELD_STATUS => 3]]]);
         $dataHandler->BE_USER = $user;
 
@@ -145,7 +145,7 @@ final class LiveStatusWriterTest extends AbstractFunctionalTestCase
     #[Test]
     public function aNewRecordKeepsItsStatusBecauseThereIsNoLiveRecordYet(): void
     {
-        $GLOBALS['BE_USER']->workspace = 3;
+        $this->currentBackendUser()->workspace = 3;
         $dataHandler = $this->createDataHandler(['pages' => ['NEW123' => ['pid' => 0, Configuration::FIELD_STATUS => 3]]]);
 
         $this->subject->defer($dataHandler);
@@ -157,7 +157,7 @@ final class LiveStatusWriterTest extends AbstractFunctionalTestCase
     public function aStatusWithoutPermissionToSetItIsNotDeferred(): void
     {
         $this->setUpBackendUser(2);
-        $GLOBALS['BE_USER']->workspace = 3;
+        $this->currentBackendUser()->workspace = 3;
         $dataHandler = $this->createDataHandler(['pages' => [10 => [Configuration::FIELD_STATUS => 3]]]);
 
         $this->subject->defer($dataHandler);

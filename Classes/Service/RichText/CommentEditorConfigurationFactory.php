@@ -116,7 +116,8 @@ final readonly class CommentEditorConfigurationFactory
 
         // Extension point for features that need their own CKEditor5 plugins in the comment
         // composer, so they do not have to replace this factory.
-        $event = $this->eventDispatcher->dispatch(new ModifyCommentEditorConfigurationEvent($ckeditorConfiguration, $pid, $table, $recordUid));
+        $event = new ModifyCommentEditorConfigurationEvent($ckeditorConfiguration, $pid, $table, $recordUid);
+        $this->eventDispatcher->dispatch($event);
 
         return $event->getConfiguration();
     }

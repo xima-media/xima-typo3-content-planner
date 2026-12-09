@@ -16,6 +16,7 @@ namespace Xima\XimaTypo3ContentPlanner\Service\Notification;
 use Doctrine\DBAL\Exception;
 use Psr\Log\{LoggerAwareInterface, LoggerAwareTrait};
 use Throwable;
+use TYPO3\CMS\Core\Context\Context;
 use Xima\XimaTypo3ContentPlanner\Domain\Model\{Notification, NotificationEventType, NotificationReason};
 use Xima\XimaTypo3ContentPlanner\Domain\Repository\BackendUserRepository;
 use Xima\XimaTypo3ContentPlanner\Service\WatcherService;
@@ -47,8 +48,7 @@ class NotificationDispatcher implements LoggerAwareInterface
         private readonly WatcherService $watcherService,
         private readonly NotificationSuppressionState $suppressionState,
         private readonly BackendUserRepository $backendUserRepository,
-        private readonly iterable $channels,
-    ) {}
+        private readonly iterable $channels, private readonly Context $context) {}
 
     /**
      * @param array<string, mixed> $payload
@@ -76,7 +76,7 @@ class NotificationDispatcher implements LoggerAwareInterface
         // land, keeps being written to.
         $activeRecipients = array_flip($this->backendUserRepository->filterActiveUids(array_keys($watchers)));
 
-        $crdate = time();
+        $crdate = (int) $this->context->getPropertyFromAspect('date', 'timestamp');
         foreach ($watchers as $recipientUid => $source) {
             if ($recipientUid === $actorUid || !isset($activeRecipients[$recipientUid])) {
                 continue;
@@ -93,27 +93,7 @@ class NotificationDispatcher implements LoggerAwareInterface
                 $crdate,
             );
 
-            foreach ($this->channels as $channel) {
-                if (!$channel->supports($notification)) {
-                    continue;
-                }
-
-                try {
-                    $channel->deliver($notification);
-                } catch (Throwable $exception) {
-                    // Dispatching happens inside the save request. A channel that reaches
-                    // out to the network - the immediate e-mail channel is the first one
-                    // that does - must not be able to fail the editor's save, or leave the
-                    // remaining recipients unnotified because one delivery threw.
-                    $this->logger?->error('Content planner notification channel failed', [
-                        'channel' => $channel::class,
-                        'recipient' => $recipientUid,
-                        'table' => $table,
-                        'record' => $uid,
-                        'exception' => $exception,
-                    ]);
-                }
-            }
+            $this->deliverToChannels($notification);
         }
     }
 
@@ -154,12 +134,38 @@ class NotificationDispatcher implements LoggerAwareInterface
             $actorUid,
             NotificationReason::Mentioned,
             $payload,
-            time(),
+            (int) $this->context->getPropertyFromAspect('date', 'timestamp'),
         );
 
         foreach ($this->channels as $channel) {
             if ($channel->supports($notification)) {
                 $channel->deliver($notification);
+            }
+        }
+    }
+
+    /**
+     * Dispatching happens inside the save request. A channel that reaches out to the network
+     * (the immediate e-mail channel is the first one that does) must not be able to fail the
+     * editor's save, or leave the remaining recipients unnotified because one delivery threw.
+     */
+    private function deliverToChannels(Notification $notification): void
+    {
+        foreach ($this->channels as $channel) {
+            if (!$channel->supports($notification)) {
+                continue;
+            }
+
+            try {
+                $channel->deliver($notification);
+            } catch (Throwable $exception) {
+                $this->logger?->error('Content planner notification channel failed', [
+                    'channel' => $channel::class,
+                    'recipient' => $notification->getRecipientUid(),
+                    'table' => $notification->getTable(),
+                    'record' => $notification->getRecordUid(),
+                    'exception' => $exception,
+                ]);
             }
         }
     }

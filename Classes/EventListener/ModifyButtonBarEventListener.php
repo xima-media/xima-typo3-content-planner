@@ -15,6 +15,7 @@ namespace Xima\XimaTypo3ContentPlanner\EventListener;
 
 use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Backend\Module\ModuleInterface;
+use TYPO3\CMS\Backend\Template\Components\Buttons\DropDown\DropDownItemInterface;
 use TYPO3\CMS\Backend\Template\Components\Buttons\InputButton;
 use TYPO3\CMS\Backend\Template\Components\ModifyButtonBarEvent;
 use TYPO3\CMS\Core\Attribute\AsEventListener;
@@ -158,6 +159,7 @@ final readonly class ModifyButtonBarEventListener
         }
 
         $status = $this->resolveStatusFromRecord($record);
+        /** @var array<string, DropDownItemInterface>|false $buttonsToAdd the drop-down service only builds drop-down items */
         $buttonsToAdd = $this->dropDownSelectionService->generateSelection($table, $uid);
 
         $this->chipTrioButtonBuilder->attachStatusDropdown($event, $status, $buttonsToAdd);

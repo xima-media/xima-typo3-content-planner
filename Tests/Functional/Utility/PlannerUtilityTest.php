@@ -23,8 +23,6 @@ use Xima\XimaTypo3ContentPlanner\Domain\Repository\{CommentRepository, RecordRep
 use Xima\XimaTypo3ContentPlanner\Tests\Functional\AbstractFunctionalTestCase;
 use Xima\XimaTypo3ContentPlanner\Utility\PlannerUtility;
 
-use function count;
-
 /**
  * PlannerUtilityTest.
  *
@@ -475,7 +473,7 @@ final class PlannerUtilityTest extends AbstractFunctionalTestCase
     #[Test]
     public function getListOfStatusMatchesFixtureCount(): void
     {
-        self::assertSame(3, count(PlannerUtility::getListOfStatus()));
+        self::assertCount(3, PlannerUtility::getListOfStatus());
     }
 
     private function hidePage(int $uid): void

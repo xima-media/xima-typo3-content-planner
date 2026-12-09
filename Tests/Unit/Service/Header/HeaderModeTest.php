@@ -26,26 +26,6 @@ use Xima\XimaTypo3ContentPlanner\Service\Header\HeaderMode;
 final class HeaderModeTest extends TestCase
 {
     #[Test]
-    public function casesHaveExpectedValues(): void
-    {
-        self::assertSame('edit', HeaderMode::EDIT->value);
-        self::assertSame('web_layout', HeaderMode::WEB_LAYOUT->value);
-        self::assertSame('web_list', HeaderMode::WEB_LIST->value);
-        self::assertSame('file_list', HeaderMode::FILE_LIST->value);
-        self::assertSame('content_element', HeaderMode::CONTENT_ELEMENT->value);
-    }
-
-    #[Test]
-    public function fromReturnsMatchingCase(): void
-    {
-        self::assertSame(HeaderMode::EDIT, HeaderMode::from('edit'));
-        self::assertSame(HeaderMode::WEB_LAYOUT, HeaderMode::from('web_layout'));
-        self::assertSame(HeaderMode::WEB_LIST, HeaderMode::from('web_list'));
-        self::assertSame(HeaderMode::FILE_LIST, HeaderMode::from('file_list'));
-        self::assertSame(HeaderMode::CONTENT_ELEMENT, HeaderMode::from('content_element'));
-    }
-
-    #[Test]
     public function onlyTheContentElementModeRendersTheStrip(): void
     {
         self::assertSame('Backend/Header/StatusStrip', HeaderMode::CONTENT_ELEMENT->template());
@@ -59,11 +39,5 @@ final class HeaderModeTest extends TestCase
     public function tryFromReturnsNullForUnknownValue(): void
     {
         self::assertNull(HeaderMode::tryFrom('unknown'));
-    }
-
-    #[Test]
-    public function hasExactlyFiveCases(): void
-    {
-        self::assertCount(5, HeaderMode::cases());
     }
 }

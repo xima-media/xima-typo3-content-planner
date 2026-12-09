@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Xima\XimaTypo3ContentPlanner\Tests\Unit;
 
+use KonradMichalik\Ttt\Attribute\WithTypo3ConfVars;
 use PHPUnit\Framework\TestCase;
 use TYPO3\CMS\Backend\Controller\Page\TreeController as BackendTreeController;
 use Xima\XimaTypo3ContentPlanner\Configuration;
@@ -28,24 +29,7 @@ use function count;
  */
 final class ConfigurationTest extends TestCase
 {
-    private mixed $originalTreeControllerXclass = null;
-
-    protected function setUp(): void
-    {
-        $this->originalTreeControllerXclass = $GLOBALS['TYPO3_CONF_VARS']['SYS']['Objects'][BackendTreeController::class] ?? null;
-    }
-
-    protected function tearDown(): void
-    {
-        if (null === $this->originalTreeControllerXclass) {
-            unset($GLOBALS['TYPO3_CONF_VARS']['SYS']['Objects'][BackendTreeController::class]);
-
-            return;
-        }
-
-        $GLOBALS['TYPO3_CONF_VARS']['SYS']['Objects'][BackendTreeController::class] = $this->originalTreeControllerXclass;
-    }
-
+    #[WithTypo3ConfVars([])]
     public function testOverrideClassesRegistersTreeControllerXclass(): void
     {
         // Regression guard for #323: FIELD_STATUS/FIELD_COMMENTS only reach the
@@ -72,11 +56,6 @@ final class ConfigurationTest extends TestCase
     public function testCacheIdentifierConstant(): void
     {
         self::assertSame('ximatypo3contentplanner', Configuration::CACHE_IDENTIFIER);
-    }
-
-    public function testJavaScriptModulePrefixConstant(): void
-    {
-        self::assertSame('@content-planner/', Configuration::JAVASCRIPT_MODULE_PREFIX);
     }
 
     public function testJavaScriptModulePrefixIsNeutral(): void

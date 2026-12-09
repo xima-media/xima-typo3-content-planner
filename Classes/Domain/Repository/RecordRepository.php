@@ -567,11 +567,10 @@ class RecordRepository
     {
         $sqlArray = [];
 
-        foreach (ExtensionUtility::getRecordTables() as $table) {
-            if ((bool) $type && $type !== $table) {
-                continue;
-            }
+        $recordTables = ExtensionUtility::getRecordTables();
+        $tables = (bool) $type ? array_intersect($recordTables, [$type]) : $recordTables;
 
+        foreach ($tables as $table) {
             $watchedCondition = $this->buildWatchedCondition($table, $watchedRecords);
             if (null === $watchedCondition) {
                 continue;

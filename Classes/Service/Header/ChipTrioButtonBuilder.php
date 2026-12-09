@@ -61,16 +61,7 @@ final readonly class ChipTrioButtonBuilder
         }
 
         $isChipMode = !ExtensionUtility::isBannerDisplayModeEnabled();
-        $languageService = $this->getLanguageService();
-        $statusLabel = $languageService->sL(self::LLL_BE.'status');
-
-        if ($isChipMode) {
-            $label = $status instanceof Status ? $status->getTitle() : $languageService->sL(self::LLL_BE.'status.set');
-            $title = $status instanceof Status ? sprintf($languageService->sL(self::LLL_BE.'status.change'), $status->getTitle()) : $label;
-        } else {
-            $label = $statusLabel;
-            $title = $statusLabel;
-        }
+        [$label, $title] = $this->resolveDropdownTexts($status, $isChipMode);
 
         $dropDownButton = ComponentFactoryUtility::createDropDownButton()
             ->setLabel($label)
@@ -113,6 +104,28 @@ final readonly class ChipTrioButtonBuilder
             $buttons['right'][] = $trio;
         }
         $event->setButtons($buttons);
+    }
+
+    /**
+     * @return array{string, string} label and title of the status dropdown
+     */
+    private function resolveDropdownTexts(?Status $status, bool $isChipMode): array
+    {
+        $languageService = $this->getLanguageService();
+
+        if (!$isChipMode) {
+            $statusLabel = $languageService->sL(self::LLL_BE.'status');
+
+            return [$statusLabel, $statusLabel];
+        }
+
+        if (!$status instanceof Status) {
+            $label = $languageService->sL(self::LLL_BE.'status.set');
+
+            return [$label, $label];
+        }
+
+        return [$status->getTitle(), sprintf($languageService->sL(self::LLL_BE.'status.change'), $status->getTitle())];
     }
 
     /**
