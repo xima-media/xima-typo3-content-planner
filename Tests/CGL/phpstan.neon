@@ -63,6 +63,44 @@ parameters:
 		-
 			identifier: shipmonk.deadProperty.neverRead
 			path: ../../Classes/Widgets/AbstractWidget.php
+		# Accessors of read-only result objects: they expose the complete state, tests assert on it and the counters
+		# are the contract of the digest and cleanup commands.
+		-
+			identifier: shipmonk.deadMethod
+			paths:
+				- ../../Classes/Domain/Model/Dto/DigestRecordGroup.php
+				- ../../Classes/Domain/Model/Dto/DigestRunResult.php
+				- ../../Classes/Domain/Model/Dto/NotificationItem.php
+				- ../../Classes/Domain/Model/Dto/RetentionRunResult.php
+		# Only called from ConfigurableContentStatusWidget, which is excluded above.
+		-
+			message: '#RecordRepository::countVisibleByAssignee#'
+			identifier: shipmonk.deadMethod
+			path: ../../Classes/Domain/Repository/RecordRepository.php
+		# Selectable value of the headerDisplayMode setting, only compared against in tests, other contexts fall back to it.
+		-
+			message: '#HEADER_DISPLAY_MODE_CHIP#'
+			identifier: shipmonk.deadConstant
+			path: ../../Classes/Configuration.php
+		# Documented in the upgrade guide for integrators.
+		-
+			message: '#Colors::getTint#'
+			identifier: shipmonk.deadMethod
+			path: ../../Classes/Configuration/Colors.php
+		# The mocks are what the test is about: attributes only take constant expressions, so GeneralUtility::addInstance()
+		# and the backend user or language service stubs cannot be handed to #[WithInstance], #[WithBackendUser] or #[WithGlobal].
+		-
+			identifier: ttt.directGlobalState
+			paths:
+				- ../../Tests/Unit/Service/ContentModifier/FileListModifierTest.php
+				- ../../Tests/Unit/Service/PlannerServiceTest.php
+				- ../../Tests/Unit/Service/RichText/CommentEditorConfigurationFactoryTest.php
+				- ../../Tests/Unit/Utility/Data/DiffUtilityTest.php
+		# TYPO3 v13 types getAction() as ?string, the DropDownButton exists from v14 on and the test is skipped on v13.
+		-
+			identifier: staticMethod.impossibleType
+			path: ../../Tests/Functional/EventListener/ModifyRecordListRecordActionsListenerTest.php
+			reportUnmatched: false
 
 	typo3DeadCode:
 		markFluidAccess: true
