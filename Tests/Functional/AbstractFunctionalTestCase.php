@@ -37,6 +37,7 @@ abstract class AbstractFunctionalTestCase extends FunctionalTestCase
     protected array $coreExtensionsToLoad = [
         'beuser',
         'dashboard',
+        'install',
     ];
 
     protected array $testExtensionsToLoad = [
