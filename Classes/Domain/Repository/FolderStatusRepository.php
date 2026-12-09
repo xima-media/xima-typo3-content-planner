@@ -20,7 +20,9 @@ use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Database\{Connection, ConnectionPool};
 use TYPO3\CMS\Core\Resource\ResourceFactory;
 use Xima\XimaTypo3ContentPlanner\Configuration;
+use Xima\XimaTypo3ContentPlanner\Service\RecordStateService;
 
+use function array_combine;
 use function count;
 use function hash;
 use function is_array;
@@ -42,10 +44,15 @@ class FolderStatusRepository
         private readonly ResourceFactory $resourceFactory,
         private readonly FrontendInterface $cache,
         private readonly Context $context,
+        private readonly RecordStateRepository $recordStates,
+        private readonly RecordStateService $recordStateService,
     ) {}
 
     /**
      * Find folder status by combined identifier (e.g., "1:/user_upload/").
+     *
+     * The cache holds the folder rows only. Status and assignee are merged from the state table
+     * on every read, so a change of the state never leaves a stale entry.
      *
      * Mirrors RecordRepository's cache scheme: identifier "<CACHE_IDENTIFIER>--<table>--<hash>"
      * (hashed because a combined identifier contains ':' and '/', which the cache frontend's
@@ -68,7 +75,7 @@ class FolderStatusRepository
         $cacheIdentifier = $this->cacheIdentifierFor($combinedIdentifier, $parsed['storageUid']);
         $cachedResult = $this->cache->get($cacheIdentifier);
         if (is_array($cachedResult)) {
-            return $cachedResult;
+            return $this->recordStates->mergeIntoRow(self::TABLE, $cachedResult);
         }
 
         $queryBuilder = $this->connectionPool->getQueryBuilderForTable(self::TABLE);
@@ -90,11 +97,13 @@ class FolderStatusRepository
             ->executeQuery()
             ->fetchAssociative();
 
-        if (is_array($result)) {
-            $this->cache->set($cacheIdentifier, $result, $this->collectCacheTags($result));
+        if (!is_array($result)) {
+            return $result;
         }
 
-        return $result;
+        $this->cache->set($cacheIdentifier, $result, $this->collectCacheTags($result));
+
+        return $this->recordStates->mergeIntoRow(self::TABLE, $result);
     }
 
     /**
@@ -136,7 +145,7 @@ class FolderStatusRepository
             $result += $this->loadStorageRows($storageUid, $pathMap);
         }
 
-        return $result;
+        return array_combine(array_keys($result), $this->recordStates->mergeInto(self::TABLE, array_values($result)));
     }
 
     /**
@@ -150,7 +159,7 @@ class FolderStatusRepository
     {
         $queryBuilder = $this->connectionPool->getQueryBuilderForTable(self::TABLE);
 
-        return $queryBuilder
+        $row = $queryBuilder
             ->select('*')
             ->from(self::TABLE)
             ->andWhere(
@@ -162,6 +171,8 @@ class FolderStatusRepository
             )
             ->executeQuery()
             ->fetchAssociative();
+
+        return $this->recordStates->mergeIntoRow(self::TABLE, $row);
     }
 
     /**
@@ -291,6 +302,7 @@ class FolderStatusRepository
         // cache backend's row, not this method's.
         $uid = (int) $queryBuilder->getConnection()->lastInsertId();
 
+        $this->recordStateService->sync(self::TABLE, $uid);
         $this->invalidateCacheForStorage($parsed['storageUid']);
 
         return $uid;
@@ -323,6 +335,7 @@ class FolderStatusRepository
 
         $queryBuilder->executeStatement();
 
+        $this->recordStateService->sync(self::TABLE, $uid);
         if (null !== $storageUid) {
             $this->invalidateCacheForStorage($storageUid);
         }

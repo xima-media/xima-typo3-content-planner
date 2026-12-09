@@ -32,7 +32,9 @@ class SysFileMetadataRepository
     private const TABLE = 'sys_file_metadata';
 
     public function __construct(
-        private readonly ConnectionPool $connectionPool, private readonly ResourceFactory $resourceFactory,
+        private readonly ConnectionPool $connectionPool,
+        private readonly ResourceFactory $resourceFactory,
+        private readonly RecordStateRepository $recordStates,
     ) {}
 
     /**
@@ -46,7 +48,7 @@ class SysFileMetadataRepository
     {
         $queryBuilder = $this->createMetadataQuery();
 
-        return $queryBuilder
+        $row = $queryBuilder
             ->andWhere(
                 $queryBuilder->expr()->eq(
                     'sys_file.uid',
@@ -55,6 +57,8 @@ class SysFileMetadataRepository
             )
             ->executeQuery()
             ->fetchAssociative();
+
+        return $this->recordStates->mergeIntoRow(self::TABLE, $row);
     }
 
     /**
@@ -68,7 +72,7 @@ class SysFileMetadataRepository
     {
         $queryBuilder = $this->createMetadataQuery();
 
-        return $queryBuilder
+        $row = $queryBuilder
             ->andWhere(
                 $queryBuilder->expr()->eq(
                     'sys_file_metadata.uid',
@@ -77,6 +81,8 @@ class SysFileMetadataRepository
             )
             ->executeQuery()
             ->fetchAssociative();
+
+        return $this->recordStates->mergeIntoRow(self::TABLE, $row);
     }
 
     /**
@@ -90,7 +96,7 @@ class SysFileMetadataRepository
     {
         $queryBuilder = $this->createMetadataQuery();
 
-        return $queryBuilder
+        $row = $queryBuilder
             ->andWhere(
                 $queryBuilder->expr()->eq(
                     'sys_file.identifier',
@@ -99,6 +105,8 @@ class SysFileMetadataRepository
             )
             ->executeQuery()
             ->fetchAssociative();
+
+        return $this->recordStates->mergeIntoRow(self::TABLE, $row);
     }
 
     /**
@@ -126,6 +134,7 @@ class SysFileMetadataRepository
             )
             ->executeQuery()
             ->fetchAllAssociative();
+        $rows = $this->recordStates->mergeInto(self::TABLE, $rows);
 
         $byIdentifier = [];
         foreach ($rows as $row) {
@@ -160,6 +169,7 @@ class SysFileMetadataRepository
             )
             ->executeQuery()
             ->fetchAllAssociative();
+        $rows = $this->recordStates->mergeInto(self::TABLE, $rows);
 
         $byUid = [];
         foreach ($rows as $row) {
@@ -208,28 +218,6 @@ class SysFileMetadataRepository
         }
 
         return $results;
-    }
-
-    /**
-     * Update status for a metadata record.
-     *
-     * @throws Exception
-     */
-    public function updateStatus(int $uid, ?int $status, int|bool|null $assignee = false): void
-    {
-        $queryBuilder = $this->connectionPool->getQueryBuilderForTable(self::TABLE);
-        $queryBuilder
-            ->update(self::TABLE)
-            ->set(Configuration::FIELD_STATUS, $status)
-            ->where(
-                $queryBuilder->expr()->eq('uid', $queryBuilder->createNamedParameter($uid, Connection::PARAM_INT)),
-            );
-
-        if (false !== $assignee) {
-            $queryBuilder->set(Configuration::FIELD_ASSIGNEE, $assignee);
-        }
-
-        $queryBuilder->executeStatement();
     }
 
     private function createMetadataQuery(): QueryBuilder

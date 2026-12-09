@@ -21,6 +21,7 @@ use TYPO3\CMS\Core\Resource\ResourceFactory;
 use Xima\XimaTypo3ContentPlanner\Configuration;
 use Xima\XimaTypo3ContentPlanner\Domain\Repository\SysFileMetadataRepository;
 use Xima\XimaTypo3ContentPlanner\Service\ContentModifier\FileListModifier;
+use Xima\XimaTypo3ContentPlanner\Service\RecordStateService;
 use Xima\XimaTypo3ContentPlanner\Tests\Functional\AbstractFunctionalTestCase;
 
 /**
@@ -414,7 +415,7 @@ final class FileListModifierTest extends AbstractFunctionalTestCase
             $metaUid = (int) $metadata['uid'];
 
             if ('/user_upload/example.pdf' === $file->getIdentifier()) {
-                $metadataRepository->updateStatus($metaUid, 2); // "In Progress"
+                $this->get(RecordStateService::class)->write('sys_file_metadata', $metaUid, 2); // "In Progress"
                 $this->exampleMetaUid = $metaUid;
             } elseif ('/user_upload/image.jpg' === $file->getIdentifier()) {
                 $this->imageMetaUid = $metaUid;

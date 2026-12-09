@@ -104,7 +104,7 @@ class RecordStateRepository
     }
 
     /**
-     * Adds status and assignee to rows of $table under the legacy column names, so the readers
+     * Sets status and assignee on rows of $table under the legacy column names. The state wins over the legacy columns, so the readers
      * of these rows do not care where the state lives.
      *
      * @param list<array<string, mixed>> $rows
@@ -120,11 +120,25 @@ class RecordStateRepository
         return array_map(static function (array $row) use ($states): array {
             $state = $states[(int) $row['uid']] ?? null;
 
-            return $row + [
+            return array_merge($row, [
                 Configuration::FIELD_STATUS => null === $state ? 0 : (int) $state->status,
                 Configuration::FIELD_ASSIGNEE => null === $state ? 0 : (int) $state->assignee,
-            ];
+            ]);
         }, $rows);
+    }
+
+    /**
+     * Like mergeInto() for one row, passing a missing row (false) through.
+     *
+     * @param array<string, mixed>|false $row
+     *
+     * @return array<string, mixed>|false
+     *
+     * @throws Exception
+     */
+    public function mergeIntoRow(string $table, array|false $row): array|false
+    {
+        return false === $row ? false : $this->mergeInto($table, [$row])[0];
     }
 
     /**

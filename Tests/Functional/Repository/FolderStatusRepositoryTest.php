@@ -20,7 +20,10 @@ use ReflectionMethod;
 use TYPO3\CMS\Core\Cache\CacheManager;
 use TYPO3\CMS\Core\Context\{Context, DateTimeAspect};
 use TYPO3\CMS\Core\Database\ConnectionPool;
-use Xima\XimaTypo3ContentPlanner\Domain\Repository\FolderStatusRepository;
+use Xima\XimaTypo3ContentPlanner\Configuration;
+use Xima\XimaTypo3ContentPlanner\Domain\Model\Dto\RecordState;
+use Xima\XimaTypo3ContentPlanner\Domain\Repository\{FolderStatusRepository, RecordStateRepository};
+use Xima\XimaTypo3ContentPlanner\Service\RecordStateService;
 use Xima\XimaTypo3ContentPlanner\Tests\Functional\AbstractFunctionalTestCase;
 
 /**
@@ -36,6 +39,7 @@ final class FolderStatusRepositoryTest extends AbstractFunctionalTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->enableExtensionFeature('enableFilelistSupport');
         $this->importCSVDataSet(__DIR__.'/Fixtures/folders.csv');
         $this->subject = $this->get(FolderStatusRepository::class);
     }
@@ -193,6 +197,62 @@ final class FolderStatusRepositoryTest extends AbstractFunctionalTestCase
         $record = $this->subject->findByUid(1);
         self::assertIsArray($record);
         self::assertSame(7, (int) $record['tx_ximatypo3contentplanner_assignee']);
+    }
+
+    #[Test]
+    public function createOrUpdateWritesTheStateRow(): void
+    {
+        $uid = $this->subject->createOrUpdate('1:/fresh/', 2, 5);
+
+        $state = $this->get(RecordStateRepository::class)->find(Configuration::TABLE_FOLDER, $uid);
+        self::assertNotNull($state);
+        self::assertSame(2, $state->status);
+        self::assertSame(5, $state->assignee);
+    }
+
+    #[Test]
+    public function resettingTheStatusRemovesTheStateRow(): void
+    {
+        $uid = $this->subject->createOrUpdate('1:/fresh/', 2);
+        $this->subject->createOrUpdate('1:/fresh/', null, null);
+
+        self::assertNull($this->get(RecordStateRepository::class)->find(Configuration::TABLE_FOLDER, $uid));
+    }
+
+    #[Test]
+    public function readersTakeStatusFromTheStateTableAndNotFromTheCache(): void
+    {
+        $uid = $this->subject->createOrUpdate('1:/fresh/', 2);
+        // Fills the cache with the merged row.
+        self::assertSame(2, (int) ($this->subject->findByCombinedIdentifier('1:/fresh/')['tx_ximatypo3contentplanner_status'] ?? 0));
+
+        $this->subject->updateStatus($uid, 3);
+
+        self::assertSame(3, (int) ($this->subject->findByCombinedIdentifier('1:/fresh/')['tx_ximatypo3contentplanner_status'] ?? 0));
+        self::assertSame(3, (int) ($this->subject->findByCombinedIdentifiers(['1:/fresh/'])['1:/fresh/']['tx_ximatypo3contentplanner_status'] ?? 0));
+        self::assertSame(3, (int) ($this->subject->findByUid($uid)['tx_ximatypo3contentplanner_status'] ?? 0));
+    }
+
+    #[Test]
+    public function writesThroughTheStateServiceAreVisibleDespiteAWarmCache(): void
+    {
+        $uid = $this->subject->createOrUpdate('1:/fresh/', 2);
+        self::assertSame(2, (int) ($this->subject->findByCombinedIdentifier('1:/fresh/')['tx_ximatypo3contentplanner_status'] ?? 0));
+
+        $this->get(RecordStateService::class)->write(Configuration::TABLE_FOLDER, $uid, 3);
+
+        self::assertSame(3, (int) ($this->subject->findByCombinedIdentifier('1:/fresh/')['tx_ximatypo3contentplanner_status'] ?? 0));
+    }
+
+    #[Test]
+    public function stateWinsOverTheLegacyColumns(): void
+    {
+        $this->get(RecordStateRepository::class)->save(new RecordState(Configuration::TABLE_FOLDER, 1, 4, 9));
+
+        $record = $this->subject->findByUid(1);
+        self::assertIsArray($record);
+        self::assertSame(4, (int) $record['tx_ximatypo3contentplanner_status']);
+        self::assertSame(9, (int) $record['tx_ximatypo3contentplanner_assignee']);
     }
 
     #[Test]

@@ -22,10 +22,12 @@ Status and assignee move into a record state table
 Status and assignee are stored in the new table
 ``tx_ximatypo3contentplanner_record_state``, one row per planned record. The old columns on
 ``pages``, ``tt_content``, ``sys_file_metadata`` and the folder table stay in place for now and
-are still written, but the page tree, ``RecordRepository::findByUid()`` and ``findByPid()`` already
-read the state table. They return status and assignee as integers, ``0`` for none, and
-``findByPid()`` only lists records that have a status row. The remaining readers follow in later 3.0
-steps, the old columns are removed in the last one.
+are still written, but the page tree, the records module, the status counts, the page tree facets,
+``RecordRepository::findByUid()`` and ``findByPid()`` and the readers of files and folders
+(``SysFileMetadataRepository``, ``FolderStatusRepository``) already read the state table. They
+return status and assignee as integers, ``0`` for none, and ``findByPid()`` only lists records that
+have a status row. ``SysFileMetadataRepository::updateStatus()`` is removed, use
+``RecordStateService::write()``. The old columns are removed in the last 3.0 step.
 
 After updating, run the database schema update, then the upgrade wizard once::
 
