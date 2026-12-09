@@ -55,7 +55,7 @@ class ListSelectionService extends AbstractSelectionService implements Selection
      * Entries for the multi-record selection bar of the record list. They carry no
      * record uids, the browser collects the checked rows (record-list-status.js).
      *
-     * @return array<string, string>
+     * @return array<int|string, string>
      */
     public function generateBulkSelection(string $table): array
     {
@@ -75,7 +75,7 @@ class ListSelectionService extends AbstractSelectionService implements Selection
 
         if (PermissionUtility::canUnsetStatus()) {
             if ([] !== $selectionEntriesToAdd) {
-                $selectionEntriesToAdd = $this->addDividerItemToSelection($selectionEntriesToAdd);
+                $selectionEntriesToAdd['divider'] = '<li><hr class="dropdown-divider"></li>';
             }
             $resetLabel = $this->getLanguageService()->sL('LLL:EXT:'.Configuration::EXT_KEY.'/Resources/Private/Language/locallang_be.xlf:reset');
             $selectionEntriesToAdd['reset'] = $this->renderBulkStatusItem($table, 0, 'content-planner-x', $resetLabel);

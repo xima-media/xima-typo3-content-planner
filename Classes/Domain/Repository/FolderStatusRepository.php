@@ -133,31 +133,7 @@ class FolderStatusRepository
         }
 
         foreach ($pathsByStorage as $storageUid => $pathMap) {
-            $queryBuilder = $this->connectionPool->getQueryBuilderForTable(self::TABLE);
-            $rows = $queryBuilder
-                ->select('*')
-                ->from(self::TABLE)
-                ->where(
-                    $queryBuilder->expr()->eq(
-                        'storage_uid',
-                        $queryBuilder->createNamedParameter($storageUid, Connection::PARAM_INT),
-                    ),
-                    $queryBuilder->expr()->in(
-                        'folder_identifier',
-                        $queryBuilder->createNamedParameter(array_keys($pathMap), ArrayParameterType::STRING),
-                    ),
-                    $queryBuilder->expr()->eq('deleted', 0),
-                )
-                ->executeQuery()
-                ->fetchAllAssociative();
-
-            foreach ($rows as $row) {
-                $combinedIdentifier = $pathMap[$row['folder_identifier']] ?? null;
-                if (null !== $combinedIdentifier) {
-                    $result[$combinedIdentifier] = $row;
-                    $this->cache->set($this->cacheIdentifierFor($combinedIdentifier, $storageUid), $row, $this->collectCacheTags($row));
-                }
-            }
+            $result += $this->loadStorageRows($storageUid, $pathMap);
         }
 
         return $result;
@@ -381,6 +357,45 @@ class FolderStatusRepository
     public function getCombinedIdentifier(int $storageUid, string $folderIdentifier): string
     {
         return $storageUid.':'.$folderIdentifier;
+    }
+
+    /**
+     * @param array<string, string> $pathMap folder identifier => combined identifier
+     *
+     * @return array<string, array<string, mixed>> map keyed by combined identifier
+     *
+     * @throws Exception
+     */
+    private function loadStorageRows(int $storageUid, array $pathMap): array
+    {
+        $queryBuilder = $this->connectionPool->getQueryBuilderForTable(self::TABLE);
+        $rows = $queryBuilder
+            ->select('*')
+            ->from(self::TABLE)
+            ->where(
+                $queryBuilder->expr()->eq(
+                    'storage_uid',
+                    $queryBuilder->createNamedParameter($storageUid, Connection::PARAM_INT),
+                ),
+                $queryBuilder->expr()->in(
+                    'folder_identifier',
+                    $queryBuilder->createNamedParameter(array_keys($pathMap), ArrayParameterType::STRING),
+                ),
+                $queryBuilder->expr()->eq('deleted', 0),
+            )
+            ->executeQuery()
+            ->fetchAllAssociative();
+
+        $result = [];
+        foreach ($rows as $row) {
+            $combinedIdentifier = $pathMap[$row['folder_identifier']] ?? null;
+            if (null !== $combinedIdentifier) {
+                $result[$combinedIdentifier] = $row;
+                $this->cache->set($this->cacheIdentifierFor($combinedIdentifier, $storageUid), $row, $this->collectCacheTags($row));
+            }
+        }
+
+        return $result;
     }
 
     /**

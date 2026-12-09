@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Xima\XimaTypo3ContentPlanner\Utility\Data;
 
+use Generator;
 use Xima\XimaTypo3ContentPlanner\Domain\Model\Dto\PaginatedResult;
 
 use function count;
@@ -101,43 +102,56 @@ final class OverfetchPaginator
         int $skip = 0,
     ): PaginatedResult {
         $items = [];
-        $offset = 0;
-        $exhausted = false;
         $skipped = 0;
+        $visibleRows = self::visibleRows($fetchBatch, $batchSize, $maxBatches, $isVisible);
 
+        foreach ($visibleRows as $row) {
+            if ($skipped < $skip) {
+                ++$skipped;
+                continue;
+            }
+
+            if (count($items) >= $pageSize) {
+                return new PaginatedResult($items, true);
+            }
+
+            $items[] = $row;
+        }
+
+        return new PaginatedResult($items, !$visibleRows->getReturn());
+    }
+
+    /**
+     * Streams the visible rows batch by batch and fetches the next batch only when the consumer
+     * asks for more. The generator returns whether the source ran dry within `$maxBatches`.
+     *
+     * @template T
+     *
+     * @param callable(int): list<T> $fetchBatch
+     * @param callable(T): bool      $isVisible
+     *
+     * @return Generator<int, T, mixed, bool>
+     */
+    private static function visibleRows(callable $fetchBatch, int $batchSize, int $maxBatches, callable $isVisible): Generator
+    {
         for ($batch = 0; $batch < $maxBatches; ++$batch) {
-            $rows = $fetchBatch($offset);
+            $rows = $fetchBatch($batch * $batchSize);
 
             if ([] === $rows) {
-                $exhausted = true;
-                break;
+                return true;
             }
 
             foreach ($rows as $row) {
-                if (!$isVisible($row)) {
-                    continue;
+                if ($isVisible($row)) {
+                    yield $row;
                 }
-
-                if ($skipped < $skip) {
-                    ++$skipped;
-                    continue;
-                }
-
-                if (count($items) >= $pageSize) {
-                    return new PaginatedResult($items, true);
-                }
-
-                $items[] = $row;
             }
 
             if (count($rows) < $batchSize) {
-                $exhausted = true;
-                break;
+                return true;
             }
-
-            $offset += $batchSize;
         }
 
-        return new PaginatedResult($items, !$exhausted);
+        return false;
     }
 }

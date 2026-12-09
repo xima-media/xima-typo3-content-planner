@@ -93,27 +93,7 @@ class NotificationDispatcher implements LoggerAwareInterface
                 $crdate,
             );
 
-            foreach ($this->channels as $channel) {
-                if (!$channel->supports($notification)) {
-                    continue;
-                }
-
-                try {
-                    $channel->deliver($notification);
-                } catch (Throwable $exception) {
-                    // Dispatching happens inside the save request. A channel that reaches
-                    // out to the network - the immediate e-mail channel is the first one
-                    // that does - must not be able to fail the editor's save, or leave the
-                    // remaining recipients unnotified because one delivery threw.
-                    $this->logger?->error('Content planner notification channel failed', [
-                        'channel' => $channel::class,
-                        'recipient' => $recipientUid,
-                        'table' => $table,
-                        'record' => $uid,
-                        'exception' => $exception,
-                    ]);
-                }
-            }
+            $this->deliverToChannels($notification);
         }
     }
 
@@ -160,6 +140,32 @@ class NotificationDispatcher implements LoggerAwareInterface
         foreach ($this->channels as $channel) {
             if ($channel->supports($notification)) {
                 $channel->deliver($notification);
+            }
+        }
+    }
+
+    /**
+     * Dispatching happens inside the save request. A channel that reaches out to the network
+     * (the immediate e-mail channel is the first one that does) must not be able to fail the
+     * editor's save, or leave the remaining recipients unnotified because one delivery threw.
+     */
+    private function deliverToChannels(Notification $notification): void
+    {
+        foreach ($this->channels as $channel) {
+            if (!$channel->supports($notification)) {
+                continue;
+            }
+
+            try {
+                $channel->deliver($notification);
+            } catch (Throwable $exception) {
+                $this->logger?->error('Content planner notification channel failed', [
+                    'channel' => $channel::class,
+                    'recipient' => $notification->getRecipientUid(),
+                    'table' => $notification->getTable(),
+                    'record' => $notification->getRecordUid(),
+                    'exception' => $exception,
+                ]);
             }
         }
     }
