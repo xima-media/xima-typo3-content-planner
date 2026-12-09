@@ -44,6 +44,7 @@ class PlannerService
         private readonly RecordRepository $recordRepository,
         private readonly CommentRepository $commentRepository,
         private readonly BackendUserRepository $backendUserRepository,
+        private readonly RecordStateService $recordStateService,
     ) {}
 
     /**
@@ -56,7 +57,7 @@ class PlannerService
 
     /**
      * Note: this bypasses the DataHandler and writes the status directly via
-     * {@see RecordRepository::updateStatusByUid()}.
+     * {@see RecordStateService::write()}.
      * No StatusChangeEvent/AssigneeChangedEvent is dispatched and no watcher relation is created -
      * see that method's docblock for the reasoning.
      *
@@ -88,7 +89,7 @@ class PlannerService
             $assigneeId = $assignee;
         }
 
-        $this->recordRepository->updateStatusByUid($table, $uid, $statusId, $assigneeId);
+        $this->recordStateService->write($table, $uid, $statusId, $assigneeId);
     }
 
     /**

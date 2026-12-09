@@ -51,7 +51,7 @@ class PlannerUtility
      * \Xima\XimaTypo3ContentPlanner\Utility\PlannerUtility::updateStatusForRecord('pages', 1, 'In Progress', 'admin');.
      *
      * Note: this bypasses the DataHandler and writes the status directly via
-     * {@see \Xima\XimaTypo3ContentPlanner\Domain\Repository\RecordRepository::updateStatusByUid()}.
+     * {@see \Xima\XimaTypo3ContentPlanner\Service\RecordStateService::write()}.
      * No StatusChangeEvent/AssigneeChangedEvent is dispatched and no watcher relation is created -
      * see that method's docblock for the reasoning.
      *

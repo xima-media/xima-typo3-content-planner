@@ -60,6 +60,11 @@ final readonly class RecordState
         );
     }
 
+    public function withoutStatus(int $changedAt): self
+    {
+        return new self($this->table, $this->uid, null, $this->assignee, $changedAt, 0, $this->assignedAt, $this->assignedBy);
+    }
+
     public function isEmpty(): bool
     {
         return null === $this->status && null === $this->assignee;

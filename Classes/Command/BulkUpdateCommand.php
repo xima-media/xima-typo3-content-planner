@@ -21,8 +21,9 @@ use TYPO3\CMS\Core\Domain\Repository\PageRepository;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use Xima\XimaTypo3ContentPlanner\Configuration;
 use Xima\XimaTypo3ContentPlanner\Domain\Model\Status;
-use Xima\XimaTypo3ContentPlanner\Domain\Repository\{CommentRepository, FolderStatusRepository, RecordRepository, StatusRepository};
+use Xima\XimaTypo3ContentPlanner\Domain\Repository\{CommentRepository, FolderStatusRepository, StatusRepository};
 use Xima\XimaTypo3ContentPlanner\Service\Notification\NotificationSuppressionState;
+use Xima\XimaTypo3ContentPlanner\Service\RecordStateService;
 use Xima\XimaTypo3ContentPlanner\Utility\ExtensionUtility;
 
 use function is_int;
@@ -42,7 +43,7 @@ final class BulkUpdateCommand extends Command
 {
     public function __construct(
         private readonly StatusRepository $statusRepository,
-        private readonly RecordRepository $recordRepository,
+        private readonly RecordStateService $recordStateService,
         private readonly CommentRepository $commentRepository,
         private readonly FolderStatusRepository $folderStatusRepository,
         private readonly NotificationSuppressionState $notificationSuppressionState,
@@ -64,7 +65,7 @@ final class BulkUpdateCommand extends Command
                 InputOption::VALUE_NONE,
                 'Suppress notification dispatch for the duration of this command. This command updates '
                 .'status via raw SQL and therefore never dispatches StatusChangeEvent/AssigneeChangedEvent '
-                .'in the first place (see RecordRepository::updateStatusByUid()), so this is a defensive '
+                .'in the first place (see RecordStateService::write()), so this is a defensive '
                 .'no-op today - kept for operators migrating records through other means in the same run '
                 .'and for forward compatibility, see Documentation/DeveloperCorner/Notifications.rst.',
             )
@@ -264,7 +265,7 @@ final class BulkUpdateCommand extends Command
         $count = 0;
 
         foreach ($uids as $uid) {
-            $this->recordRepository->updateStatusByUid($table, $uid, $status, $assignee);
+            $this->recordStateService->write($table, $uid, $status, $assignee);
 
             if (null === $status && ExtensionUtility::isFeatureEnabled(Configuration::FEATURE_CLEAR_COMMENTS_ON_STATUS_RESET)) {
                 $this->commentRepository->deleteAllCommentsByRecord($uid, $table);

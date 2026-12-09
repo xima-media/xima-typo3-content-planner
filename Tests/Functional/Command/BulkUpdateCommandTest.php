@@ -20,6 +20,7 @@ use Xima\XimaTypo3ContentPlanner\Command\BulkUpdateCommand;
 use Xima\XimaTypo3ContentPlanner\Configuration;
 use Xima\XimaTypo3ContentPlanner\Domain\Repository\{CommentRepository, FolderStatusRepository, RecordRepository, StatusRepository};
 use Xima\XimaTypo3ContentPlanner\Service\Notification\NotificationSuppressionState;
+use Xima\XimaTypo3ContentPlanner\Service\RecordStateService;
 use Xima\XimaTypo3ContentPlanner\Tests\Functional\AbstractFunctionalTestCase;
 
 /**
@@ -45,7 +46,7 @@ final class BulkUpdateCommandTest extends AbstractFunctionalTestCase
         $this->notificationSuppressionState = $this->get(NotificationSuppressionState::class);
         $command = new BulkUpdateCommand(
             $this->get(StatusRepository::class),
-            $this->get(RecordRepository::class),
+            $this->get(RecordStateService::class),
             $this->get(CommentRepository::class),
             $this->get(FolderStatusRepository::class),
             $this->notificationSuppressionState,

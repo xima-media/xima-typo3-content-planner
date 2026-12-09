@@ -14,7 +14,7 @@ Guidance for coding agents working in this repository.
 
 - `Classes/Domain/`: models (Status, BackendUser, DTOs such as StatusItem, CommentItem, HistoryItem) and repositories
 - `Classes/Controller/`, `Classes/Manager/`: backend controllers and business logic (StatusChangeManager, StatusSelectionManager)
-- `Classes/Service/`: services by concern (ContentModifier, SelectionBuilder, Header, FileList)
+- `Classes/Service/`: services by concern (ContentModifier, SelectionBuilder, Header, FileList). Status and assignee are written only through `RecordStateService`, which keeps the record state table and the legacy columns in step
 - `Classes/EventListener/`, `Classes/Hooks/`, `Classes/Middleware/`: integration into the TYPO3 backend
 - `Classes/Event/`: PSR-14 events (StatusChangeEvent, PrepareStatusSelectionEvent, CommentCreatedEvent, CommentResolvedEvent)
 - `Classes/Utility/`: helpers (`Compatibility/`, `Data/`, `Rendering/`, `Routing/`, `Security/`); `ExtensionUtility.php` is public API and stays in place

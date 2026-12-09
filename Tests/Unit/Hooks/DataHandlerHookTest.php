@@ -23,6 +23,7 @@ use Xima\XimaTypo3ContentPlanner\Domain\Repository\{CommentRepository, RecordRep
 use Xima\XimaTypo3ContentPlanner\Hooks\{DataHandlerHook, LiveStatusWriter};
 use Xima\XimaTypo3ContentPlanner\Manager\{StatusChangeManager, StatusDefaultManager};
 use Xima\XimaTypo3ContentPlanner\Service\Notification\ContentChangeNotificationService;
+use Xima\XimaTypo3ContentPlanner\Service\RecordStateService;
 
 /**
  * DataHandlerHookTest.
@@ -82,6 +83,7 @@ final class DataHandlerHookTest extends TestCase
             $this->createMock(ContentChangeNotificationService::class),
             new LiveStatusWriter($this->createMock(ConnectionPool::class)),
             new Context(),
+            $this->createMock(RecordStateService::class),
         );
     }
 }

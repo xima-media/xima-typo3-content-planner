@@ -31,7 +31,7 @@ use function is_string;
  *
  * Persistence for `tx_ximatypo3contentplanner_watcher`. Writes go through raw QueryBuilder
  * operations (this table is never edited via FormEngine/DataHandler), following the same
- * convention as {@see RecordRepository::updateStatusByUid()}. The orphan cleanup methods back
+ * convention as {@see \Xima\XimaTypo3ContentPlanner\Service\RecordStateService::write()}. The orphan cleanup methods back
  * {@see \Xima\XimaTypo3ContentPlanner\Service\Notification\Retention\NotificationRetentionService}
  * (issue #304).
  *

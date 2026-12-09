@@ -14,7 +14,6 @@ declare(strict_types=1);
 namespace Xima\XimaTypo3ContentPlanner\Tests\Functional\Manager;
 
 use PHPUnit\Framework\Attributes\Test;
-use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\EventDispatcher\EventDispatcher;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
 use Xima\XimaTypo3ContentPlanner\Configuration;
@@ -22,6 +21,7 @@ use Xima\XimaTypo3ContentPlanner\Domain\Model\{WatchMode, WatchSource};
 use Xima\XimaTypo3ContentPlanner\Domain\Repository\{CommentRepository, RecordRepository, WatcherRepository};
 use Xima\XimaTypo3ContentPlanner\Event\{AssigneeChangedEvent, StatusChangeEvent};
 use Xima\XimaTypo3ContentPlanner\Manager\{ContentPlannerFieldAuthorizer, StatusChangeManager};
+use Xima\XimaTypo3ContentPlanner\Service\RecordStateService;
 use Xima\XimaTypo3ContentPlanner\Tests\Functional\AbstractFunctionalTestCase;
 
 /**
@@ -97,46 +97,6 @@ final class StatusChangeManagerTest extends AbstractFunctionalTestCase
 
         // No record found, but the status field is still normalised/kept.
         self::assertSame(2, $fields[Configuration::FIELD_STATUS]);
-    }
-
-    #[Test]
-    public function clearStatusOfExtensionRecordsClearsAllStatusForTable(): void
-    {
-        $this->subject->clearStatusOfExtensionRecords('tt_content');
-
-        $rows = $this->getConnectionPool()
-            ->getConnectionForTable('tt_content')
-            ->select(['uid', Configuration::FIELD_STATUS], 'tt_content')
-            ->fetchAllAssociative();
-
-        foreach ($rows as $row) {
-            self::assertNull($row[Configuration::FIELD_STATUS]);
-        }
-    }
-
-    #[Test]
-    public function clearStatusOfExtensionRecordsClearsOnlyMatchingPid(): void
-    {
-        $this->subject->clearStatusOfExtensionRecords('tt_content', pid: 2);
-
-        $connection = $this->getConnectionPool()->getConnectionForTable('tt_content');
-        $statusUid1 = $connection->select(['tx_ximatypo3contentplanner_status'], 'tt_content', ['uid' => 1])
-            ->fetchOne();
-
-        self::assertNull($statusUid1);
-    }
-
-    #[Test]
-    public function clearStatusOfExtensionRecordsClearsOnlyMatchingStatus(): void
-    {
-        $this->subject->clearStatusOfExtensionRecords('tt_content', status: 1);
-
-        $connection = $this->getConnectionPool()->getConnectionForTable('tt_content');
-        $statusUid2 = $connection->select(['tx_ximatypo3contentplanner_status'], 'tt_content', ['uid' => 2])
-            ->fetchOne();
-
-        // Record 2 had status 2, which does not match the filter, so it stays.
-        self::assertSame(2, (int) $statusUid2);
     }
 
     #[Test]
@@ -283,7 +243,7 @@ final class StatusChangeManagerTest extends AbstractFunctionalTestCase
             $dispatcher,
             $this->get(RecordRepository::class),
             $this->get(CommentRepository::class),
-            $this->get(ConnectionPool::class),
+            $this->get(RecordStateService::class),
             $this->get(ContentPlannerFieldAuthorizer::class),
         );
 
@@ -302,7 +262,7 @@ final class StatusChangeManagerTest extends AbstractFunctionalTestCase
             $dispatcher,
             $this->get(RecordRepository::class),
             $this->get(CommentRepository::class),
-            $this->get(ConnectionPool::class),
+            $this->get(RecordStateService::class),
             $this->get(ContentPlannerFieldAuthorizer::class),
         );
 
@@ -323,7 +283,7 @@ final class StatusChangeManagerTest extends AbstractFunctionalTestCase
             $dispatcher,
             $this->get(RecordRepository::class),
             $this->get(CommentRepository::class),
-            $this->get(ConnectionPool::class),
+            $this->get(RecordStateService::class),
             $this->get(ContentPlannerFieldAuthorizer::class),
         );
 
@@ -350,7 +310,7 @@ final class StatusChangeManagerTest extends AbstractFunctionalTestCase
             $dispatcher,
             $this->get(RecordRepository::class),
             $this->get(CommentRepository::class),
-            $this->get(ConnectionPool::class),
+            $this->get(RecordStateService::class),
             $this->get(ContentPlannerFieldAuthorizer::class),
         );
 
@@ -371,7 +331,7 @@ final class StatusChangeManagerTest extends AbstractFunctionalTestCase
             $dispatcher,
             $this->get(RecordRepository::class),
             $this->get(CommentRepository::class),
-            $this->get(ConnectionPool::class),
+            $this->get(RecordStateService::class),
             $this->get(ContentPlannerFieldAuthorizer::class),
         );
 
@@ -389,7 +349,7 @@ final class StatusChangeManagerTest extends AbstractFunctionalTestCase
             $dispatcher,
             $this->get(RecordRepository::class),
             $this->get(CommentRepository::class),
-            $this->get(ConnectionPool::class),
+            $this->get(RecordStateService::class),
             $this->get(ContentPlannerFieldAuthorizer::class),
         );
 
@@ -417,7 +377,7 @@ final class StatusChangeManagerTest extends AbstractFunctionalTestCase
             $dispatcher,
             $this->get(RecordRepository::class),
             $this->get(CommentRepository::class),
-            $this->get(ConnectionPool::class),
+            $this->get(RecordStateService::class),
             $this->get(ContentPlannerFieldAuthorizer::class),
         );
 
@@ -456,7 +416,7 @@ final class StatusChangeManagerTest extends AbstractFunctionalTestCase
             $dispatcher,
             $this->get(RecordRepository::class),
             $this->get(CommentRepository::class),
-            $this->get(ConnectionPool::class),
+            $this->get(RecordStateService::class),
             $this->get(ContentPlannerFieldAuthorizer::class),
         );
 
@@ -491,7 +451,7 @@ final class StatusChangeManagerTest extends AbstractFunctionalTestCase
             $dispatcher,
             $this->get(RecordRepository::class),
             $this->get(CommentRepository::class),
-            $this->get(ConnectionPool::class),
+            $this->get(RecordStateService::class),
             $this->get(ContentPlannerFieldAuthorizer::class),
         );
 

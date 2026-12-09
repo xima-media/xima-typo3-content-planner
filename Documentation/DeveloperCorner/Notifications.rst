@@ -157,9 +157,9 @@ Dispatching one notification per recipient per record makes a mass operation ove
 a potential notification storm. This extension addresses it on two levels:
 
 #.  **The three raw-SQL bypass paths documented in** :ref:`Events <events>` **stay silent, and
-    that decision is unchanged by this feature.** `RecordRepository::updateStatusByUid()`
+    that decision is unchanged by this feature.** `RecordStateService::write()`
     (used by `BulkUpdateCommand` and, via `PlannerService::updateStatusForRecord()`, by
-    third-party integrations) and `StatusChangeManager::clearStatusOfExtensionRecords()` never
+    third-party integrations) and `RecordStateService::clearStatus()` never
     dispatch `StatusChangeEvent`/`AssigneeChangedEvent` in the first place, so
     `NotificationDispatcher` - being purely event-driven - never runs for them. No separate
     notification-specific suppression was needed to make these paths storm-safe.

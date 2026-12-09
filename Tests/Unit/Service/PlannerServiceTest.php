@@ -22,7 +22,7 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
 use Xima\XimaTypo3ContentPlanner\Configuration;
 use Xima\XimaTypo3ContentPlanner\Domain\Model\{BackendUser, Status};
 use Xima\XimaTypo3ContentPlanner\Domain\Repository\{BackendUserRepository, CommentRepository, RecordRepository, StatusRepository};
-use Xima\XimaTypo3ContentPlanner\Service\PlannerService;
+use Xima\XimaTypo3ContentPlanner\Service\{PlannerService, RecordStateService};
 
 /**
  * PlannerServiceTest.
@@ -36,6 +36,7 @@ final class PlannerServiceTest extends TestCase
     private RecordRepository&\PHPUnit\Framework\MockObject\MockObject $recordRepository;
     private CommentRepository&\PHPUnit\Framework\MockObject\MockObject $commentRepository;
     private BackendUserRepository&\PHPUnit\Framework\MockObject\MockObject $backendUserRepository;
+    private RecordStateService&\PHPUnit\Framework\MockObject\MockObject $recordStateService;
     private PlannerService $subject;
 
     protected function setUp(): void
@@ -44,12 +45,14 @@ final class PlannerServiceTest extends TestCase
         $this->recordRepository = $this->createMock(RecordRepository::class);
         $this->commentRepository = $this->createMock(CommentRepository::class);
         $this->backendUserRepository = $this->createMock(BackendUserRepository::class);
+        $this->recordStateService = $this->createMock(RecordStateService::class);
 
         $this->subject = new PlannerService(
             $this->statusRepository,
             $this->recordRepository,
             $this->commentRepository,
             $this->backendUserRepository,
+            $this->recordStateService,
         );
 
         $this->stubExtensionConfigurationForRecordTableCheck();
@@ -128,8 +131,8 @@ final class PlannerServiceTest extends TestCase
         $this->stubExistingPageRecord();
         $status = new Status(uid: 7, title: '', icon: '', color: '', isDefault: false);
 
-        $this->recordRepository->expects(self::once())
-            ->method('updateStatusByUid')
+        $this->recordStateService->expects(self::once())
+            ->method('write')
             ->with('pages', 1, 7, null);
 
         $this->subject->updateStatusForRecord('pages', 1, $status);
@@ -142,8 +145,8 @@ final class PlannerServiceTest extends TestCase
         $status = new Status(uid: 2, title: '', icon: '', color: '', isDefault: false);
         $this->statusRepository->expects(self::once())->method('findByTitle')->with('Done')->willReturn($status);
 
-        $this->recordRepository->expects(self::once())
-            ->method('updateStatusByUid')
+        $this->recordStateService->expects(self::once())
+            ->method('write')
             ->with('pages', 1, 2, null);
 
         $this->subject->updateStatusForRecord('pages', 1, 'Done');
@@ -154,8 +157,8 @@ final class PlannerServiceTest extends TestCase
     {
         $this->stubExistingPageRecord();
 
-        $this->recordRepository->expects(self::once())
-            ->method('updateStatusByUid')
+        $this->recordStateService->expects(self::once())
+            ->method('write')
             ->with('pages', 1, 4, null);
 
         $this->subject->updateStatusForRecord('pages', 1, 4);
@@ -179,8 +182,8 @@ final class PlannerServiceTest extends TestCase
         $assignee = $this->createMock(BackendUser::class);
         $assignee->method('getUid')->willReturn(9);
 
-        $this->recordRepository->expects(self::once())
-            ->method('updateStatusByUid')
+        $this->recordStateService->expects(self::once())
+            ->method('write')
             ->with('pages', 1, 4, 9);
 
         $this->subject->updateStatusForRecord('pages', 1, 4, $assignee);
@@ -195,8 +198,8 @@ final class PlannerServiceTest extends TestCase
             ->with('admin')
             ->willReturn(['uid' => 6]);
 
-        $this->recordRepository->expects(self::once())
-            ->method('updateStatusByUid')
+        $this->recordStateService->expects(self::once())
+            ->method('write')
             ->with('pages', 1, 4, 6);
 
         $this->subject->updateStatusForRecord('pages', 1, 4, 'admin');
