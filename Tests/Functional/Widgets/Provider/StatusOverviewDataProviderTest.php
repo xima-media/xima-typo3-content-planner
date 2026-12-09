@@ -50,7 +50,7 @@ final class StatusOverviewDataProviderTest extends AbstractFunctionalTestCase
     #[Test]
     public function getChartDataIsEmptyWhenContentPlannerIsHiddenForTheUser(): void
     {
-        $GLOBALS['BE_USER']->user['tx_ximatypo3contentplanner_hide'] = 1;
+        $this->currentBackendUser()->user['tx_ximatypo3contentplanner_hide'] = 1;
 
         $chartData = $this->subject->getChartData();
 

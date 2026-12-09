@@ -119,6 +119,14 @@ abstract class AbstractFunctionalTestCase extends FunctionalTestCase
     /**
      * Import the shared backend user fixture and authenticate as the given user.
      */
+    protected function currentBackendUser(): BackendUserAuthentication
+    {
+        $backendUser = $GLOBALS['BE_USER'];
+        self::assertInstanceOf(BackendUserAuthentication::class, $backendUser);
+
+        return $backendUser;
+    }
+
     protected function loginBackendUser(int $userUid = 1): BackendUserAuthentication
     {
         $this->importSharedDataSet('be_users.csv');

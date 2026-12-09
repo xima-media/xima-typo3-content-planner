@@ -119,7 +119,7 @@ final class NotificationCenterDataProviderTest extends AbstractFunctionalTestCas
 
         self::assertCount(1, $items);
         self::assertNotNull($items[0]->getChangeSummary());
-        self::assertStringContainsString('14', (string) $items[0]->getChangeSummary());
+        self::assertStringContainsString('14', $items[0]->getChangeSummary());
     }
 
     #[Test]

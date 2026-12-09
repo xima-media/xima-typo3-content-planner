@@ -69,7 +69,7 @@ final class IconUtilityTest extends TestCase
     #[Test]
     public function withInlineMarkupLeavesIconUnchangedWhenNoInlineMarkupIsRegistered(): void
     {
-        $icon = (new Icon())->setMarkup('<img src="default.svg">');
+        $icon = (new Icon())->setMarkup('<img src="default.svg">')->setAlternativeMarkup('inline', '');
 
         $result = IconUtility::withInlineMarkup($icon);
 

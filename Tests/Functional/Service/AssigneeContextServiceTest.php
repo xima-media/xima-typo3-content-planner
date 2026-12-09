@@ -37,6 +37,7 @@ final class AssigneeContextServiceTest extends AbstractFunctionalTestCase
     {
         $context = $this->get(AssigneeContextService::class)->describe('pages', 1, 1);
 
+        self::assertNotNull($context);
         self::assertSame(1, $context['uid']);
         self::assertStringContainsString('admin', $context['name']);
         self::assertSame('Administrator', $context['shortName']);
@@ -49,6 +50,7 @@ final class AssigneeContextServiceTest extends AbstractFunctionalTestCase
     {
         $context = $this->get(AssigneeContextService::class)->describe('pages', 3, 1);
 
+        self::assertNotNull($context);
         self::assertSame(1, $context['uid']);
         self::assertNull($context['since']);
         self::assertSame('', $context['by']);

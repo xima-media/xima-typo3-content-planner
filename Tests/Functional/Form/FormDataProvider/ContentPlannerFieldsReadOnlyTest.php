@@ -75,7 +75,7 @@ final class ContentPlannerFieldsReadOnlyTest extends AbstractFunctionalTestCase
     public function addDataMarksTheContentPlannerFieldsReadOnlyInAWorkspaceEvenForAnAdmin(): void
     {
         $this->loginBackendUser(1);
-        $GLOBALS['BE_USER']->workspace = 3;
+        $this->currentBackendUser()->workspace = 3;
 
         $result = $this->subject->addData($this->buildResult('pages'));
 

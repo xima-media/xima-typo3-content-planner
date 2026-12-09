@@ -13,10 +13,10 @@ declare(strict_types=1);
 
 namespace Xima\XimaTypo3ContentPlanner\Tests\Unit\Widgets\Provider;
 
+use KonradMichalik\Ttt\Attribute\WithBackendUser;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
-use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Localization\LanguageService;
 use Xima\XimaTypo3ContentPlanner\Domain\Model\Status;
 use Xima\XimaTypo3ContentPlanner\Domain\Repository\{RecordRepository, StatusRepository};
@@ -28,6 +28,7 @@ use Xima\XimaTypo3ContentPlanner\Widgets\Provider\StatusOverviewDataProvider;
  * @author Konrad Michalik <hej@konradmichalik.dev>
  * @license GPL-2.0-or-later
  */
+#[WithBackendUser(admin: true)]
 final class StatusOverviewDataProviderTest extends TestCase
 {
     private StatusRepository&\PHPUnit\Framework\MockObject\MockObject $statusRepository;
@@ -39,16 +40,6 @@ final class StatusOverviewDataProviderTest extends TestCase
         $this->statusRepository = $this->createMock(StatusRepository::class);
         $this->recordRepository = $this->createMock(RecordRepository::class);
         $this->subject = new StatusOverviewDataProvider($this->statusRepository, $this->recordRepository);
-
-        $backendUser = $this->createMock(BackendUserAuthentication::class);
-        $backendUser->method('isAdmin')->willReturn(true);
-        $backendUser->user = [];
-        $GLOBALS['BE_USER'] = $backendUser;
-    }
-
-    protected function tearDown(): void
-    {
-        unset($GLOBALS['BE_USER']);
     }
 
     #[Test]

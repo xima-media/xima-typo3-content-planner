@@ -203,6 +203,8 @@ final class DigestGroupBuilderTest extends TestCase
     }
 
     /**
+     * @param list<int> $actorUids
+     *
      * @return array<string, mixed>
      */
     private function contentChangeRow(int $crdate, int $changeCount, array $actorUids, string $table = 'pages', int $recordUid = 1): array

@@ -126,7 +126,7 @@ final class NotificationCleanupCommandTest extends AbstractFunctionalTestCase
         self::assertStringContainsString('Deleted 1 orphaned notification(s)', $this->tester->getDisplay());
         self::assertStringContainsString('Deleted 1 orphaned watcher(s)', $this->tester->getDisplay());
         self::assertSame([1], array_map(
-            static fn (array $row): int => (int) $row['record_uid'],
+            static fn (array $row): int => $row['record_uid'],
             $this->notificationRepository->findDistinctTableRecordPairs(),
         ));
         self::assertSame([1], $this->watcherRepository->findActiveWatcherUserIds('pages', 1));

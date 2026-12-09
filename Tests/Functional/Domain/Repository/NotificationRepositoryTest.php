@@ -220,7 +220,7 @@ final class NotificationRepositoryTest extends AbstractFunctionalTestCase
         $deleted = $this->subject->deleteOlderThan(true, 2000, false);
 
         self::assertSame($count, $deleted);
-        self::assertSame(0, (int) $connection->count('*', Configuration::TABLE_NOTIFICATION, []));
+        self::assertSame(0, $connection->count('*', Configuration::TABLE_NOTIFICATION, []));
     }
 
     #[Test]
@@ -348,6 +348,8 @@ final class NotificationRepositoryTest extends AbstractFunctionalTestCase
             ->getConnectionForTable(Configuration::TABLE_NOTIFICATION)
             ->select(['uid'], Configuration::TABLE_NOTIFICATION, ['crdate' => $crdate])
             ->fetchAssociative();
+
+        self::assertIsArray($row);
 
         return (int) $row['uid'];
     }

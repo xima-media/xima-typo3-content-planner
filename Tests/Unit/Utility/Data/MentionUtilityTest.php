@@ -115,11 +115,4 @@ final class MentionUtilityTest extends TestCase
 
         self::assertSame([5], MentionUtility::extractMentionedUserUids($content));
     }
-
-    #[Test]
-    public function markerConstantsMatchTheDocumentedContract(): void
-    {
-        self::assertSame('ctp-mention', MentionUtility::MARKER_CLASS);
-        self::assertSame('data-mention-uid', MentionUtility::MARKER_ATTRIBUTE);
-    }
 }

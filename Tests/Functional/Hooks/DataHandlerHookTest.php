@@ -468,7 +468,7 @@ final class DataHandlerHookTest extends AbstractFunctionalTestCase
         $this->get(WatcherService::class)->watch('pages', 10, 2, WatchSource::Manual);
 
         // Simulate editing inside a workspace: the save must not notify yet.
-        $GLOBALS['BE_USER']->workspace = 3;
+        $this->currentBackendUser()->workspace = 3;
         $draftDataHandler = GeneralUtility::makeInstance(DataHandler::class);
         $this->get(DataHandlerHook::class)->processDatamap_afterDatabaseOperations('update', 'pages', 10, ['title' => 'Draft edit'], $draftDataHandler);
         self::assertCount(0, $this->fetchContentChangeNotifications(), 'a workspace save must not notify immediately');

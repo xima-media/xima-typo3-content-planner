@@ -60,11 +60,13 @@ final class ContextMenuSelectionServiceTest extends AbstractFunctionalTestCase
         self::assertArrayHasKey('reset', $result);
         self::assertArrayHasKey('assignee', $result);
         self::assertArrayHasKey('comments', $result);
-        self::assertSame('change', $result['1']['callbackAction']);
+        $status = $result[1] ?? null;
+        self::assertIsArray($status);
+        self::assertSame('change', $status['callbackAction']);
         // color/icon are exposed so StatusItemProvider can pass them to context-menu-actions.js
         // for the optimistic status-header update.
-        self::assertSame('blue', $result['1']['color']);
-        self::assertSame('flag', $result['1']['icon']);
+        self::assertSame('blue', $status['color']);
+        self::assertSame('flag', $status['icon']);
     }
 
     #[Test]
@@ -73,9 +75,13 @@ final class ContextMenuSelectionServiceTest extends AbstractFunctionalTestCase
         $result = $this->subject->generateSelection('pages', 1);
 
         self::assertIsArray($result);
-        self::assertTrue($result['2']['current']);
-        self::assertSame('content-planner-circle-check', $result['2']['iconIdentifier']);
-        self::assertArrayNotHasKey('current', $result['1']);
+        $current = $result[2] ?? null;
+        $other = $result[1] ?? null;
+        self::assertIsArray($current);
+        self::assertIsArray($other);
+        self::assertTrue($current['current']);
+        self::assertSame('content-planner-circle-check', $current['iconIdentifier']);
+        self::assertArrayNotHasKey('current', $other);
     }
 
     #[Test]
@@ -174,10 +180,10 @@ final class ContextMenuSelectionServiceTest extends AbstractFunctionalTestCase
         // Current status is uid 2: it stays in the list, marked as the current one.
         self::assertArrayHasKey('1', $result);
         self::assertArrayHasKey('3', $result);
-        self::assertTrue($result['2']['current']);
-        self::assertArrayNotHasKey('current', $result['1']);
-        self::assertSame('blue', $result['1']['color']);
-        self::assertSame('flag', $result['1']['icon']);
+        self::assertTrue($result[2]['current']);
+        self::assertArrayNotHasKey('current', $result[1]);
+        self::assertSame('blue', $result[1]['color']);
+        self::assertSame('flag', $result[1]['icon']);
     }
 
     #[Test]

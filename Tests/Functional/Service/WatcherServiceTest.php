@@ -105,6 +105,7 @@ final class WatcherServiceTest extends AbstractFunctionalTestCase
 
         self::assertSame(WatchMode::Auto, $this->watcherRepository->findMode('pages', 1, 1));
         $row = $this->watcherRepository->findByRecordAndUser('pages', 1, 1);
+        self::assertIsArray($row);
         self::assertSame('comment', $row['source']);
     }
 
@@ -117,6 +118,7 @@ final class WatcherServiceTest extends AbstractFunctionalTestCase
 
         self::assertSame(WatchMode::Auto, $this->watcherRepository->findMode('pages', 1, 1));
         $row = $this->watcherRepository->findByRecordAndUser('pages', 1, 1);
+        self::assertIsArray($row);
         self::assertSame('mention', $row['source']);
     }
 
@@ -150,6 +152,7 @@ final class WatcherServiceTest extends AbstractFunctionalTestCase
         $this->subject->watch('pages', 1, 1, WatchSource::Comment);
 
         $row = $this->watcherRepository->findByRecordAndUser('pages', 1, 1);
+        self::assertIsArray($row);
         self::assertSame(WatchMode::ManualWatch, $this->watcherRepository->findMode('pages', 1, 1));
         self::assertSame('manual', $row['source'], 'an auto trigger must not even update the source when a manual decision stands');
     }
@@ -255,7 +258,7 @@ final class WatcherServiceTest extends AbstractFunctionalTestCase
         $this->subject->watch('pages', 1, 1, WatchSource::Assignment);
         $this->subject->watch('pages', 1, 1, WatchSource::Comment);
 
-        self::assertSame(1, (int) $this->getConnectionPool()
+        self::assertSame(1, $this->getConnectionPool()
             ->getConnectionForTable(Configuration::TABLE_WATCHER)
             ->count('*', Configuration::TABLE_WATCHER, []));
     }

@@ -95,9 +95,13 @@ final class NotificationRepositoryContentChangeTest extends AbstractFunctionalTe
 
         $rows = $this->fetchContentChangeRows(2);
         self::assertCount(2, $rows, 'a change after digestion must create a new row');
-        $digestedRow = array_values(array_filter($rows, static fn (array $row): bool => (int) $row['uid'] === $digestedUid))[0];
+        $digestedRows = array_values(array_filter($rows, static fn (array $row): bool => (int) $row['uid'] === $digestedUid));
+        self::assertArrayHasKey(0, $digestedRows);
+        $digestedRow = $digestedRows[0];
         self::assertNotNull($digestedRow['digested_at'], 'the already-digested row must be left untouched');
-        $newRow = array_values(array_filter($rows, static fn (array $row): bool => (int) $row['uid'] !== $digestedUid))[0];
+        $newRows = array_values(array_filter($rows, static fn (array $row): bool => (int) $row['uid'] !== $digestedUid));
+        self::assertArrayHasKey(0, $newRows);
+        $newRow = $newRows[0];
         self::assertNull($newRow['digested_at']);
         $newPayload = json_decode((string) $newRow['payload'], true);
         self::assertSame(1, $newPayload['changeCount'], 'the new row starts its own counter from one');

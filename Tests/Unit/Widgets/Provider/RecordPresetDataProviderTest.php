@@ -13,9 +13,9 @@ declare(strict_types=1);
 
 namespace Xima\XimaTypo3ContentPlanner\Tests\Unit\Widgets\Provider;
 
+use KonradMichalik\Ttt\Attribute\WithBackendUser;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use Xima\XimaTypo3ContentPlanner\Domain\Model\RecordPreset;
 use Xima\XimaTypo3ContentPlanner\Service\RecordPresetService;
 use Xima\XimaTypo3ContentPlanner\Widgets\Provider\RecordPresetDataProvider;
@@ -28,18 +28,10 @@ use Xima\XimaTypo3ContentPlanner\Widgets\Provider\RecordPresetDataProvider;
  */
 final class RecordPresetDataProviderTest extends TestCase
 {
-    protected function tearDown(): void
-    {
-        unset($GLOBALS['BE_USER']);
-    }
-
     #[Test]
+    #[WithBackendUser(uid: 7)]
     public function getItemsCountsEveryPresetForTheCurrentBackendUser(): void
     {
-        $backendUser = $this->createMock(BackendUserAuthentication::class);
-        $backendUser->method('getUserId')->willReturn(7);
-        $GLOBALS['BE_USER'] = $backendUser;
-
         $service = $this->createMock(RecordPresetService::class);
         $service->method('count')->willReturnCallback(static fn (RecordPreset $preset, int $userId): array => match ($preset) {
             RecordPreset::Assignee => ['count' => $userId, 'countLabel' => (string) $userId],

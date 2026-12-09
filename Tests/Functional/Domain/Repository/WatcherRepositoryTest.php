@@ -214,7 +214,7 @@ final class WatcherRepositoryTest extends AbstractFunctionalTestCase
 
     private function countWatcherRows(): int
     {
-        return (int) $this->getConnectionPool()
+        return $this->getConnectionPool()
             ->getConnectionForTable('tx_ximatypo3contentplanner_watcher')
             ->count('*', 'tx_ximatypo3contentplanner_watcher', []);
     }
