@@ -23,6 +23,7 @@ use Xima\XimaTypo3ContentPlanner\Utility\Compatibility\RouteUtility;
 use Xima\XimaTypo3ContentPlanner\Utility\Security\PermissionUtility;
 
 use function in_array;
+use function is_string;
 use function strpos;
 use function substr;
 
@@ -82,7 +83,7 @@ class ContentElementHeaderModifier extends AbstractModifier implements ModifierI
         $assetsEmitted = false;
         foreach ($this->recordRepository->findByPid('tt_content', $pid) as $record) {
             $header = $this->infoGenerator->generateStatusHeader(HeaderMode::CONTENT_ELEMENT, $record, 'tt_content');
-            if (false === $header) {
+            if (!is_string($header)) {
                 continue;
             }
 

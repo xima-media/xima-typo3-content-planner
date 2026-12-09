@@ -80,7 +80,7 @@ class RecordController extends ActionController
         }
 
         $record = $this->recordRepository->findByUid($table, $uid, true);
-        if (!$record) {
+        if (!is_array($record)) {
             return new JsonResponse(['error' => 'Record not found'], 404);
         }
 
@@ -132,7 +132,7 @@ class RecordController extends ActionController
         }
 
         $record = $this->recordRepository->findByUid($recordTable, $recordId, true);
-        if (!$record) {
+        if (!is_array($record)) {
             return new JsonResponse(['error' => 'Record not found'], 404);
         }
 
@@ -221,7 +221,7 @@ class RecordController extends ActionController
 
         $record = $this->recordRepository->findByUid($recordTable, $recordId, true);
 
-        if (!$record) {
+        if (!is_array($record)) {
             return new JsonResponse(['error' => 'Record not found'], 404);
         }
 

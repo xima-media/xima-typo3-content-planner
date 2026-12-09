@@ -247,10 +247,10 @@ final readonly class RecordModuleController
             return [];
         }
 
-        return array_map(
+        return array_values(array_map(
             fn (string $table): array => ['label' => $this->getLanguageService()->sL($GLOBALS['TCA'][$table]['ctrl']['title'] ?? $table), 'value' => $table],
             $recordTables,
-        );
+        ));
     }
 
     /**
@@ -271,7 +271,7 @@ final readonly class RecordModuleController
         /** @var BackendUserAuthentication $backendUser */
         $backendUser = $GLOBALS['BE_USER'];
 
-        return $backendUser->getUserId();
+        return $backendUser->getUserId() ?? 0;
     }
 
     private function getLanguageService(): LanguageService

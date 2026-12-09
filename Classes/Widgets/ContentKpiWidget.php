@@ -61,7 +61,7 @@ class ContentKpiWidget extends AbstractWidget
         foreach (RecordPreset::cases() as $preset) {
             $item = $items[$preset->value];
             $tiles[] = [
-                'link' => $item['count'] > 0 ? (string) $this->uriBuilder->buildUriFromRoute('content_planner_records', [$preset->value => $preset->filterValue($backendUser->getUserId())]) : '',
+                'link' => $item['count'] > 0 ? (string) $this->uriBuilder->buildUriFromRoute('content_planner_records', [$preset->value => $preset->filterValue($backendUser->getUserId() ?? 0)]) : '',
                 'icon' => self::TILES[$preset->value]['icon'],
                 'label' => $this->getLanguageService()->sL('LLL:EXT:'.Configuration::EXT_KEY.'/Resources/Private/Language/locallang.xlf:'.self::TILES[$preset->value]['label']),
                 'figure' => $item['countLabel'],

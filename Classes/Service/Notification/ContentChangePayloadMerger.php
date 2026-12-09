@@ -78,6 +78,6 @@ final class ContentChangePayloadMerger
     {
         $uids = $payload['actorUids'] ?? [];
 
-        return is_array($uids) ? array_map(intval(...), $uids) : [];
+        return is_array($uids) ? array_values(array_map(intval(...), $uids)) : [];
     }
 }

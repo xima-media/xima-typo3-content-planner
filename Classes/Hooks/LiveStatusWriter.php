@@ -170,7 +170,9 @@ final class LiveStatusWriter
     {
         $row = BackendUtility::getRecord($table, $uid, 't3ver_oid');
 
-        return (int) ($row['t3ver_oid'] ?? 0) > 0 ? (int) $row['t3ver_oid'] : $uid;
+        $liveUid = (int) ($row['t3ver_oid'] ?? 0);
+
+        return $liveUid > 0 ? $liveUid : $uid;
     }
 
     private function getBackendUser(): BackendUserAuthentication

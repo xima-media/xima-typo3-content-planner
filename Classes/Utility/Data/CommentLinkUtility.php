@@ -71,7 +71,7 @@ final class CommentLinkUtility
         }
 
         $html = '';
-        foreach ($dom->getElementsByTagName('body')->item(0)->childNodes as $child) {
+        foreach ($dom->getElementsByTagName('body')->item(0)?->childNodes ?? [] as $child) {
             $html .= $dom->saveHTML($child);
         }
 

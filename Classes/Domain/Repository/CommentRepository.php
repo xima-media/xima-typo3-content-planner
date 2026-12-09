@@ -38,7 +38,7 @@ class CommentRepository
     public function __construct(private readonly ConnectionPool $connectionPool) {}
 
     /**
-     * @return array<int, array<string, mixed>>|array<int, CommentItem>
+     * @return ($raw is true ? array<int, array<string, mixed>> : array<int, CommentItem>)
      *
      * @throws Exception
      */

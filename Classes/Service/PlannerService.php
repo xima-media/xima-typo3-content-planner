@@ -67,25 +67,25 @@ class PlannerService
     {
         $this->preCheckRecordTable($table, $uid);
 
-        $statusId = $status;
         if ($status instanceof Status) {
             $statusId = $status->getUid();
         } elseif (is_string($status)) {
             $statusId = $this->statusRepository->findByTitle($status)?->getUid() ?? $status;
+        } else {
+            $statusId = $status;
         }
 
         if (!is_int($statusId) || 0 === $statusId) {
             throw new InvalidArgumentException('Status "'.$statusId.'" is not a valid content planner status.', 1103694312);
         }
 
-        $assigneeId = $assignee;
         if ($assignee instanceof BackendUser) {
             $assigneeId = $assignee->getUid();
         } elseif (is_string($assignee)) {
-            $assigneeId = $this->backendUserRepository->findByUsername($assignee);
-            if ($assigneeId) {
-                $assigneeId = (int) $assigneeId['uid'];
-            }
+            $user = $this->backendUserRepository->findByUsername($assignee);
+            $assigneeId = is_array($user) ? (int) $user['uid'] : false;
+        } else {
+            $assigneeId = $assignee;
         }
 
         $this->recordRepository->updateStatusByUid($table, $uid, $statusId, $assigneeId);
@@ -211,7 +211,7 @@ class PlannerService
         }
 
         $record = $this->recordRepository->findByUid($table, $uid, true);
-        if (!$record) {
+        if (!is_array($record)) {
             throw new InvalidArgumentException('Record "'.$uid.'" in table "'.$table.'" not found.', 1124551738);
         }
 

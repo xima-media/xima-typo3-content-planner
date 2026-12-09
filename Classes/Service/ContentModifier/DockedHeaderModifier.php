@@ -22,6 +22,8 @@ use Xima\XimaTypo3ContentPlanner\Utility\Compatibility\RouteUtility;
 use Xima\XimaTypo3ContentPlanner\Utility\ExtensionUtility;
 use Xima\XimaTypo3ContentPlanner\Utility\Security\PermissionUtility;
 
+use function is_string;
+
 /**
  * DockedHeaderModifier.
  *
@@ -68,7 +70,7 @@ class DockedHeaderModifier extends AbstractModifier implements ModifierInterface
         }
 
         $header = $this->infoGenerator->generateStatusHeader(HeaderMode::WEB_LAYOUT, null, 'pages', $pid, true);
-        if (false === $header) {
+        if (!is_string($header)) {
             return $response;
         }
 

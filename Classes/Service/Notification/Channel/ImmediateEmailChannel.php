@@ -67,6 +67,8 @@ final readonly class ImmediateEmailChannel implements NotificationChannelInterfa
      */
     private function fetchRecipient(Notification $notification): array|false
     {
-        return $this->backendUserRepository->findContactByUid($notification->getRecipientUid());
+        $recipient = $this->backendUserRepository->findContactByUid($notification->getRecipientUid());
+
+        return is_array($recipient) ? $recipient : false;
     }
 }

@@ -474,7 +474,7 @@ class FolderStatusRepository
             ->executeQuery()
             ->fetchAssociative();
 
-        return $row ? (int) $row['storage_uid'] : null;
+        return is_array($row) ? (int) $row['storage_uid'] : null;
     }
 
     /**

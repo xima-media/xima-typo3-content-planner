@@ -481,7 +481,7 @@ class CommentEditorController extends ActionController
     private function resolveAccessibleRecord(string $table, int $uid): array|JsonResponse
     {
         $record = $this->recordRepository->findByUid($table, $uid, true);
-        if (!$record) {
+        if (!is_array($record)) {
             return new JsonResponse(['error' => 'Record not found'], 404);
         }
 

@@ -132,9 +132,9 @@ class ListSelectionService extends AbstractSelectionService implements Selection
     }
 
     /**
-     * @param array<int|string, mixed> $selectionEntriesToAdd
+     * @param array<string, mixed> $selectionEntriesToAdd
      *
-     * @return array<int|string, mixed>
+     * @return array<string, mixed>
      */
     public function addDividerItemToSelection(array $selectionEntriesToAdd, ?string $additionalPostIdentifier = null): array
     {
