@@ -85,7 +85,7 @@ final class MentionUtilityTest extends AbstractFunctionalTestCase
     #[Test]
     public function doesNotMarkSomeoneElsesMentionAsOwn(): void
     {
-        $otherUid = $this->currentBackendUser()->getUserId() + 1;
+        $otherUid = (int) $this->currentBackendUser()->getUserId() + 1;
 
         $rendered = MentionUtility::renderContentWithMentions(
             '<a class="ctp-mention" data-mention-uid="'.$otherUid.'">@somebody</a>',
