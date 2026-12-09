@@ -72,6 +72,10 @@ parameters:
 				- ../../Classes/Domain/Model/Dto/DigestRunResult.php
 				- ../../Classes/Domain/Model/Dto/NotificationItem.php
 				- ../../Classes/Domain/Model/Dto/RetentionRunResult.php
+		# Repository for the record state table, wired to its callers in the following steps of the state table epic (#546).
+		-
+			identifier: shipmonk.deadMethod
+			path: ../../Classes/Domain/Repository/RecordStateRepository.php
 		# Only called from ConfigurableContentStatusWidget, which only the v14 run analyses.
 		-
 			message: '#RecordRepository::countVisibleByAssignee#'

@@ -109,6 +109,7 @@ class Configuration
     final public const TABLE_WATCHER = 'tx_ximatypo3contentplanner_watcher';
     final public const TABLE_NOTIFICATION = 'tx_ximatypo3contentplanner_notification';
     final public const TABLE_IMMEDIATE_QUEUE = 'tx_ximatypo3contentplanner_immediate_queue';
+    final public const TABLE_RECORD_STATE = 'tx_ximatypo3contentplanner_record_state';
 
     /*
      * Up to and including v3, this held 'tx_ximatypo3contentplanner_status' — the name of

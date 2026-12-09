@@ -165,3 +165,27 @@ CREATE TABLE tx_ximatypo3contentplanner_folder
 	PRIMARY KEY (uid),
 	UNIQUE KEY folder_lookup (storage_uid, folder_identifier(191))
 );
+
+CREATE TABLE tx_ximatypo3contentplanner_record_state
+(
+	uid         int(11) NOT NULL auto_increment,
+
+	tablename   varchar(255) DEFAULT '' NOT NULL,
+	record_uid  int(11) DEFAULT '0' NOT NULL,
+
+	status      int(11) DEFAULT NULL,
+	assignee    int(11) DEFAULT NULL,
+
+	changed_at  int(11) DEFAULT '0' NOT NULL,
+	changed_by  int(11) DEFAULT '0' NOT NULL,
+	assigned_at int(11) DEFAULT '0' NOT NULL,
+	assigned_by int(11) DEFAULT '0' NOT NULL,
+
+	crdate      int(11) DEFAULT '0' NOT NULL,
+	tstamp      int(11) DEFAULT '0' NOT NULL,
+
+	PRIMARY KEY (uid),
+	UNIQUE KEY record (tablename(64), record_uid),
+	KEY status (status),
+	KEY assignee (assignee)
+);

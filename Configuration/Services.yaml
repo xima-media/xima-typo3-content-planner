@@ -85,6 +85,9 @@ services:
   Xima\XimaTypo3ContentPlanner\Domain\Repository\WatcherRepository:
     public: true
 
+  Xima\XimaTypo3ContentPlanner\Domain\Repository\RecordStateRepository:
+    public: true
+
   Xima\XimaTypo3ContentPlanner\Domain\Repository\NotificationRepository:
     public: true
 
