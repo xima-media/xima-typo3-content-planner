@@ -475,7 +475,7 @@ final class PlannerUtilityTest extends AbstractFunctionalTestCase
     #[Test]
     public function getListOfStatusMatchesFixtureCount(): void
     {
-        self::assertSame(3, count(PlannerUtility::getListOfStatus()));
+        self::assertCount(3, PlannerUtility::getListOfStatus());
     }
 
     private function hidePage(int $uid): void
