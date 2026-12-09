@@ -252,7 +252,7 @@ class RecordRepository
 
         $row = $query->executeQuery()->fetchAssociative();
 
-        return false === $row ? false : $this->recordStates->mergeInto($table, [$row])[0];
+        return $this->recordStates->mergeIntoRow($table, $row);
     }
 
     /**

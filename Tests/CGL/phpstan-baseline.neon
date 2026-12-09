@@ -188,12 +188,6 @@ parameters:
 			path: ../../Classes/Domain/Repository/SysFileMetadataRepository.php
 
 		-
-			message: '#^Unused Xima\\XimaTypo3ContentPlanner\\Domain\\Repository\\SysFileMetadataRepository\:\:updateStatus \(all usages excluded by tests excluder\)$#'
-			identifier: shipmonk.deadMethod
-			count: 1
-			path: ../../Classes/Domain/Repository/SysFileMetadataRepository.php
-
-		-
 			message: '#^Unused Xima\\XimaTypo3ContentPlanner\\Event\\PrepareStatusSelectionEvent\:\:NAME \(all usages excluded by tests excluder\)$#'
 			identifier: shipmonk.deadConstant
 			count: 1

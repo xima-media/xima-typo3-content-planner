@@ -14,7 +14,8 @@ declare(strict_types=1);
 namespace Xima\XimaTypo3ContentPlanner\Tests\Functional\Repository;
 
 use PHPUnit\Framework\Attributes\Test;
-use Xima\XimaTypo3ContentPlanner\Domain\Repository\SysFileMetadataRepository;
+use Xima\XimaTypo3ContentPlanner\Domain\Repository\{RecordStateRepository, SysFileMetadataRepository};
+use Xima\XimaTypo3ContentPlanner\Service\RecordStateService;
 use Xima\XimaTypo3ContentPlanner\Tests\Functional\AbstractFunctionalTestCase;
 
 /**
@@ -30,6 +31,7 @@ final class SysFileMetadataRepositoryTest extends AbstractFunctionalTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->enableExtensionFeature('enableFilelistSupport');
         $this->importCSVDataSet(__DIR__.'/Fixtures/sys_file_metadata.csv');
         $this->subject = $this->get(SysFileMetadataRepository::class);
     }
@@ -123,24 +125,26 @@ final class SysFileMetadataRepositoryTest extends AbstractFunctionalTestCase
     }
 
     #[Test]
-    public function updateStatusChangesStatusOnly(): void
+    public function findersTakeStatusAndAssigneeFromTheStateTable(): void
     {
-        $this->subject->updateStatus(2, 3);
+        $this->get(RecordStateService::class)->write('sys_file_metadata', 2, 3, 4);
 
-        $record = $this->subject->findByUid(2);
-        self::assertIsArray($record);
-        self::assertSame(3, (int) $record['tx_ximatypo3contentplanner_status']);
-        self::assertSame(0, (int) $record['tx_ximatypo3contentplanner_assignee']);
+        foreach ([$this->subject->findByUid(2), $this->subject->findByUids([2])[2]] as $record) {
+            self::assertIsArray($record);
+            self::assertSame(3, (int) $record['tx_ximatypo3contentplanner_status']);
+            self::assertSame(4, (int) $record['tx_ximatypo3contentplanner_assignee']);
+        }
     }
 
     #[Test]
-    public function updateStatusUpdatesAssigneeWhenProvided(): void
+    public function stateWinsOverTheLegacyColumns(): void
     {
-        $this->subject->updateStatus(2, 3, 4);
+        $this->get(RecordStateService::class)->write('sys_file_metadata', 2, 3);
+        $this->get(RecordStateRepository::class)->delete('sys_file_metadata', 2);
 
         $record = $this->subject->findByUid(2);
         self::assertIsArray($record);
-        self::assertSame(4, (int) $record['tx_ximatypo3contentplanner_assignee']);
+        self::assertSame(0, (int) $record['tx_ximatypo3contentplanner_status']);
     }
 
     #[Test]

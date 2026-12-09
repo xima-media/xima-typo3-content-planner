@@ -171,6 +171,7 @@ final class BulkUpdateCommandTest extends AbstractFunctionalTestCase
     #[Test]
     public function updatesFolderStatusViaCombinedIdentifier(): void
     {
+        $this->enableExtensionFeature('enableFilelistSupport');
         $exitCode = $this->tester->execute([
             'table' => 'folder',
             'uid' => '1:/user_upload/new/',

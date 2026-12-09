@@ -18,6 +18,7 @@ use TYPO3\CMS\Core\Database\{Connection, ConnectionPool};
 use Xima\XimaTypo3ContentPlanner\Configuration;
 use Xima\XimaTypo3ContentPlanner\Domain\Model\Dto\RecordState;
 use Xima\XimaTypo3ContentPlanner\Domain\Repository\{CommentRepository, RecordRepository, RecordStateRepository};
+use Xima\XimaTypo3ContentPlanner\Domain\Repository\FolderStatusRepository;
 use Xima\XimaTypo3ContentPlanner\Tests\Functional\AbstractFunctionalTestCase;
 use Xima\XimaTypo3ContentPlanner\Utility\PlannerUtility;
 
@@ -542,6 +543,20 @@ final class RecordRepositoryTest extends AbstractFunctionalTestCase
         self::assertSame('example.pdf', $titles['sys_file_metadata'] ?? null);
         self::assertArrayHasKey(Configuration::TABLE_FOLDER, $titles);
         self::assertArrayHasKey('pages', $titles);
+    }
+
+    #[Test]
+    public function findAllByFilterListsAFolderStatusSetThroughTheFolderRepository(): void
+    {
+        $this->enableExtensionFeature('enableFilelistSupport');
+        $uid = $this->get(FolderStatusRepository::class)->createOrUpdate('1:/fresh/', 2);
+
+        $rows = array_filter(
+            $this->subject->findAllByFilter(status: 2, type: Configuration::TABLE_FOLDER)->items,
+            static fn (array $row): bool => Configuration::TABLE_FOLDER === $row['tablename'],
+        );
+
+        self::assertSame([$uid], array_values(array_map(static fn (array $row): int => (int) $row['uid'], $rows)));
     }
 
     /**
