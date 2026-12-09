@@ -3,7 +3,6 @@
 .env
 .idea/
 .test/
-Configuration/TCA/Overrides/sys_category.php
 Documentation-GENERATED-temp/
 config/
 node_modules/
