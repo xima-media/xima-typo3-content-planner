@@ -73,12 +73,12 @@ Note that ``$newStatus`` may be ``null`` when a status is cleared from a record.
     themselves, which is not reliably set outside a regular backend request.
 
     Three code paths deliberately bypass the DataHandler and therefore never dispatch this event
-    (or ``AssigneeChangedEvent``): ``RecordRepository::updateStatusByUid()`` (used by the
+    (or ``AssigneeChangedEvent``): ``RecordStateService::write()`` (used by the
     ``BulkUpdateCommand`` CLI command and, via ``PlannerService::updateStatusForRecord()``, by
-    third-party integrations) and ``StatusChangeManager::clearStatusOfExtensionRecords()`` (an
+    third-party integrations) and ``RecordStateService::clearStatus()`` (an
     administrative mass-clear cascade). Both can affect many records per call, often from CLI
     where there is no reliable actor, so firing one event per row was deliberately left out to
-    avoid an event storm. See the docblocks on those methods for the full reasoning.
+    avoid an event storm.
 
     Since 3.1.0, this same bypass also keeps the :ref:`notification dispatcher <notifications>`
     silent for these three paths - it is purely event-driven, so no separate suppression was

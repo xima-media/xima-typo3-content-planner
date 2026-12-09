@@ -17,16 +17,17 @@ use PHPUnit\Framework\Attributes\Test;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use TYPO3\CMS\Core\Cache\Frontend\FrontendInterface;
 use TYPO3\CMS\Core\Context\Context;
-use TYPO3\CMS\Core\Database\{Connection, ConnectionPool};
+use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\DataHandling\DataHandler;
 use TYPO3\CMS\Core\EventDispatcher\EventDispatcher;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use Xima\XimaTypo3ContentPlanner\Configuration;
-use Xima\XimaTypo3ContentPlanner\Domain\Repository\{CommentRepository, RecordRepository};
+use Xima\XimaTypo3ContentPlanner\Domain\Repository\{CommentRepository, RecordRepository, RecordStateRepository};
 use Xima\XimaTypo3ContentPlanner\Event\StatusChangeEvent;
 use Xima\XimaTypo3ContentPlanner\Hooks\{DataHandlerHook, LiveStatusWriter};
 use Xima\XimaTypo3ContentPlanner\Manager\{ContentPlannerFieldAuthorizer, StatusChangeManager, StatusDefaultManager};
 use Xima\XimaTypo3ContentPlanner\Service\Notification\ContentChangeNotificationService;
+use Xima\XimaTypo3ContentPlanner\Service\RecordStateService;
 use Xima\XimaTypo3ContentPlanner\Tests\Functional\AbstractFunctionalTestCase;
 
 /**
@@ -67,6 +68,7 @@ final class DataHandlerHookStatusChangeTest extends AbstractFunctionalTestCase
 
         self::assertNotSame([], $dataHandler->errorLog, 'the fixture must make the core refuse this write');
         self::assertSame(1, $this->statusOf('pages', self::PROTECTED_PAGE));
+        self::assertNull($this->stateStatusOf('pages', self::PROTECTED_PAGE), 'a rejected write must not reach the state table');
         self::assertFalse($this->isCommentDeleted(2), 'the comment of a rejected reset must survive');
         self::assertSame(1, $this->statusOf('tt_content', 2), 'content elements must keep their status');
         self::assertSame([], $this->events, 'no listener may see a rejected change');
@@ -93,6 +95,7 @@ final class DataHandlerHookStatusChangeTest extends AbstractFunctionalTestCase
 
         self::assertSame([], $dataHandler->errorLog);
         self::assertNull($this->statusOf('pages', self::EDITABLE_PAGE));
+        self::assertNull($this->stateStatusOf('pages', self::EDITABLE_PAGE));
         self::assertTrue($this->isCommentDeleted(1));
         self::assertFalse($this->isCommentDeleted(2), 'comments of other records stay untouched');
         self::assertNull($this->statusOf('tt_content', 1));
@@ -110,6 +113,8 @@ final class DataHandlerHookStatusChangeTest extends AbstractFunctionalTestCase
 
         self::assertSame([], $dataHandler->errorLog);
         self::assertSame(2, $this->statusOf('pages', self::EDITABLE_PAGE));
+        self::assertSame(2, $this->stateStatusOf('pages', self::EDITABLE_PAGE), 'the state table follows the column');
+        self::assertSame(self::EDITOR, $this->get(RecordStateRepository::class)->find('pages', self::EDITABLE_PAGE)?->changedBy);
         self::assertCount(1, $this->events);
         $event = $this->events[0];
         self::assertSame('pages', $event->getTable());
@@ -154,6 +159,55 @@ final class DataHandlerHookStatusChangeTest extends AbstractFunctionalTestCase
         self::assertSame(self::EDITABLE_PAGE, $this->events[0]->getUid());
     }
 
+    #[Test]
+    public function deletingARecordRemovesItsStateRow(): void
+    {
+        $this->loginBackendUser();
+        $this->saveStatus(self::EDITABLE_PAGE, '2');
+        self::assertSame(2, $this->stateStatusOf('pages', self::EDITABLE_PAGE));
+
+        $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
+        $dataHandler->start([], ['pages' => [self::EDITABLE_PAGE => ['delete' => 1]]]);
+        $dataHandler->process_cmdmap();
+
+        self::assertSame([], $dataHandler->errorLog);
+        self::assertNull($this->get(RecordStateRepository::class)->find('pages', self::EDITABLE_PAGE));
+    }
+
+    #[Test]
+    public function aNewRecordWithStatusGetsItsStateRow(): void
+    {
+        $this->loginBackendUser();
+
+        $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
+        $dataHandler->start(['pages' => ['NEW1' => ['pid' => 0, 'title' => 'New', Configuration::FIELD_STATUS => 2]]], []);
+        $dataHandler->process_datamap();
+
+        $uid = $dataHandler->substNEWwithIDs['NEW1'] ?? null;
+        self::assertIsInt($uid);
+        self::assertSame(2, $this->stateStatusOf('pages', $uid));
+    }
+
+    #[Test]
+    public function undeletingARecordRestoresItsStateRow(): void
+    {
+        $this->loginBackendUser();
+        $this->saveStatus(self::EDITABLE_PAGE, '2');
+        $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
+        $dataHandler->start([], ['pages' => [self::EDITABLE_PAGE => ['delete' => 1]]]);
+        $dataHandler->process_cmdmap();
+        self::assertNull($this->stateStatusOf('pages', self::EDITABLE_PAGE));
+
+        $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
+        $dataHandler->start([], ['pages' => [self::EDITABLE_PAGE => ['undelete' => 1]]]);
+        $dataHandler->process_cmdmap();
+
+        // TYPO3 14 also tries to restore the deleted comments before the page and logs that, which is not under test here.
+        self::assertSame(0, (int) $this->getConnectionPool()->getConnectionForTable('pages')
+            ->select(['deleted'], 'pages', ['uid' => self::EDITABLE_PAGE])->fetchOne());
+        self::assertSame(2, $this->stateStatusOf('pages', self::EDITABLE_PAGE));
+    }
+
     private function saveStatus(int $pageUid, string $status): DataHandler
     {
         $dispatcher = $this->createMock(EventDispatcher::class);
@@ -168,7 +222,7 @@ final class DataHandlerHookStatusChangeTest extends AbstractFunctionalTestCase
             $dispatcher,
             $this->get(RecordRepository::class),
             $this->get(CommentRepository::class),
-            $this->get(ConnectionPool::class),
+            $this->get(RecordStateService::class),
             new ContentPlannerFieldAuthorizer(),
         );
         GeneralUtility::addInstance(DataHandlerHook::class, new DataHandlerHook(
@@ -181,6 +235,7 @@ final class DataHandlerHookStatusChangeTest extends AbstractFunctionalTestCase
             $this->get(ContentChangeNotificationService::class),
             $this->get(LiveStatusWriter::class),
             $this->get(Context::class),
+            $this->get(RecordStateService::class),
         ));
 
         $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
@@ -197,6 +252,11 @@ final class DataHandlerHookStatusChangeTest extends AbstractFunctionalTestCase
             ->fetchOne();
 
         return null === $value || false === $value ? null : (int) $value;
+    }
+
+    private function stateStatusOf(string $table, int $uid): ?int
+    {
+        return $this->get(RecordStateRepository::class)->find($table, $uid)?->status;
     }
 
     private function isCommentDeleted(int $uid): bool

@@ -372,13 +372,11 @@ class RecordRepository
     }
 
     /**
-     * Raw-SQL status write, bypassing the DataHandler entirely. Used by BulkUpdateCommand (a CLI
-     * command that can update many records per invocation) and, via
-     * {@see \Xima\XimaTypo3ContentPlanner\Service\PlannerService::updateStatusForRecord()}, by
-     * third-party integrations. Deliberately dispatches no StatusChangeEvent/AssigneeChangedEvent
-     * and creates no watcher relations: both callers may run in bulk and/or from CLI where there
-     * is no reliable actor, so firing one event per row would risk an event storm. See
-     * Documentation/DeveloperCorner/Events.rst for the full reasoning.
+     * Raw-SQL write of the legacy status and assignee columns, bypassing the DataHandler.
+     * Only {@see \Xima\XimaTypo3ContentPlanner\Service\RecordStateService::write()} may call it,
+     * so the state table stays in step.
+     *
+     * @internal
      */
     public function updateStatusByUid(string $table, int $uid, ?int $status, int|bool|null $assignee = false): void
     {

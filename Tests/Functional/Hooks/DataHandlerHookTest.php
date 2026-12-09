@@ -26,7 +26,7 @@ use Xima\XimaTypo3ContentPlanner\Event\{CommentCreatedEvent, CommentResolvedEven
 use Xima\XimaTypo3ContentPlanner\Hooks\{DataHandlerHook, LiveStatusWriter};
 use Xima\XimaTypo3ContentPlanner\Manager\{StatusChangeManager, StatusDefaultManager};
 use Xima\XimaTypo3ContentPlanner\Service\Notification\ContentChangeNotificationService;
-use Xima\XimaTypo3ContentPlanner\Service\WatcherService;
+use Xima\XimaTypo3ContentPlanner\Service\{RecordStateService, WatcherService};
 use Xima\XimaTypo3ContentPlanner\Tests\Functional\AbstractFunctionalTestCase;
 
 use function sprintf;
@@ -574,6 +574,7 @@ final class DataHandlerHookTest extends AbstractFunctionalTestCase
             $this->get(ContentChangeNotificationService::class),
             $this->get(LiveStatusWriter::class),
             $this->get(Context::class),
+            $this->get(RecordStateService::class),
         );
     }
 
@@ -589,6 +590,7 @@ final class DataHandlerHookTest extends AbstractFunctionalTestCase
             $this->get(ContentChangeNotificationService::class),
             $this->get(LiveStatusWriter::class),
             $this->get(Context::class),
+            $this->get(RecordStateService::class),
         );
     }
 }

@@ -84,4 +84,17 @@ final class RecordStateTest extends TestCase
         self::assertNull($state->assignee);
         self::assertTrue($state->isEmpty());
     }
+
+    #[Test]
+    public function withoutStatusClearsOnlyTheStatus(): void
+    {
+        $state = (new RecordState('pages', 1, 2, 3, 100, 4, 200, 5))->withoutStatus(300);
+
+        self::assertNull($state->status);
+        self::assertSame(3, $state->assignee);
+        self::assertSame(300, $state->changedAt);
+        self::assertSame(0, $state->changedBy);
+        self::assertSame(200, $state->assignedAt);
+        self::assertSame(5, $state->assignedBy);
+    }
 }

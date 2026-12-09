@@ -15,11 +15,11 @@ namespace Xima\XimaTypo3ContentPlanner\Manager;
 
 use Doctrine\DBAL\Exception;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
-use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\EventDispatcher\EventDispatcher;
 use Xima\XimaTypo3ContentPlanner\Configuration;
 use Xima\XimaTypo3ContentPlanner\Domain\Repository\{CommentRepository, RecordRepository};
 use Xima\XimaTypo3ContentPlanner\Event\{AssigneeChangedEvent, StatusChangeEvent};
+use Xima\XimaTypo3ContentPlanner\Service\RecordStateService;
 use Xima\XimaTypo3ContentPlanner\Utility\Data\ContentUtility;
 use Xima\XimaTypo3ContentPlanner\Utility\ExtensionUtility;
 use Xima\XimaTypo3ContentPlanner\Utility\Security\PermissionUtility;
@@ -48,7 +48,7 @@ class StatusChangeManager
         private readonly EventDispatcher $eventDispatcher,
         private readonly RecordRepository $recordRepository,
         private readonly CommentRepository $commentRepository,
-        private readonly ConnectionPool $connectionPool,
+        private readonly RecordStateService $recordStateService,
         private readonly ContentPlannerFieldAuthorizer $fieldAuthorizer,
     ) {}
 
@@ -126,37 +126,6 @@ class StatusChangeManager
         if ($statusWritten) {
             $this->handleStatusChange($pending['fieldArray'], $pending['preRecord'], $table, $id);
         }
-    }
-
-    /**
-     * Mass-clear cascade (e.g. clearing all content elements under a page on page-status-reset,
-     * or clearing every record referencing a deleted status). Deliberately dispatches no events
-     * and creates no watcher relations: this is an administrative cascade over an arbitrary
-     * number of records with no single meaningful "actor" or "previous/new status" pair per row,
-     * so emitting one StatusChangeEvent per affected record would be both misleading and a
-     * potential event storm. See Documentation/DeveloperCorner/Events.rst.
-     */
-    public function clearStatusOfExtensionRecords(string $table, ?int $status = null, ?int $pid = null): void
-    {
-        $queryBuilder = $this->connectionPool->getQueryBuilderForTable($table);
-        $queryBuilder
-            ->update($table)
-            ->set(Configuration::FIELD_STATUS, null)
-        ;
-
-        if ((bool) $status) {
-            $queryBuilder->andWhere(
-                $queryBuilder->expr()->eq(Configuration::FIELD_STATUS, $status),
-            );
-        }
-
-        if ((bool) $pid) {
-            $queryBuilder->andWhere(
-                $queryBuilder->expr()->eq('pid', $pid),
-            );
-        }
-
-        $queryBuilder->executeStatement();
     }
 
     /**
@@ -293,7 +262,7 @@ class StatusChangeManager
         $this->eventDispatcher->dispatch(new StatusChangeEvent($table, $id, $incomingFieldArray, $previousStatus, $newStatus, PermissionUtility::getCurrentUserId()));
 
         if (null === $incomingFieldArray[Configuration::FIELD_STATUS] && ExtensionUtility::isFeatureEnabled(Configuration::FEATURE_RESET_CONTENT_ELEMENT_STATUS_ON_PAGE_RESET)) {
-            $this->clearStatusOfExtensionRecords('tt_content', null, $id);
+            $this->recordStateService->clearStatus('tt_content', null, $id);
         }
     }
 

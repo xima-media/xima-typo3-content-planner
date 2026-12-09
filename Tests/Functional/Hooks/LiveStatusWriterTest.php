@@ -19,6 +19,7 @@ use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\DataHandling\DataHandler;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use Xima\XimaTypo3ContentPlanner\Configuration;
+use Xima\XimaTypo3ContentPlanner\Domain\Repository\RecordStateRepository;
 use Xima\XimaTypo3ContentPlanner\Hooks\LiveStatusWriter;
 use Xima\XimaTypo3ContentPlanner\Tests\Functional\AbstractFunctionalTestCase;
 
@@ -82,6 +83,7 @@ final class LiveStatusWriterTest extends AbstractFunctionalTestCase
         $this->subject->apply();
 
         self::assertSame(3, $this->readLiveStatus(10));
+        self::assertSame(3, $this->get(RecordStateRepository::class)->find('pages', 10)?->status, 'the state row is keyed by the live uid');
     }
 
     #[Test]

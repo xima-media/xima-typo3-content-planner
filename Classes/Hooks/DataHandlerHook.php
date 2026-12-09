@@ -29,11 +29,13 @@ use Xima\XimaTypo3ContentPlanner\Domain\Repository\{CommentRepository, RecordRep
 use Xima\XimaTypo3ContentPlanner\Event\{CommentCreatedEvent, CommentResolvedEvent};
 use Xima\XimaTypo3ContentPlanner\Manager\{StatusChangeManager, StatusDefaultManager};
 use Xima\XimaTypo3ContentPlanner\Service\Notification\ContentChangeNotificationService;
+use Xima\XimaTypo3ContentPlanner\Service\RecordStateService;
 use Xima\XimaTypo3ContentPlanner\Utility\ExtensionUtility;
 use Xima\XimaTypo3ContentPlanner\Utility\Security\{CommentCreationGuard, PermissionUtility};
 
 use function array_key_exists;
 use function is_array;
+use function is_int;
 use function is_string;
 use function strlen;
 
@@ -57,6 +59,7 @@ final readonly class DataHandlerHook // @phpstan-ignore complexity.classLike (al
         private ContentChangeNotificationService $contentChangeNotificationService,
         private LiveStatusWriter $liveStatusWriter,
         private Context $context,
+        private RecordStateService $recordStateService,
     ) {}
 
     /**
@@ -129,6 +132,12 @@ final readonly class DataHandlerHook // @phpstan-ignore complexity.classLike (al
     {
         $this->notifyContentChangeOnPublish($command, $table, $id, $value);
 
+        if ('undelete' === $command && MathUtility::canBeInterpretedAsInteger($id)) {
+            $this->recordStateService->sync($table, (int) $id);
+
+            return;
+        }
+
         if ('delete' !== $command || !MathUtility::canBeInterpretedAsInteger($id)) {
             return;
         }
@@ -139,11 +148,12 @@ final readonly class DataHandlerHook // @phpstan-ignore complexity.classLike (al
 
         if (ExtensionUtility::isRegisteredRecordTable($table)) {
             $this->commentRepository->deleteAllCommentsByRecord((int) $id, $table);
+            $this->recordStateService->forget($table, (int) $id);
         }
 
         if (Configuration::TABLE_STATUS === $table) {
             foreach (ExtensionUtility::getRecordTables() as $recordTable) {
-                $this->statusChangeManager->clearStatusOfExtensionRecords($recordTable, (int) $id);
+                $this->recordStateService->clearStatus($recordTable, (int) $id);
             }
         }
 
@@ -193,7 +203,16 @@ final readonly class DataHandlerHook // @phpstan-ignore complexity.classLike (al
         // Only reached for records the core has authorized, and $fieldArray holds just the fields it changed. In a workspace the core
         // passes the id of the versioned record, while the side effects were collected under the live id.
         if ('update' === $status && MathUtility::canBeInterpretedAsInteger($id) && ExtensionUtility::isRegisteredRecordTable($table)) {
-            $this->statusChangeManager->applyStatusChangeSideEffects($table, BackendUtility::getLiveVersionIdOfRecord($table, (int) $id) ?? (int) $id, $fieldArray);
+            $liveUid = BackendUtility::getLiveVersionIdOfRecord($table, (int) $id) ?? (int) $id;
+            $this->recordStateService->mirror($table, $liveUid, $fieldArray);
+            $this->statusChangeManager->applyStatusChangeSideEffects($table, $liveUid, $fieldArray);
+        }
+
+        if ('new' === $status && ExtensionUtility::isRegisteredRecordTable($table)) {
+            $newUid = $dataHandler->substNEWwithIDs[$id] ?? null;
+            if (is_int($newUid)) {
+                $this->recordStateService->mirror($table, $newUid, $fieldArray);
+            }
         }
 
         if ($this->shouldRefreshPageTree($table, $fieldArray)) {
