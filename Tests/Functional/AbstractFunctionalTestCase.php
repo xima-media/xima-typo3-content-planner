@@ -24,6 +24,7 @@ use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 use Xima\XimaTypo3ContentPlanner\Configuration;
+use Xima\XimaTypo3ContentPlanner\Upgrade\RecordStateUpgradeWizard;
 
 /**
  * AbstractFunctionalTestCase.
@@ -43,6 +44,12 @@ abstract class AbstractFunctionalTestCase extends FunctionalTestCase
     protected array $testExtensionsToLoad = [
         'xima/xima-typo3-content-planner',
     ];
+
+    /**
+     * Fixtures set status and assignee in the legacy columns. Readers use the record state table,
+     * so the repeatable upgrade wizard copies them over after each import.
+     */
+    protected bool $migrateLegacyStateAfterImport = true;
 
     /**
      * Snapshot of the extension configuration taken by the first enableExtensionFeature()
@@ -65,6 +72,15 @@ abstract class AbstractFunctionalTestCase extends FunctionalTestCase
         }
         unset($GLOBALS['TYPO3_REQUEST'], $GLOBALS['LANG']);
         parent::tearDown();
+    }
+
+    final public function importCSVDataSet(string $path): void
+    {
+        parent::importCSVDataSet($path);
+
+        if ($this->migrateLegacyStateAfterImport) {
+            $this->get(RecordStateUpgradeWizard::class)->executeUpdate();
+        }
     }
 
     /**

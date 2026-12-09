@@ -90,7 +90,10 @@ class RecordRepository
         Configuration::FIELD_COMMENTS,
     ];
 
-    public function __construct(private readonly ConnectionPool $connectionPool) {}
+    public function __construct(
+        private readonly ConnectionPool $connectionPool,
+        private readonly RecordStateRepository $recordStates,
+    ) {}
 
     /**
      * @param array<string, list<int>>|null $watchedRecords table => watched record UIDs, as returned by
@@ -218,11 +221,10 @@ class RecordRepository
         $queryBuilder = $this->queryBuilderFor($table, $ignoreVisibilityRestriction);
 
         $query = $queryBuilder
-            ->select('uid', ExtensionUtility::getTitleField($table).' as title', Configuration::FIELD_STATUS, Configuration::FIELD_ASSIGNEE, Configuration::FIELD_COMMENTS)
+            ->select('uid', ExtensionUtility::getTitleField($table).' as title', Configuration::FIELD_COMMENTS)
             ->from($table)
             ->andWhere(
-                $queryBuilder->expr()->isNotNull(Configuration::FIELD_STATUS),
-                $queryBuilder->expr()->neq(Configuration::FIELD_STATUS, 0),
+                $queryBuilder->expr()->in('uid', $this->recordStates->plannedUidsSubSelect($queryBuilder, $table)),
             );
 
         RecordRestrictionUtility::applyLiveRestrictions($queryBuilder, $table);
@@ -237,8 +239,7 @@ class RecordRepository
             );
         }
 
-        return $query->executeQuery()
-            ->fetchAllAssociative();
+        return $this->recordStates->mergeInto($table, $query->executeQuery()->fetchAllAssociative());
     }
 
     /**
@@ -258,7 +259,7 @@ class RecordRepository
         $queryBuilder = $this->queryBuilderFor($table, $ignoreVisibilityRestriction);
 
         $query = $queryBuilder
-            ->select('uid', 'pid', ExtensionUtility::getTitleField($table).' as "title"', Configuration::FIELD_STATUS, Configuration::FIELD_ASSIGNEE, Configuration::FIELD_COMMENTS)
+            ->select('uid', 'pid', ExtensionUtility::getTitleField($table).' as "title"', Configuration::FIELD_COMMENTS)
             ->from($table)
             ->andWhere(
                 $queryBuilder->expr()->eq('uid', $queryBuilder->createNamedParameter($uid, Connection::PARAM_INT)),
@@ -266,8 +267,9 @@ class RecordRepository
 
         RecordRestrictionUtility::applyLiveRestrictions($queryBuilder, $table);
 
-        return $query->executeQuery()
-            ->fetchAssociative();
+        $row = $query->executeQuery()->fetchAssociative();
+
+        return false === $row ? false : $this->recordStates->mergeInto($table, [$row])[0];
     }
 
     /**

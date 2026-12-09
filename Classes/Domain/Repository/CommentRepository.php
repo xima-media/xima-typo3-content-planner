@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace Xima\XimaTypo3ContentPlanner\Domain\Repository;
 
-use Doctrine\DBAL\Exception;
+use Doctrine\DBAL\{ArrayParameterType, Exception};
 use InvalidArgumentException;
 use TYPO3\CMS\Core\Database\{Connection, ConnectionPool};
 use TYPO3\CMS\Core\Database\Query\QueryBuilder;
@@ -145,6 +145,45 @@ class CommentRepository
         }
 
         return $query->executeQuery()->fetchOne();
+    }
+
+    /**
+     * Open (unresolved) comments and replies per record, in one query. Records without any are absent.
+     * Same count as {@see self::countAllByRecord()} with its defaults.
+     *
+     * @param list<int> $ids
+     *
+     * @return array<int, int> keyed by record UID
+     *
+     * @throws Exception
+     */
+    public function countOpenByRecords(string $table, array $ids): array
+    {
+        if ([] === $ids) {
+            return [];
+        }
+
+        $queryBuilder = $this->connectionPool->getQueryBuilderForTable(self::TABLE);
+        $rows = $queryBuilder
+            ->select('foreign_uid')
+            ->addSelectLiteral('COUNT(uid) AS comment_count')
+            ->from(self::TABLE)
+            ->where(
+                $queryBuilder->expr()->in('foreign_uid', $queryBuilder->createNamedParameter($ids, ArrayParameterType::INTEGER)),
+                $queryBuilder->expr()->eq('foreign_table', $queryBuilder->createNamedParameter($table, Connection::PARAM_STR)),
+                $queryBuilder->expr()->eq('deleted', 0),
+                $queryBuilder->expr()->eq('resolved_date', $queryBuilder->createNamedParameter(0, Connection::PARAM_INT)),
+            )
+            ->groupBy('foreign_uid')
+            ->executeQuery()
+            ->fetchAllAssociative();
+
+        $counts = [];
+        foreach ($rows as $row) {
+            $counts[(int) $row['foreign_uid']] = (int) $row['comment_count'];
+        }
+
+        return $counts;
     }
 
     /**

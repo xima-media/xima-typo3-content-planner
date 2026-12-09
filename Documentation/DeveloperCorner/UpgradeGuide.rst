@@ -22,7 +22,10 @@ Status and assignee move into a record state table
 Status and assignee are stored in the new table
 ``tx_ximatypo3contentplanner_record_state``, one row per planned record. The old columns on
 ``pages``, ``tt_content``, ``sys_file_metadata`` and the folder table stay in place for now and
-are still written, so nothing reads wrong until they are removed in a later 3.0 step.
+are still written, but the page tree, ``RecordRepository::findByUid()`` and ``findByPid()`` already
+read the state table. They return status and assignee as integers, ``0`` for none, and
+``findByPid()`` only lists records that have a status row. The remaining readers follow in later 3.0
+steps, the old columns are removed in the last one.
 
 After updating, run the database schema update, then the upgrade wizard once::
 
@@ -39,6 +42,16 @@ module. Copied rows carry the last change of the record as their time and no use
 Write status and assignee through ``PlannerUtility::updateStatusForRecord()`` or
 ``Xima\XimaTypo3ContentPlanner\Service\RecordStateService``, not with your own SQL on the old
 columns, otherwise the state table falls out of step.
+
+Page tree without XCLASS
+------------------------
+
+The status labels in the page tree no longer need an override of core's page tree
+``TreeController``. ``Configuration::overrideClasses()`` and
+``Xima\XimaTypo3ContentPlanner\Controller\TreeController`` are removed, remove calls and
+subclasses of them. ``RecordRepository`` takes the ``RecordStateRepository`` as second constructor
+argument and ``AfterPageTreeItemsPreparedListener`` takes it together with the ``CommentRepository``,
+both are autowired. See :ref:`page-tree-integration`.
 
 Dashboard widgets merged into "Key figures"
 -------------------------------------------

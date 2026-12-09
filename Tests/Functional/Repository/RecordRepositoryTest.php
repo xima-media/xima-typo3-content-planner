@@ -15,9 +15,10 @@ namespace Xima\XimaTypo3ContentPlanner\Tests\Functional\Repository;
 
 use Doctrine\DBAL\Platforms\SQLitePlatform;
 use PHPUnit\Framework\Attributes\Test;
-use TYPO3\CMS\Core\Database\ConnectionPool;
+use TYPO3\CMS\Core\Database\{Connection, ConnectionPool};
 use Xima\XimaTypo3ContentPlanner\Configuration;
-use Xima\XimaTypo3ContentPlanner\Domain\Repository\{CommentRepository, RecordRepository};
+use Xima\XimaTypo3ContentPlanner\Domain\Model\Dto\RecordState;
+use Xima\XimaTypo3ContentPlanner\Domain\Repository\{CommentRepository, RecordRepository, RecordStateRepository};
 use Xima\XimaTypo3ContentPlanner\Tests\Functional\AbstractFunctionalTestCase;
 use Xima\XimaTypo3ContentPlanner\Utility\PlannerUtility;
 
@@ -171,9 +172,7 @@ final class RecordRepositoryTest extends AbstractFunctionalTestCase
     {
         $this->subject->updateStatusByUid('pages', 3, 2);
 
-        $record = $this->subject->findByUid('pages', 3);
-        self::assertIsArray($record);
-        self::assertSame(2, (int) $record['tx_ximatypo3contentplanner_status']);
+        self::assertSame(2, $this->legacyColumn(3, Configuration::FIELD_STATUS));
     }
 
     #[Test]
@@ -181,9 +180,7 @@ final class RecordRepositoryTest extends AbstractFunctionalTestCase
     {
         $this->subject->updateStatusByUid('pages', 3, 2, 9);
 
-        $record = $this->subject->findByUid('pages', 3);
-        self::assertIsArray($record);
-        self::assertSame(9, (int) $record['tx_ximatypo3contentplanner_assignee']);
+        self::assertSame(9, $this->legacyColumn(3, Configuration::FIELD_ASSIGNEE));
     }
 
     #[Test]
@@ -261,9 +258,47 @@ final class RecordRepositoryTest extends AbstractFunctionalTestCase
         $this->subject->updateStatusByUid('pages', 3, 2, 9);
         $this->subject->updateStatusByUid('pages', 3, 2, null);
 
+        self::assertSame(0, $this->legacyColumn(3, Configuration::FIELD_ASSIGNEE));
+    }
+
+    #[Test]
+    public function findByUidReadsStatusAndAssigneeFromTheStateTable(): void
+    {
+        $this->subject->updateStatusByUid('pages', 3, 1, 5);
+        $this->get(RecordStateRepository::class)->save(new RecordState('pages', 3, 2, 9));
+
         $record = $this->subject->findByUid('pages', 3);
+
         self::assertIsArray($record);
-        self::assertNull($record['tx_ximatypo3contentplanner_assignee']);
+        self::assertSame(2, $record[Configuration::FIELD_STATUS]);
+        self::assertSame(9, $record[Configuration::FIELD_ASSIGNEE]);
+    }
+
+    #[Test]
+    public function findByUidReportsNoStatusForARecordWithoutStateRow(): void
+    {
+        $this->subject->updateStatusByUid('pages', 3, 1, 5);
+        $this->get(RecordStateRepository::class)->delete('pages', 3);
+
+        $record = $this->subject->findByUid('pages', 3);
+
+        self::assertIsArray($record);
+        self::assertSame(0, $record[Configuration::FIELD_STATUS]);
+        self::assertSame(0, $record[Configuration::FIELD_ASSIGNEE]);
+    }
+
+    #[Test]
+    public function findByPidListsOnlyRecordsWithAStatusInTheStateTable(): void
+    {
+        $states = $this->get(RecordStateRepository::class);
+        $before = array_column($this->subject->findByPid('pages', 1), Configuration::FIELD_STATUS, 'uid');
+        self::assertNotEmpty($before);
+        $dropped = array_key_first($before);
+        $states->delete('pages', $dropped);
+
+        $after = array_column($this->subject->findByPid('pages', 1), Configuration::FIELD_STATUS, 'uid');
+
+        self::assertSame(array_diff_key($before, [$dropped => true]), $after);
     }
 
     // ==================== findChildRecordRefsWithComments() (CP-29, #328) ====================
@@ -494,5 +529,17 @@ final class RecordRepositoryTest extends AbstractFunctionalTestCase
         if ($platform instanceof SQLitePlatform) {
             self::markTestSkipped('findAllByFilter() builds UNION SQL that SQLite does not parse.');
         }
+    }
+
+    private function legacyColumn(int $uid, string $field): int
+    {
+        $queryBuilder = $this->get(ConnectionPool::class)->getQueryBuilderForTable('pages');
+
+        return (int) $queryBuilder
+            ->select($field)
+            ->from('pages')
+            ->where($queryBuilder->expr()->eq('uid', $queryBuilder->createNamedParameter($uid, Connection::PARAM_INT)))
+            ->executeQuery()
+            ->fetchOne();
     }
 }

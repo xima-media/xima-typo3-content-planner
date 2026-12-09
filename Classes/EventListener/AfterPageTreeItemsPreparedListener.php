@@ -16,12 +16,16 @@ namespace Xima\XimaTypo3ContentPlanner\EventListener;
 use TYPO3\CMS\Backend\Controller\Event\AfterPageTreeItemsPreparedEvent;
 use TYPO3\CMS\Core\Attribute\AsEventListener;
 use TYPO3\CMS\Core\Localization\LanguageService;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 use Xima\XimaTypo3ContentPlanner\Configuration;
 use Xima\XimaTypo3ContentPlanner\Domain\Model\Status;
-use Xima\XimaTypo3ContentPlanner\Domain\Repository\{CommentRepository, StatusRepository};
+use Xima\XimaTypo3ContentPlanner\Domain\Repository\{CommentRepository, RecordStateRepository, StatusRepository};
 use Xima\XimaTypo3ContentPlanner\Utility\ExtensionUtility;
 use Xima\XimaTypo3ContentPlanner\Utility\Security\PermissionUtility;
+
+use function array_filter;
+use function array_keys;
+use function array_map;
+use function array_values;
 
 /**
  * AfterPageTreeItemsPreparedListener.
@@ -34,7 +38,11 @@ use Xima\XimaTypo3ContentPlanner\Utility\Security\PermissionUtility;
 #[AsEventListener(identifier: 'xima-typo3-content-planner/backend/modify-page-tree-items')]
 final readonly class AfterPageTreeItemsPreparedListener
 {
-    public function __construct(private StatusRepository $statusRepository) {}
+    public function __construct(
+        private StatusRepository $statusRepository,
+        private RecordStateRepository $recordStates,
+        private CommentRepository $commentRepository,
+    ) {}
 
     public function __invoke(AfterPageTreeItemsPreparedEvent $event): void
     {
@@ -43,18 +51,48 @@ final readonly class AfterPageTreeItemsPreparedListener
         }
 
         $items = $event->getItems();
+        // In a workspace core already swaps the uid of a versioned page for its live uid (PageTreeRepository),
+        // which is the key of the state table.
+        $states = $this->recordStates->findMany('pages', $this->pageUids($items));
+        $commentCounts = $this->countComments(array_keys($states));
 
         foreach ($items as $key => $item) {
-            $statusUid = $item['_page'][Configuration::FIELD_STATUS] ?? null;
+            $pageUid = (int) ($item['_page']['uid'] ?? 0);
+            $statusUid = $states[$pageUid]->status ?? null;
 
-            if (null !== $statusUid && 0 !== (int) $statusUid) {
-                $items[$key] = $this->applyStatusToItem($item, (int) $statusUid);
-            } else {
-                $items[$key] = $this->applyEmptyLabelWorkaround($item);
-            }
+            $items[$key] = null !== $statusUid
+                ? $this->applyStatusToItem($item, $statusUid, $commentCounts[$pageUid] ?? 0)
+                : $this->applyEmptyLabelWorkaround($item);
         }
 
         $event->setItems($items);
+    }
+
+    /**
+     * @param array<array-key, array<string, mixed>> $items
+     *
+     * @return list<int>
+     */
+    private function pageUids(array $items): array
+    {
+        return array_values(array_filter(
+            array_map(static fn (array $item): int => (int) ($item['_page']['uid'] ?? 0), $items),
+            static fn (int $uid): bool => 0 !== $uid,
+        ));
+    }
+
+    /**
+     * @param list<int> $pageUids
+     *
+     * @return array<int, int>
+     */
+    private function countComments(array $pageUids): array
+    {
+        if (!ExtensionUtility::isFeatureEnabled(Configuration::FEATURE_TREE_STATUS_INFORMATION)) {
+            return [];
+        }
+
+        return $this->commentRepository->countOpenByRecords('pages', $pageUids);
     }
 
     /**
@@ -62,7 +100,7 @@ final readonly class AfterPageTreeItemsPreparedListener
      *
      * @return array<string, mixed>
      */
-    private function applyStatusToItem(array $item, int $statusUid): array
+    private function applyStatusToItem(array $item, int $statusUid, int $commentCount): array
     {
         $status = $this->statusRepository->findByUid($statusUid);
         if (!$status instanceof Status) {
@@ -75,7 +113,7 @@ final readonly class AfterPageTreeItemsPreparedListener
             Configuration::TREE_LABEL_PRIORITY_STATUS,
         );
 
-        return $this->addStatusInformationIfEnabled($item);
+        return $this->addStatusInformation($item, $commentCount);
     }
 
     /**
@@ -83,13 +121,8 @@ final readonly class AfterPageTreeItemsPreparedListener
      *
      * @return array<string, mixed>
      */
-    private function addStatusInformationIfEnabled(array $item): array
+    private function addStatusInformation(array $item, int $commentCount): array
     {
-        if (!ExtensionUtility::isFeatureEnabled(Configuration::FEATURE_TREE_STATUS_INFORMATION)) {
-            return $item;
-        }
-
-        $commentCount = $item['_page'][Configuration::FIELD_COMMENTS] ?? 0;
         if ($commentCount <= 0) {
             return $item;
         }
@@ -115,9 +148,8 @@ final readonly class AfterPageTreeItemsPreparedListener
                 return null;
             }
 
-            $commentRepository = GeneralUtility::makeInstance(CommentRepository::class);
-            $todoResolved = $commentRepository->countTodoAllByRecord($pageUid, 'pages');
-            $todoTotal = $commentRepository->countTodoAllByRecord($pageUid, 'pages', 'todo_total');
+            $todoResolved = $this->commentRepository->countTodoAllByRecord($pageUid, 'pages');
+            $todoTotal = $this->commentRepository->countTodoAllByRecord($pageUid, 'pages', 'todo_total');
 
             if (0 === $todoTotal || $todoResolved === $todoTotal) {
                 return null;

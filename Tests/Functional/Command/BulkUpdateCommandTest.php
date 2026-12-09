@@ -120,7 +120,7 @@ final class BulkUpdateCommandTest extends AbstractFunctionalTestCase
         self::assertSame(Command::SUCCESS, $exitCode);
 
         $record = $this->get(RecordRepository::class)->findByUid('pages', 1);
-        self::assertNull($record[Configuration::FIELD_ASSIGNEE]);
+        self::assertSame(0, $record[Configuration::FIELD_ASSIGNEE]);
     }
 
     #[Test]
@@ -138,7 +138,7 @@ final class BulkUpdateCommandTest extends AbstractFunctionalTestCase
         self::assertStringContainsString('status "clear"', $this->tester->getDisplay());
 
         $record = $this->get(RecordRepository::class)->findByUid('pages', 1);
-        self::assertNull($record[Configuration::FIELD_STATUS]);
+        self::assertSame(0, $record[Configuration::FIELD_STATUS]);
     }
 
     #[Test]
