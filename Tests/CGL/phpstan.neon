@@ -97,6 +97,26 @@ parameters:
 				- ../../Tests/Unit/Service/PlannerServiceTest.php
 				- ../../Tests/Unit/Service/RichText/CommentEditorConfigurationFactoryTest.php
 				- ../../Tests/Unit/Utility/Data/DiffUtilityTest.php
+		# The core types differ between TYPO3 13 and 14 (DataHandler::$substNEWwithIDs holds ints from 14 on), so the casts are
+		# needed on one version and useless on the other.
+		-
+			identifier: cast.useless
+			paths:
+				- ../../Classes/Controller/CommentEditorController.php
+				- ../../Classes/Manager/StatusDefaultManager.php
+				- ../../Tests/Functional/Manager/StatusDefaultManagerTest.php
+				- ../../Tests/Functional/Fixtures/Extensions/demo_content/Classes/Command/SeedDemoContentCommand.php
+			reportUnmatched: false
+		# TYPO3 14 types BackendUserAuthentication::getUserId() as nullable, 13 as int.
+		-
+			identifier: return.type
+			path: ../../Classes/Widgets/ConfigurableContentStatusWidget.php
+			reportUnmatched: false
+		# The system resource API that replaces it exists from TYPO3 14 on, the extension still supports 13.
+		-
+			identifier: staticMethod.deprecated
+			path: ../../Classes/Service/RichText/CommentEditorConfigurationFactory.php
+			reportUnmatched: false
 		# TYPO3 v13 types getAction() as ?string, the DropDownButton exists from v14 on and the test is skipped on v13.
 		-
 			identifier: staticMethod.impossibleType
