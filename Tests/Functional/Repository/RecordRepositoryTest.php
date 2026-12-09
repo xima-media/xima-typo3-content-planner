@@ -13,7 +13,6 @@ declare(strict_types=1);
 
 namespace Xima\XimaTypo3ContentPlanner\Tests\Functional\Repository;
 
-use Doctrine\DBAL\Platforms\SQLitePlatform;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Core\Database\{Connection, ConnectionPool};
 use Xima\XimaTypo3ContentPlanner\Configuration;
@@ -427,8 +426,6 @@ final class RecordRepositoryTest extends AbstractFunctionalTestCase
     #[Test]
     public function findAllByFilterReturnsLiveRecordsWithStatusNewestFirst(): void
     {
-        $this->skipOnSqlite();
-
         // Page 4 has no status, page 5 is deleted, page 7 is a workspace draft.
         self::assertSame([6, 3, 2, 1], $this->findUidsByFilter(type: 'pages'));
     }
@@ -436,8 +433,6 @@ final class RecordRepositoryTest extends AbstractFunctionalTestCase
     #[Test]
     public function findAllByFilterFiltersByStatusAndAssignee(): void
     {
-        $this->skipOnSqlite();
-
         self::assertSame([6, 1], $this->findUidsByFilter(status: 2, type: 'pages'));
         self::assertSame([2], $this->findUidsByFilter(assignee: 2, type: 'pages'));
     }
@@ -445,8 +440,6 @@ final class RecordRepositoryTest extends AbstractFunctionalTestCase
     #[Test]
     public function findAllByFilterSearchesTitleAndUid(): void
     {
-        $this->skipOnSqlite();
-
         self::assertSame([3], $this->findUidsByFilter(search: 'Draft', type: 'pages'));
         self::assertSame([1], $this->findUidsByFilter(search: '1', type: 'pages'));
     }
@@ -454,15 +447,12 @@ final class RecordRepositoryTest extends AbstractFunctionalTestCase
     #[Test]
     public function findAllByFilterLimitsResults(): void
     {
-        $this->skipOnSqlite();
-
         self::assertSame([6, 3], $this->findUidsByFilter(type: 'pages', maxResults: 2));
     }
 
     #[Test]
     public function findAllByFilterReturnsOnlyRecordsWithOpenTodos(): void
     {
-        $this->skipOnSqlite();
         $this->importCSVDataSet(__DIR__.'/Fixtures/comments.csv');
         // Comment B on page 10 has one of three todos resolved. Page 1 only carries a resolved
         // comment whose todos are all done, so neither filter may return it.
@@ -484,15 +474,65 @@ final class RecordRepositoryTest extends AbstractFunctionalTestCase
             'perms_group' => 31,
             'perms_everybody' => 31,
         ]);
+        $this->get(RecordStateRepository::class)->save(new RecordState('pages', 10, 1));
 
         self::assertSame([10], $this->findUidsByFilter(type: 'pages', todo: true));
         self::assertSame([10], $this->findUidsByFilter(type: 'pages', openComments: true));
     }
 
     #[Test]
-    public function findAllByFilterUnionsAllRegisteredTables(): void
+    public function findAllByFilterReadsStatusAndAssigneeFromTheStateTable(): void
     {
-        $this->skipOnSqlite();
+        $this->subject->updateStatusByUid('pages', 3, 1, 5);
+        $this->get(RecordStateRepository::class)->save(new RecordState('pages', 3, 2, 9));
+
+        self::assertContains(3, $this->findUidsByFilter(status: 2, assignee: 9, type: 'pages'));
+        self::assertNotContains(3, $this->findUidsByFilter(status: 1, type: 'pages'));
+    }
+
+    #[Test]
+    public function findAllByFilterSkipsStateRowsWithoutALiveRecord(): void
+    {
+        $states = $this->get(RecordStateRepository::class);
+        $states->save(new RecordState('pages', 5, 2));
+        $states->save(new RecordState('pages', 999, 2));
+
+        self::assertSame([6, 3, 2, 1], $this->findUidsByFilter(type: 'pages'));
+    }
+
+    #[Test]
+    public function countRecordsByStatusIgnoresStateRowsWithoutALiveRecord(): void
+    {
+        $states = $this->get(RecordStateRepository::class);
+        $states->save(new RecordState('pages', 5, 2));
+        $states->save(new RecordState('pages', 999, 2));
+        $before = $this->subject->countRecordsByStatus();
+
+        self::assertSame(1, $before[2] ?? 0);
+    }
+
+    #[Test]
+    public function findAllByFilterSortsByTitleInBothDirections(): void
+    {
+        $ascending = $this->subject->findAllByFilter(type: 'pages', sortField: 'title', sortDirection: 'asc')->items;
+        $descending = $this->subject->findAllByFilter(type: 'pages', sortField: 'title', sortDirection: 'desc')->items;
+
+        self::assertSame(['About', 'Draft page', 'Hidden page', 'Home'], array_column($ascending, 'title'));
+        self::assertSame(['Home', 'Hidden page', 'Draft page', 'About'], array_column($descending, 'title'));
+    }
+
+    #[Test]
+    public function findAllByFilterKeepsOnlyWatchedRecords(): void
+    {
+        $result = $this->subject->findAllByFilter(watchedRecords: ['pages' => [2, 3]]);
+
+        self::assertSame([3, 2], array_map(static fn (array $row): int => (int) $row['uid'], $result->items));
+        self::assertSame([], $this->subject->findAllByFilter(watchedRecords: ['pages' => []])->items);
+    }
+
+    #[Test]
+    public function findAllByFilterReadsAllRegisteredTables(): void
+    {
         $this->enableExtensionFeature('enableFilelistSupport');
         $this->importCSVDataSet(__DIR__.'/Fixtures/sys_file_metadata.csv');
         $this->importCSVDataSet(__DIR__.'/Fixtures/folders.csv');
@@ -519,16 +559,6 @@ final class RecordRepositoryTest extends AbstractFunctionalTestCase
         $result = $this->subject->findAllByFilter($search, $status, $assignee, $type, $todo, $maxResults, $openComments);
 
         return array_map(static fn (array $row): int => (int) $row['uid'], $result->items);
-    }
-
-    // CI runs this suite against MySQL and MariaDB as well. The pagination algorithm itself is
-    // covered without a database by Tests/Unit/Utility/Data/OverfetchPaginatorTest.php.
-    private function skipOnSqlite(): void
-    {
-        $platform = $this->get(ConnectionPool::class)->getConnectionForTable('pages')->getDatabasePlatform();
-        if ($platform instanceof SQLitePlatform) {
-            self::markTestSkipped('findAllByFilter() builds UNION SQL that SQLite does not parse.');
-        }
     }
 
     private function legacyColumn(int $uid, string $field): int

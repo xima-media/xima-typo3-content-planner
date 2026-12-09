@@ -13,17 +13,13 @@ declare(strict_types=1);
 
 namespace Xima\XimaTypo3ContentPlanner\Tests\Functional\Repository;
 
-use Doctrine\DBAL\Platforms\SQLitePlatform;
 use PHPUnit\Framework\Attributes\Test;
-use TYPO3\CMS\Core\Database\ConnectionPool;
-use Xima\XimaTypo3ContentPlanner\Domain\Repository\RecordRepository;
+use Xima\XimaTypo3ContentPlanner\Domain\Model\Dto\RecordState;
+use Xima\XimaTypo3ContentPlanner\Domain\Repository\{RecordRepository, RecordStateRepository};
 use Xima\XimaTypo3ContentPlanner\Tests\Functional\AbstractFunctionalTestCase;
 
 /**
  * RecordRepositoryFilterTest.
- *
- * findAllByFilter() builds parenthesised UNION SQL that SQLite rejects, so these cases
- * only run against MySQL/MariaDB (typo3DatabaseDriver=mysqli or pdo_mysql).
  *
  * @author Konrad Michalik <hej@konradmichalik.dev>
  * @license GPL-2.0-or-later
@@ -33,10 +29,6 @@ final class RecordRepositoryFilterTest extends AbstractFunctionalTestCase
     protected function setUp(): void
     {
         parent::setUp();
-
-        if ($this->get(ConnectionPool::class)->getConnectionForTable('pages')->getDatabasePlatform() instanceof SQLitePlatform) {
-            self::markTestSkipped('findAllByFilter() UNION SQL is not supported by SQLite.');
-        }
 
         // Pages 2 to 31 carry a status, page 2 is the newest and page 31 the 30th newest.
         // The editor may only see page 31.
@@ -62,6 +54,32 @@ final class RecordRepositoryFilterTest extends AbstractFunctionalTestCase
         $result = $this->get(RecordRepository::class)->findAllByFilter(type: 'pages');
 
         self::assertSame(range(2, 21), $this->uids($result->items));
+    }
+
+    #[Test]
+    public function offsetSkipsTheRowsOfEarlierPages(): void
+    {
+        $this->setUpBackendUser(1);
+
+        $result = $this->get(RecordRepository::class)->findAllByFilter(type: 'pages', maxResults: 2, offset: 5);
+
+        // A batch holds 6 rows, so the second page spans two batches.
+        self::assertSame([7, 8], $this->uids($result->items));
+        self::assertTrue($result->hasMore);
+    }
+
+    #[Test]
+    public function countVisibleByAssigneeCountsOnlyAccessibleRecordsOfThatAssignee(): void
+    {
+        $this->setUpBackendUser(2);
+        $states = $this->get(RecordStateRepository::class);
+        foreach ([2, 3, 31] as $uid) {
+            $states->save(new RecordState('pages', $uid, 1, 9));
+        }
+
+        // The editor may only see page 31.
+        self::assertSame(1, $this->get(RecordRepository::class)->countVisibleByAssignee(9));
+        self::assertSame(0, $this->get(RecordRepository::class)->countVisibleByAssignee(10));
     }
 
     /**

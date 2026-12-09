@@ -29,7 +29,6 @@ use function count;
 use function in_array;
 use function intval;
 use function is_array;
-use function sprintf;
 
 /**
  * RecordRepository.
@@ -64,12 +63,10 @@ class RecordRepository
     private const FILTER_MAX_BATCHES = 10;
 
     /**
-     * Allow-list for findAllByFilter()'s $sortField, mapping it to the actual UNION output
-     * column to order by. The UNION is raw SQL (see buildUnionQueriesForTables()), not
-     * QueryBuilder, so a sort field reaches this string concatenation unescaped - it must never
-     * be taken from request input directly, only through this list. Every union branch selects
-     * both columns under these exact aliases, so either name is valid regardless of which
-     * table a given row came from. Site is deliberately not sortable this way: it is resolved
+     * Allow-list for findAllByFilter()'s $sortField, mapping it to the output column to order
+     * by. RecordFilterQuery selects both columns under these exact aliases, so either name is
+     * valid regardless of which table a given row came from. A sort field must never be taken
+     * from request input directly, only through this list. Site is deliberately not sortable this way: it is resolved
      * per-record in PHP via SiteFinder (see StatusItem::getSiteName()), not a column this query
      * has, and status/assignee are stored as UIDs that sort by insertion order, not by the
      * status title/assignee name a user actually sees - both would need a join to mean
@@ -80,19 +77,10 @@ class RecordRepository
         'changed' => 'tstamp',
     ];
 
-    /** @var string[] */
-    private array $defaultSelects = [
-        'uid',
-        'pid',
-        'tstamp',
-        Configuration::FIELD_STATUS,
-        Configuration::FIELD_ASSIGNEE,
-        Configuration::FIELD_COMMENTS,
-    ];
-
     public function __construct(
         private readonly ConnectionPool $connectionPool,
         private readonly RecordStateRepository $recordStates,
+        private readonly RecordFilterQuery $filterQuery,
     ) {}
 
     /**
@@ -120,11 +108,8 @@ class RecordRepository
             return new PaginatedResult([], false);
         }
 
-        [$sql, $additionalParams] = $scan;
-        $connection = $this->connectionPool->getQueryBuilderForTable('pages')->getConnection();
-
         return OverfetchPaginator::paginateBatched(
-            fn (int $offset): array => $this->fetchScanBatch($connection, $sql, $additionalParams, $offset),
+            fn (int $offset): array => $this->fetchScanBatch($scan, $offset),
             $maxResults,
             $batchSize,
             self::FILTER_MAX_BATCHES,
@@ -150,13 +135,11 @@ class RecordRepository
             return 0;
         }
 
-        [$sql, $additionalParams] = $scan;
-        $connection = $this->connectionPool->getQueryBuilderForTable('pages')->getConnection();
         $count = 0;
 
         // The visibility callback counts and always rejects, so no rows are collected in memory.
         OverfetchPaginator::paginateBatched(
-            fn (int $offset): array => $this->fetchScanBatch($connection, $sql, $additionalParams, $offset),
+            fn (int $offset): array => $this->fetchScanBatch($scan, $offset),
             \PHP_INT_MAX,
             self::FILTER_OVERFETCH_CAP,
             \PHP_INT_MAX,
@@ -181,29 +164,29 @@ class RecordRepository
      */
     public function countRecordsByStatus(): array
     {
-        $statusField = Configuration::FIELD_STATUS;
         $counts = [];
 
         foreach (ExtensionUtility::getRecordTables() as $table) {
-            $queryBuilder = $this->connectionPool->getQueryBuilderForTable($table);
+            // The default restrictions of the joined table apply: deleted, hidden and expired records do not count.
+            $queryBuilder = $this->connectionPool->getQueryBuilderForTable(Configuration::TABLE_RECORD_STATE);
+            $expr = $queryBuilder->expr();
             $query = $queryBuilder
-                ->select($statusField)
-                ->addSelectLiteral(sprintf('COUNT(%s) AS record_count', $queryBuilder->quoteIdentifier('uid')))
-                ->from($table)
+                ->select('s.status')
+                ->addSelectLiteral('COUNT('.$queryBuilder->quoteIdentifier('s.uid').') AS record_count')
+                ->from(Configuration::TABLE_RECORD_STATE, 's')
+                ->innerJoin('s', $table, 't', $expr->eq('t.uid', $queryBuilder->quoteIdentifier('s.record_uid')))
                 ->where(
-                    $queryBuilder->expr()->isNotNull($statusField),
-                    $queryBuilder->expr()->neq($statusField, 0),
+                    $expr->eq('s.tablename', $queryBuilder->createNamedParameter($table)),
+                    $expr->gt('s.status', 0),
                 )
-                ->groupBy($statusField);
+                ->groupBy('s.status');
 
-            RecordRestrictionUtility::applyWorkspaceRestriction($queryBuilder, $table);
+            if (RecordRestrictionUtility::hasWorkspaceRestriction($table)) {
+                $query->andWhere($expr->eq('t.t3ver_wsid', 0));
+            }
 
-            $rows = $query
-                ->executeQuery()
-                ->fetchAllAssociative();
-
-            foreach ($rows as $row) {
-                $statusUid = (int) $row[$statusField];
+            foreach ($query->executeQuery()->fetchAllAssociative() as $row) {
+                $statusUid = (int) $row['status'];
                 $counts[$statusUid] = ($counts[$statusUid] ?? 0) + (int) $row['record_count'];
             }
         }
@@ -224,7 +207,7 @@ class RecordRepository
             ->select('uid', ExtensionUtility::getTitleField($table).' as title', Configuration::FIELD_COMMENTS)
             ->from($table)
             ->andWhere(
-                $queryBuilder->expr()->in('uid', $this->recordStates->plannedUidsSubSelect($queryBuilder, $table)),
+                $queryBuilder->expr()->in('uid', $this->recordStates->uidsSubSelect($queryBuilder, $table)),
             );
 
         RecordRestrictionUtility::applyLiveRestrictions($queryBuilder, $table);
@@ -279,8 +262,7 @@ class RecordRepository
      * `pages` (the page itself, not a child of itself) and the folder status table (identified by
      * folder_identifier/storage_uid rather than uid+pid) are excluded (CP-29, #328).
      *
-     * Deliberately queried per table with a portable QueryBuilder (unlike findAllByFilter()'s raw
-     * UNION SQL) so this stays testable against SQLite, not just MySQL.
+     * Deliberately queried per table with a portable QueryBuilder.
      *
      * @return PaginatedResult<array<string, mixed>>
      *
@@ -439,7 +421,7 @@ class RecordRepository
         $titleField = ExtensionUtility::getTitleField($table);
 
         $query = $queryBuilder
-            ->select('uid', 'pid', 'tstamp', Configuration::FIELD_STATUS, Configuration::FIELD_ASSIGNEE, Configuration::FIELD_COMMENTS)
+            ->select('uid', 'pid', 'tstamp', Configuration::FIELD_COMMENTS)
             ->addSelectLiteral($queryBuilder->quoteIdentifier($titleField).' AS title')
             ->addSelectLiteral($queryBuilder->quote($table).' AS tablename')
             ->from($table)
@@ -454,263 +436,31 @@ class RecordRepository
             $query->andWhere($queryBuilder->expr()->eq('deleted', 0));
         }
 
-        return $query->executeQuery()->fetchAllAssociative();
+        return $this->recordStates->mergeInto($table, $query->executeQuery()->fetchAllAssociative());
     }
 
     /**
      * @param array<string, list<int>>|null $watchedRecords
-     * @param string                        $sortColumn     a value of {@see self::SORTABLE_FIELDS}, never request input
+     * @param 'title'|'tstamp'              $sortColumn     a value of {@see self::SORTABLE_FIELDS}, never request input
      * @param 'ASC'|'DESC'                  $direction
      *
-     * @return array{0: string, 1: array<string, mixed>}|null null when no tracked table is left to query
+     * @throws Exception
      */
-    private function buildFilteredScan(int $batchSize, ?string $search, ?int $status, ?int $assignee, ?string $type, ?bool $todo, bool $openComments, ?array $watchedRecords, string $sortColumn = 'tstamp', string $direction = 'DESC'): ?array
+    private function buildFilteredScan(int $batchSize, ?string $search, ?int $status, ?int $assignee, ?string $type, ?bool $todo, bool $openComments, ?array $watchedRecords, string $sortColumn = 'tstamp', string $direction = 'DESC'): ?QueryBuilder
     {
-        [$baseWhere, $additionalParams] = $this->applyFilterConditions('', ['limit' => $batchSize], $search, $status, $assignee);
-
-        $sqlArray = $this->buildUnionQueriesForTables($baseWhere, $type, $todo, $search, $openComments, $watchedRecords);
-
-        // Every tracked table can drop out of the UNION when filtering by watched records,
-        // which leaves nothing to query at all.
-        if ([] === $sqlArray) {
-            return null;
-        }
-
-        // UNION ALL avoids an unnecessary de-duplication pass: each sub-query carries a distinct
-        // tablename literal, so cross-table duplicates cannot occur.
-        //
         // The primary sort column alone is not a total order, so paging by offset could drop or
-        // repeat rows on ties. tablename/uid break those ties and are selected by every union
-        // branch, regardless of which column is sorted first.
-        $sql = implode(' UNION ALL ', $sqlArray).sprintf(' ORDER BY %s %s, tablename ASC, uid ASC LIMIT :limit OFFSET :offset', $sortColumn, $direction);
-
-        return [$sql, $additionalParams];
+        // repeat rows on ties. The query adds the table and uid as tie-breakers.
+        return $this->filterQuery->build($search, $status, $assignee, $type, $todo, $openComments, $watchedRecords, $sortColumn, $direction)?->setMaxResults($batchSize);
     }
 
     /**
-     * @param array<string, mixed> $params
-     *
      * @return list<array<string, mixed>>
      *
      * @throws Exception
      */
-    private function fetchScanBatch(Connection $connection, string $sql, array $params, int $offset): array
+    private function fetchScanBatch(QueryBuilder $scan, int $offset): array
     {
-        $params['offset'] = $offset;
-
-        return $connection->executeQuery($sql, $params, ['limit' => Connection::PARAM_INT, 'offset' => Connection::PARAM_INT])->fetchAllAssociative();
-    }
-
-    /**
-     * @param array<string, mixed> $additionalParams
-     *
-     * @return array{0: string, 1: array<string, mixed>}
-     */
-    private function applyFilterConditions(string $baseWhere, array $additionalParams, ?string $search, ?int $status, ?int $assignee): array
-    {
-        // Note: search filter is applied per table in buildSearchCondition() due to different title fields
-
-        if ((bool) $search) {
-            $additionalParams['search'] = '%'.$search.'%';
-            $additionalParams['uid'] = $search;
-        }
-
-        if ((bool) $status) {
-            $baseWhere .= ' AND x.tx_ximatypo3contentplanner_status = :status';
-            $additionalParams['status'] = $status;
-        }
-
-        if ((bool) $assignee) {
-            $baseWhere .= ' AND x.tx_ximatypo3contentplanner_assignee = :assignee';
-            $additionalParams['assignee'] = $assignee;
-        }
-
-        return [$baseWhere, $additionalParams];
-    }
-
-    /**
-     * Build search condition for a specific table using its actual title field.
-     */
-    private function buildSearchCondition(string $table, ?string $search): string
-    {
-        if (!(bool) $search) {
-            return '';
-        }
-
-        $titleField = $this->getTitleFieldForSearch($table);
-
-        return ' AND ('.$titleField.' LIKE :search OR x.uid = :uid)';
-    }
-
-    /**
-     * Get the title field for search queries, handling special cases.
-     */
-    private function getTitleFieldForSearch(string $table): string
-    {
-        if ('sys_file_metadata' === $table) {
-            return 'f.name';
-        }
-
-        if (Configuration::TABLE_FOLDER === $table) {
-            return 'folder_identifier';
-        }
-
-        return ExtensionUtility::getTitleField($table);
-    }
-
-    /**
-     * @param array<string, list<int>>|null $watchedRecords table => watched record UIDs
-     *
-     * @return string[]
-     */
-    private function buildUnionQueriesForTables(string $baseWhere, ?string $type, ?bool $todo, ?string $search = null, bool $openComments = false, ?array $watchedRecords = null): array
-    {
-        $sqlArray = [];
-
-        $recordTables = ExtensionUtility::getRecordTables();
-        $tables = (bool) $type ? array_intersect($recordTables, [$type]) : $recordTables;
-
-        foreach ($tables as $table) {
-            $watchedCondition = $this->buildWatchedCondition($table, $watchedRecords);
-            if (null === $watchedCondition) {
-                continue;
-            }
-
-            $whereClause = $this->buildWhereClauseForTable($baseWhere, $table, $todo, $openComments);
-            $whereClause .= $this->buildSearchCondition($table, $search);
-            $whereClause .= $watchedCondition;
-            $sqlArray[] = $this->getSqlByTable($table, $whereClause);
-        }
-
-        return $sqlArray;
-    }
-
-    /**
-     * "Watched by me" is a very selective filter, so applying it in PHP after the query would
-     * leave the batching loop scanning past page after page of unwatched records before it
-     * found anything. Restricting each branch here means the database only ever returns
-     * candidates, and a table with no watched records at all drops out of the UNION entirely.
-     *
-     * @param array<string, list<int>>|null $watchedRecords table => watched record UIDs
-     *
-     * @return string|null the SQL condition to append, or null to skip this table entirely
-     */
-    private function buildWatchedCondition(string $table, ?array $watchedRecords): ?string
-    {
-        if (null === $watchedRecords) {
-            return '';
-        }
-
-        if ([] === ($watchedRecords[$table] ?? [])) {
-            return null;
-        }
-
-        // These UIDs come from the watcher table, never from request input; cast so they
-        // cannot carry anything but integers into the raw SQL.
-        return ' AND uid IN ('.implode(',', array_map(intval(...), $watchedRecords[$table])).')';
-    }
-
-    private function buildWhereClauseForTable(string $baseWhere, string $table, ?bool $todo, bool $openComments = false): string
-    {
-        $where = $baseWhere;
-        $commentBase = "FROM tx_ximatypo3contentplanner_comment WHERE foreign_uid = x.uid AND foreign_table = '$table' AND deleted = 0";
-
-        if ($todo) {
-            $subQueryTotal = "(SELECT SUM(todo_total) $commentBase)";
-            $subQueryResolved = "(SELECT SUM(todo_resolved) $commentBase)";
-            $where .= " AND ($subQueryTotal > 0) AND ($subQueryResolved < $subQueryTotal)";
-        }
-
-        if ($openComments) {
-            $subQueryOpenComments = "(SELECT COUNT(*) $commentBase AND resolved_date = 0)";
-            $where .= " AND ($subQueryOpenComments > 0)";
-        }
-
-        return $where;
-    }
-
-    private function getSqlByTable(string $table, string $additionalWhere): string
-    {
-        // Special handling for sys_file_metadata - join with sys_file to get the filename
-        if ('sys_file_metadata' === $table) {
-            return $this->getSqlForFileMetadata($additionalWhere);
-        }
-
-        // Special handling for folder status table
-        if (Configuration::TABLE_FOLDER === $table) {
-            return $this->getSqlForFolders($additionalWhere);
-        }
-
-        $titleField = ExtensionUtility::getTitleField($table);
-
-        // Only pages carry permission columns; every other table selects literal zeros so each
-        // branch of the UNION keeps the same column list.
-        $permissionSelects = 'pages' === $table
-            ? ['perms_userid', 'perms_groupid', 'perms_user', 'perms_group', 'perms_everybody']
-            : ['0 as perms_userid', '0 as perms_groupid', '0 as perms_user', '0 as perms_group', '0 as perms_everybody'];
-
-        $selects = array_merge($this->defaultSelects, [
-            $titleField.' as title, "'.$table.'" as tablename',
-            ...$permissionSelects,
-            'NULL as storage_uid',
-            'NULL as folder_identifier',
-        ]);
-
-        return '(SELECT '.implode(',', $selects).' FROM '.$table.' x WHERE tx_ximatypo3contentplanner_status IS NOT NULL AND tx_ximatypo3contentplanner_status != 0'.RecordRestrictionUtility::buildLiveRestrictionSql($table).$additionalWhere.')';
-    }
-
-    /**
-     * Build SQL for sys_file_metadata with JOIN to sys_file for filename.
-     */
-    private function getSqlForFileMetadata(string $additionalWhere): string
-    {
-        $table = 'sys_file_metadata';
-        $selects = [
-            'x.uid',
-            'x.pid',
-            'x.tstamp',
-            'x.tx_ximatypo3contentplanner_status',
-            'x.tx_ximatypo3contentplanner_assignee',
-            'x.tx_ximatypo3contentplanner_comments',
-            'f.name as title',
-            "'".$table."' as tablename",
-            '0 as perms_userid',
-            '0 as perms_groupid',
-            '0 as perms_user',
-            '0 as perms_group',
-            '0 as perms_everybody',
-            'NULL as storage_uid',
-            'NULL as folder_identifier',
-        ];
-
-        return '(SELECT '.implode(',', $selects).' FROM '.$table.' x INNER JOIN sys_file f ON x.file = f.uid WHERE x.tx_ximatypo3contentplanner_status IS NOT NULL AND x.tx_ximatypo3contentplanner_status != 0'.RecordRestrictionUtility::buildLiveRestrictionSql($table, 'x').$additionalWhere.')';
-    }
-
-    /**
-     * Build SQL for folder status table with readable folder name.
-     */
-    private function getSqlForFolders(string $additionalWhere): string
-    {
-        $table = Configuration::TABLE_FOLDER;
-        $selects = [
-            'uid',
-            'pid',
-            'tstamp',
-            Configuration::FIELD_STATUS,
-            Configuration::FIELD_ASSIGNEE,
-            Configuration::FIELD_COMMENTS,
-            'folder_identifier as title',
-            "'".$table."' as tablename",
-            '0 as perms_userid',
-            '0 as perms_groupid',
-            '0 as perms_user',
-            '0 as perms_group',
-            '0 as perms_everybody',
-            'storage_uid',
-            'folder_identifier',
-        ];
-
-        return '(SELECT '.implode(',', $selects).' FROM '.$table.' x WHERE tx_ximatypo3contentplanner_status IS NOT NULL AND tx_ximatypo3contentplanner_status != 0'.RecordRestrictionUtility::buildLiveRestrictionSql($table).$additionalWhere.')';
+        return $scan->setFirstResult($offset)->executeQuery()->fetchAllAssociative();
     }
 
     /**
