@@ -24,3 +24,7 @@ parameters:
 		-
 			identifier: classConstant.deprecatedClass
 			path: ../../Classes/Upgrade/RecordStateUpgradeWizard.php
+		# checkRecordEditAccess() replaces it in v14 but does not exist in v13. Switch once v13 is dropped.
+		-
+			identifier: method.deprecated
+			path: ../../Classes/Service/RecordStateChanger.php
