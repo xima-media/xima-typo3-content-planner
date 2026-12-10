@@ -27,6 +27,7 @@ use Xima\XimaTypo3ContentPlanner\Utility\Security\PermissionUtility;
 
 use function count;
 use function is_array;
+use function reset;
 
 /**
  * AbstractSelectionService.
@@ -310,13 +311,23 @@ class AbstractSelectionService
     }
 
     /**
-     * @param array<int, int>|int $uid
+     * What the status change handler (record-list-status.js) needs to post the change to the state
+     * endpoint: the record, the status and whether it is a reset.
      *
-     * @throws RouteNotFoundException
+     * @param array<int, int>|int|null $uid
+     *
+     * @return array<string, string>
      */
-    protected function buildUriForStatusChange(string $table, array|int $uid, ?Status $status): UriInterface
+    protected function statusChangeAttributes(?string $table, array|int|null $uid, ?Status $status): array
     {
-        return $this->selectionUriBuilder->buildUriForStatusChange($table, $uid, $status);
+        $attributes = [
+            'data-content-planner-status-change' => 'true',
+            'data-content-planner-table' => (string) $table,
+            'data-content-planner-uid' => (string) (is_array($uid) ? (int) reset($uid) : (int) $uid),
+            'data-content-planner-status' => (string) ($status?->getUid() ?? 0),
+        ];
+
+        return null === $status ? [...$attributes, 'data-content-planner-status-reset' => 'true'] : $attributes;
     }
 
     /**

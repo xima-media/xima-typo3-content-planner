@@ -14,7 +14,9 @@ declare(strict_types=1);
 namespace Xima\XimaTypo3ContentPlanner\Tests\Functional\Service\SelectionBuilder;
 
 use PHPUnit\Framework\Attributes\Test;
+use TYPO3\CMS\Backend\Template\Components\Buttons\DropDown\DropDownItem;
 use Xima\XimaTypo3ContentPlanner\Configuration;
+use Xima\XimaTypo3ContentPlanner\Domain\Model\Status;
 use Xima\XimaTypo3ContentPlanner\Domain\Repository\RecordRepository;
 use Xima\XimaTypo3ContentPlanner\Service\SelectionBuilder\DropDownSelectionService;
 use Xima\XimaTypo3ContentPlanner\Tests\Functional\AbstractFunctionalTestCase;
@@ -51,6 +53,24 @@ final class DropDownSelectionServiceTest extends AbstractFunctionalTestCase
         self::assertArrayHasKey('reset', $result);
         self::assertArrayHasKey('assignee', $result);
         self::assertArrayHasKey('comments', $result);
+    }
+
+    #[Test]
+    public function statusEntriesCarryTheRecordForTheStateEndpointInsteadOfALink(): void
+    {
+        $status = new Status(uid: 1, title: 'Draft', icon: 'flag', color: 'blue', isDefault: false);
+
+        $entry = current($this->subject->addStatusItemToSelection([], $status, null, 'pages', 7));
+        $reset = $this->subject->addStatusResetItemToSelection([], 'pages', 7)['reset'];
+
+        self::assertInstanceOf(DropDownItem::class, $entry);
+        self::assertInstanceOf(DropDownItem::class, $reset);
+        self::assertSame('#', $entry->getHref());
+        self::assertSame('pages', $entry->getAttributes()['data-content-planner-table']);
+        self::assertSame('7', $entry->getAttributes()['data-content-planner-uid']);
+        self::assertSame('1', $entry->getAttributes()['data-content-planner-status']);
+        self::assertSame('0', $reset->getAttributes()['data-content-planner-status']);
+        self::assertArrayHasKey('data-content-planner-status-reset', $reset->getAttributes());
     }
 
     #[Test]

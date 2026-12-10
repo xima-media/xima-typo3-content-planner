@@ -166,31 +166,4 @@ final class UrlUtilityTest extends AbstractFunctionalTestCase
 
         self::assertStringContainsString('comment=9', urldecode($url));
     }
-
-    #[Test]
-    public function assignToUserBuildsTceDbDataForCurrentUser(): void
-    {
-        $url = UrlUtility::assignToUser('pages', 1);
-
-        $decoded = urldecode($url);
-        self::assertStringContainsString('data[pages][1][tx_ximatypo3contentplanner_assignee]', $decoded);
-    }
-
-    #[Test]
-    public function assignToUserWithUnassignSetsEmptyAssignee(): void
-    {
-        $url = UrlUtility::assignToUser('pages', 1, null, true);
-
-        $decoded = urldecode($url);
-        self::assertStringContainsString('tx_ximatypo3contentplanner_assignee]=', $decoded);
-    }
-
-    #[Test]
-    public function assignToUserWithExplicitUserId(): void
-    {
-        $url = UrlUtility::assignToUser('pages', 1, 42);
-
-        $decoded = urldecode($url);
-        self::assertStringContainsString('tx_ximatypo3contentplanner_assignee]=42', $decoded);
-    }
 }

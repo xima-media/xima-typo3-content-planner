@@ -195,6 +195,9 @@ class InfoGenerator
         $pageRenderer->loadJavaScriptModule(
             Configuration::JAVASCRIPT_MODULE_PREFIX.'header-tooltips.js',
         );
+        $pageRenderer->loadJavaScriptModule(
+            Configuration::JAVASCRIPT_MODULE_PREFIX.'record-list-status.js',
+        );
         $pageRenderer->addCssFile(
             'EXT:'.Configuration::EXT_KEY.'/Resources/Public/Css/Header.css',
         );
@@ -310,8 +313,8 @@ class InfoGenerator
                 'color' => $status->getColor(),
                 'icon' => $status->getColoredIcon(),
             ],
-            'statusOptions' => $this->statusOptionsBuilder->build($table, (int) $record['uid'], $status->getUid()),
-            'assignee' => $this->buildAssigneeData($record, $table, (int) $record['uid']),
+            'statusOptions' => $this->statusOptionsBuilder->build($status->getUid()),
+            'assignee' => $this->buildAssigneeData($record),
             'comments' => [
                 'items' => $this->getComments($record, $table),
                 'count' => $commentCount,
@@ -379,7 +382,7 @@ class InfoGenerator
                 'color' => $status->getColor(),
                 'icon' => $status->getColoredIcon(),
             ],
-            'assignee' => $this->buildAssigneeData($folderRecord, $table, $uid),
+            'assignee' => $this->buildAssigneeData($folderRecord),
             'comments' => [
                 'items' => $this->getFolderComments($folderRecord),
                 'count' => $commentCount,
@@ -437,19 +440,13 @@ class InfoGenerator
      *
      * @return array<string, mixed>
      *
-     * @throws Exception|RouteNotFoundException
+     * @throws Exception
      */
-    private function buildAssigneeData(array $record, string $table, int $uid): array
+    private function buildAssigneeData(array $record): array
     {
         return [
             'username' => $this->getAssigneeUsername($record),
             'assignedToCurrentUser' => self::getAssignedToCurrentUser($record),
-            'assignToCurrentUser' => PermissionUtility::canAssignSelf() && self::checkAssignToCurrentUser($record)
-                ? UrlUtility::assignToUser($table, $uid)
-                : false,
-            'unassign' => self::canUnassignRecord($record) && self::checkUnassign($record)
-                ? UrlUtility::assignToUser($table, $uid, null, true)
-                : null,
         ];
     }
 
@@ -579,6 +576,11 @@ class InfoGenerator
         $content .= AssetUtility::getJsTag(
             'EXT:'.Configuration::EXT_KEY.
             '/Resources/Public/JavaScript/header-tooltips.js',
+            ['nonce' => $this->requestId->nonce],
+        );
+        $content .= AssetUtility::getJsTag(
+            'EXT:'.Configuration::EXT_KEY.
+            '/Resources/Public/JavaScript/record-list-status.js',
             ['nonce' => $this->requestId->nonce],
         );
 

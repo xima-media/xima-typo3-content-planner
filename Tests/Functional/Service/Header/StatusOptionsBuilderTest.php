@@ -36,13 +36,11 @@ final class StatusOptionsBuilderTest extends AbstractFunctionalTestCase
     #[Test]
     public function buildListsEveryStatusTheUserMaySetAndMarksTheCurrentOne(): void
     {
-        $options = $this->get(StatusOptionsBuilder::class)->build('tt_content', 55, 2);
+        $options = $this->get(StatusOptionsBuilder::class)->build(2);
 
         self::assertSame([1, 2, 3], array_column($options['statuses'], 'uid'));
         self::assertSame([2], array_column(array_filter($options['statuses'], static fn (array $status): bool => $status['current']), 'uid'));
         self::assertSame('In Progress', $options['statuses'][1]['title']);
-        self::assertStringContainsString('data[tt_content][55]', urldecode($options['statuses'][0]['url']));
-        self::assertStringContainsString('id=7', urldecode(urldecode($options['statuses'][0]['url'])));
     }
 
     #[Test]
@@ -50,8 +48,8 @@ final class StatusOptionsBuilderTest extends AbstractFunctionalTestCase
     {
         $builder = $this->get(StatusOptionsBuilder::class);
 
-        self::assertStringContainsString('status.reset', urldecode((string) $builder->build('tt_content', 55, 2)['resetUrl']));
-        self::assertNull($builder->build('tt_content', 55, 0)['resetUrl']);
+        self::assertTrue($builder->build(2)['canReset']);
+        self::assertFalse($builder->build(0)['canReset']);
     }
 
     #[Test]
@@ -59,9 +57,9 @@ final class StatusOptionsBuilderTest extends AbstractFunctionalTestCase
     {
         $this->setUpBackendUser(2);
 
-        $options = $this->get(StatusOptionsBuilder::class)->build('tt_content', 55, 2);
+        $options = $this->get(StatusOptionsBuilder::class)->build(2);
 
         self::assertSame([], $options['statuses']);
-        self::assertNull($options['resetUrl']);
+        self::assertFalse($options['canReset']);
     }
 }

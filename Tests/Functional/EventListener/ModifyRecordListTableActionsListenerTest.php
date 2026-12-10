@@ -111,10 +111,10 @@ final class ModifyRecordListTableActionsListenerTest extends AbstractFunctionalT
         self::assertStringNotContainsString('<a ', $action);
         self::assertSame(
             [
-                ['idField' => 'uid', 'tableName' => 'pages', 'field' => 'tx_ximatypo3contentplanner_status', 'status' => 1],
-                ['idField' => 'uid', 'tableName' => 'pages', 'field' => 'tx_ximatypo3contentplanner_status', 'status' => 2],
-                ['idField' => 'uid', 'tableName' => 'pages', 'field' => 'tx_ximatypo3contentplanner_status', 'status' => 3],
-                ['idField' => 'uid', 'tableName' => 'pages', 'field' => 'tx_ximatypo3contentplanner_status', 'status' => 0],
+                ['idField' => 'uid', 'tableName' => 'pages', 'status' => 1],
+                ['idField' => 'uid', 'tableName' => 'pages', 'status' => 2],
+                ['idField' => 'uid', 'tableName' => 'pages', 'status' => 3],
+                ['idField' => 'uid', 'tableName' => 'pages', 'status' => 0],
             ],
             $this->extractActionConfigs($action),
         );

@@ -41,7 +41,7 @@ final class ViewUtilityTest extends AbstractFunctionalTestCase
             'table' => 'pages',
             'pid' => 1,
             'status' => ['title' => 'Draft', 'color' => 'blue', 'icon' => 'flag-blue'],
-            'assignee' => ['username' => '', 'assignedToCurrentUser' => false, 'assignToCurrentUser' => false, 'unassign' => null],
+            'assignee' => ['username' => '', 'assignedToCurrentUser' => false],
             'comments' => ['items' => [], 'count' => 0, 'newCommentUri' => '', 'editUri' => '', 'todoResolved' => 0, 'todoTotal' => 0],
             'contentElements' => null,
             'userid' => 1,

@@ -53,6 +53,14 @@ field right on the status and assignee fields, which leave the TCA in a later 3.
 permissions of the extension (change, unset, assign) apply as before, and an assignee has to be a user
 who may be assigned.
 
+The status menus, the header, the list and the assignee modal post to that route as well, they no
+longer link to the ``tce_db`` route. Changes made this way do not write a history entry or touch
+``tstamp`` of the record, the state table keeps ``changed_at`` and ``changed_by``. Removed:
+``SelectionUriBuilder::buildUriForStatusChange()``, ``UrlUtility::assignToUser()`` and the
+``resetUrl`` and ``url`` entries of ``StatusOptionsBuilder::build()``, which takes the current status
+only. The status entries of the selection services carry ``data-content-planner-table``,
+``data-content-planner-uid`` and ``data-content-planner-status`` instead of a link.
+
 Page tree without XCLASS
 ------------------------
 

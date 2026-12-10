@@ -25,19 +25,19 @@
     <ul class="dropdown-menu">
         <f:for each="{statusOptions.statuses}" as="option">
             <li>
-                <a href="{option.url}" class="dropdown-item{f:if(condition: option.current, then: ' active')}"{f:if(condition: option.current, then: ' aria-current="true"')}>
+                <button type="button" class="dropdown-item{f:if(condition: option.current, then: ' active')}"{f:if(condition: option.current, then: ' aria-current="true"')} data-content-planner-status-change="true" data-content-planner-table="{table}" data-content-planner-uid="{data.uid}" data-content-planner-status="{option.uid}">
                     <core:icon identifier="{f:if(condition: option.current, then: 'content-planner-circle-check', else: option.icon)}" size="small" alternativeMarkupIdentifier="inline"/>
                     {option.title}
-                </a>
+                </button>
             </li>
         </f:for>
-        <f:if condition="{statusOptions.resetUrl}">
+        <f:if condition="{statusOptions.canReset}">
             <li><hr class="dropdown-divider"></li>
             <li>
-                <a href="{statusOptions.resetUrl}" class="dropdown-item">
+                <button type="button" class="dropdown-item" data-content-planner-status-change="true" data-content-planner-status-reset="true" data-content-planner-table="{table}" data-content-planner-uid="{data.uid}" data-content-planner-status="0">
                     <core:icon identifier="content-planner-x" size="small" alternativeMarkupIdentifier="inline"/>
                     <f:translate key="status.remove" extensionName="xima_typo3_content_planner"/>
-                </a>
+                </button>
             </li>
         </f:if>
         <f:if condition="{editLink}">
