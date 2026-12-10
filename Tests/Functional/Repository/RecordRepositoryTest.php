@@ -14,7 +14,7 @@ declare(strict_types=1);
 namespace Xima\XimaTypo3ContentPlanner\Tests\Functional\Repository;
 
 use PHPUnit\Framework\Attributes\Test;
-use TYPO3\CMS\Core\Database\{Connection, ConnectionPool};
+use TYPO3\CMS\Core\Database\ConnectionPool;
 use Xima\XimaTypo3ContentPlanner\Configuration;
 use Xima\XimaTypo3ContentPlanner\Domain\Model\Dto\RecordState;
 use Xima\XimaTypo3ContentPlanner\Domain\Repository\{CommentRepository, RecordRepository, RecordStateRepository};
@@ -168,22 +168,6 @@ final class RecordRepositoryTest extends AbstractFunctionalTestCase
     }
 
     #[Test]
-    public function updateStatusByUidChangesStatus(): void
-    {
-        $this->subject->updateStatusByUid('pages', 3, 2);
-
-        self::assertSame(2, $this->legacyColumn(3, Configuration::FIELD_STATUS));
-    }
-
-    #[Test]
-    public function updateStatusByUidUpdatesAssigneeWhenProvided(): void
-    {
-        $this->subject->updateStatusByUid('pages', 3, 2, 9);
-
-        self::assertSame(9, $this->legacyColumn(3, Configuration::FIELD_ASSIGNEE));
-    }
-
-    #[Test]
     public function updateCommentsRelationByRecordSetsCommentCount(): void
     {
         $this->importCSVDataSet(__DIR__.'/Fixtures/comments.csv');
@@ -253,18 +237,8 @@ final class RecordRepositoryTest extends AbstractFunctionalTestCase
     }
 
     #[Test]
-    public function updateStatusByUidClearsAssigneeWhenExplicitlyNull(): void
-    {
-        $this->subject->updateStatusByUid('pages', 3, 2, 9);
-        $this->subject->updateStatusByUid('pages', 3, 2, null);
-
-        self::assertSame(0, $this->legacyColumn(3, Configuration::FIELD_ASSIGNEE));
-    }
-
-    #[Test]
     public function findByUidReadsStatusAndAssigneeFromTheStateTable(): void
     {
-        $this->subject->updateStatusByUid('pages', 3, 1, 5);
         $this->get(RecordStateRepository::class)->save(new RecordState('pages', 3, 2, 9));
 
         $record = $this->subject->findByUid('pages', 3);
@@ -277,7 +251,6 @@ final class RecordRepositoryTest extends AbstractFunctionalTestCase
     #[Test]
     public function findByUidReportsNoStatusForARecordWithoutStateRow(): void
     {
-        $this->subject->updateStatusByUid('pages', 3, 1, 5);
         $this->get(RecordStateRepository::class)->delete('pages', 3);
 
         $record = $this->subject->findByUid('pages', 3);
@@ -484,7 +457,6 @@ final class RecordRepositoryTest extends AbstractFunctionalTestCase
     #[Test]
     public function findAllByFilterReadsStatusAndAssigneeFromTheStateTable(): void
     {
-        $this->subject->updateStatusByUid('pages', 3, 1, 5);
         $this->get(RecordStateRepository::class)->save(new RecordState('pages', 3, 2, 9));
 
         self::assertContains(3, $this->findUidsByFilter(status: 2, assignee: 9, type: 'pages'));
@@ -574,17 +546,5 @@ final class RecordRepositoryTest extends AbstractFunctionalTestCase
         $result = $this->subject->findAllByFilter($search, $status, $assignee, $type, $todo, $maxResults, $openComments);
 
         return array_map(static fn (array $row): int => (int) $row['uid'], $result->items);
-    }
-
-    private function legacyColumn(int $uid, string $field): int
-    {
-        $queryBuilder = $this->get(ConnectionPool::class)->getQueryBuilderForTable('pages');
-
-        return (int) $queryBuilder
-            ->select($field)
-            ->from('pages')
-            ->where($queryBuilder->expr()->eq('uid', $queryBuilder->createNamedParameter($uid, Connection::PARAM_INT)))
-            ->executeQuery()
-            ->fetchOne();
     }
 }

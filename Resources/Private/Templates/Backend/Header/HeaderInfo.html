@@ -32,46 +32,10 @@
             <f:else>
                 <f:if condition="{statusOptions.statuses} && {mode} != 'edit'">
                     <f:then>
-                        <f:variable name="menuReturnUrl" value="{f:be.uri(route: 'web_layout', parameters: '{\'id\': pid}')}"/>
-                        <f:if condition="{mode} != 'content_element'">
-                            <f:variable name="menuReturnUrl" value="{f:be.uri(route: mode, parameters: '{\'id\': data.uid}')}"/>
-                        </f:if>
-                        <f:render partial="StatusMenu" arguments="{status: status, statusOptions: statusOptions, table: table, data: data, showIcon: false, nameClass: '', toggleClass: 'content-planner-header__status-toggle', editLink: 1, returnUrl: menuReturnUrl}"/>
+                        <f:render partial="StatusMenu" arguments="{status: status, statusOptions: statusOptions, table: table, data: data, showIcon: false, nameClass: '', toggleClass: 'content-planner-header__status-toggle'}"/>
                     </f:then>
                     <f:else>
-                        <f:if condition="{mode} == 'content_element'">
-                            <f:then>
-                                <be:link.editRecord
-                                    uid="{data.uid}"
-                                    table="{table}"
-                                    fields="tx_ximatypo3contentplanner_status,tx_ximatypo3contentplanner_assignee,tx_ximatypo3contentplanner_comments"
-                                    returnUrl="{f:be.uri(route: 'web_layout', parameters: '{\'id\': pid}')}"
-                                    title="{f:translate(key: 'header.editStatus', extensionName: 'xima_typo3_content_planner')}"
-                                    class="d-flex align-items-center flex-grow-1"
-                                >
-                                    <strong>{status.title}</strong>
-                                </be:link.editRecord>
-                            </f:then>
-                            <f:else>
-                                <f:if condition="{mode} != 'edit'">
-                                    <f:then>
-                                        <be:link.editRecord
-                                            uid="{data.uid}"
-                                            table="pages"
-                                            fields="tx_ximatypo3contentplanner_status,tx_ximatypo3contentplanner_assignee,tx_ximatypo3contentplanner_comments"
-                                            returnUrl="{f:be.uri(route: mode, parameters: '{\'id\': data.uid}')}"
-                                            title="{f:translate(key: 'header.editStatus', extensionName: 'xima_typo3_content_planner')}"
-                                            class="d-flex align-items-center flex-grow-1"
-                                        >
-                                            <strong>{status.title}</strong>
-                                        </be:link.editRecord>
-                                    </f:then>
-                                    <f:else>
-                                        <strong>{status.title}</strong>
-                                    </f:else>
-                                </f:if>
-                            </f:else>
-                        </f:if>
+                        <strong>{status.title}</strong>
                     </f:else>
                 </f:if>
             </f:else>
@@ -80,10 +44,6 @@
 
     <!-- Action buttons -->
     <div class="content-planner-header__actions">
-        <f:variable name="showStatusEdit" value="0"/>
-        <f:if condition="{mode} == 'web_layout' || {mode} == 'web_list' || {mode} == 'content_element'">
-            <f:variable name="showStatusEdit" value="1"/>
-        </f:if>
         <f:if condition="{data.tx_ximatypo3contentplanner_assignee}">
             <f:then>
                 <f:variable name="assigneeTitle"><f:translate key="header.assignee" extensionName="xima_typo3_content_planner" arguments="{0: assignee.username}"/></f:variable>
@@ -141,7 +101,6 @@
                     data-table="{table}"
                     data-id="{data.uid}"
                     data-new-comment-uri="{comments.newCommentUri}"
-                    data-edit-uri="{comments.editUri}"
                 >
                     <core:icon identifier="content-planner-message-circle" size="small" alternativeMarkupIdentifier="inline"/>
                     <f:if condition="{comments.count}">
@@ -165,7 +124,6 @@
                         data-table="{table}"
                         data-id="{data.uid}"
                         data-new-comment-uri="{comments.newCommentUri}"
-                        data-edit-uri="{comments.editUri}"
                     >
                         <core:icon identifier="content-planner-checkbox" size="small" alternativeMarkupIdentifier="inline"/>
                         <span class="badge content-planner-meta__pill" data-status="{f:if(condition: comments.todoOpen, then: 'pending', else: 'resolved')}" aria-hidden="true">{comments.todoResolved}/{comments.todoTotal}</span>
@@ -216,35 +174,6 @@
                             </be:link.editRecord>
                         </li>
                     </f:for>
-                </ul>
-            </f:if>
-
-            <f:if condition="{showStatusEdit}">
-                <f:variable name="moreLabel"><f:translate key="header.actions.more" extensionName="xima_typo3_content_planner"/></f:variable>
-                <button
-                    type="button"
-                    class="btn btn-default content-planner-meta__btn dropdown-toggle dropdown-toggle-no-chevron"
-                    data-bs-toggle="dropdown"
-                    aria-expanded="false"
-                    data-hint-title="{moreLabel}"
-                    data-hint-text=""
-                    aria-label="{moreLabel}"
-                >
-                    <core:icon identifier="content-planner-dots" size="small" alternativeMarkupIdentifier="inline"/>
-                </button>
-                <ul class="dropdown-menu dropdown-menu-end">
-                    <li>
-                        <be:link.editRecord
-                            uid="{data.uid}"
-                            table="{table}"
-                            fields="tx_ximatypo3contentplanner_status,tx_ximatypo3contentplanner_assignee,tx_ximatypo3contentplanner_comments"
-                            returnUrl="{f:be.uri(route: 'web_layout', parameters: '{\'id\': data.uid}')}"
-                            class="dropdown-item"
-                        >
-                            <core:icon identifier="actions-flag-edit" size="small" alternativeMarkupIdentifier="inline"/>
-                            <f:translate key="header.editStatus" extensionName="xima_typo3_content_planner"/>
-                        </be:link.editRecord>
-                    </li>
                 </ul>
             </f:if>
         </div>

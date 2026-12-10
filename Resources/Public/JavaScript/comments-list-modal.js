@@ -21,7 +21,6 @@ class CommentsListModal {
           item.getAttribute('data-table'),
           item.getAttribute('data-id'),
           item.getAttribute('data-new-comment-uri'),
-          item.getAttribute('data-edit-uri'),
           null,
           false,
           item.hasAttribute('data-focus-composer'),
@@ -64,7 +63,6 @@ class CommentsListModal {
         trigger.getAttribute('data-table'),
         trigger.getAttribute('data-id'),
         trigger.getAttribute('data-new-comment-uri'),
-        trigger.getAttribute('data-edit-uri'),
         targetCommentUid || null,
         !!commentResolved,
         false,
@@ -81,12 +79,11 @@ class CommentsListModal {
    * `commentComposerHtml` is non-empty, the same permission check that used to gate this
    * parameter), and the "New" trigger itself moved into the comments pane's own toolbar.
    */
-  fetchComments(url, table, uid, newCommentUrl = false, editUrl = false, scrollToCommentUid = null, showResolved = false, focusComposer = false, showTodo = false, tab = 'comments') {
+  fetchComments(url, table, uid, newCommentUrl = false, scrollToCommentUid = null, showResolved = false, focusComposer = false, showTodo = false, tab = 'comments') {
     RecordModal.open(tab, {
       table,
       uid,
       commentsUrl: url,
-      editUri: editUrl || false,
       scrollToCommentUid,
       showResolvedComments: showResolved,
       showTodoComments: showTodo,

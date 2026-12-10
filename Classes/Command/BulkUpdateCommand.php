@@ -64,7 +64,7 @@ final class BulkUpdateCommand extends Command
                 null,
                 InputOption::VALUE_NONE,
                 'Suppress notification dispatch for the duration of this command. This command updates '
-                .'status via raw SQL and therefore never dispatches StatusChangeEvent/AssigneeChangedEvent '
+                .'status through RecordStateService and therefore never dispatches StatusChangeEvent/AssigneeChangedEvent '
                 .'in the first place (see RecordStateService::write()), so this is a defensive '
                 .'no-op today - kept for operators migrating records through other means in the same run '
                 .'and for forward compatibility, see Documentation/DeveloperCorner/Notifications.rst.',

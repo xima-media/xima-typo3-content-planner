@@ -141,8 +141,7 @@ final class StatusItemProviderTest extends AbstractFunctionalTestCase
         $attributes = $childItems['1']['additionalAttributes'];
         self::assertSame('pages', $attributes['data-effective-table']);
         self::assertSame(1, $attributes['data-effective-uid']);
-        self::assertNotSame('', $attributes['data-uri']);
-        self::assertNotSame('', $attributes['data-edit-uri']);
+        self::assertArrayNotHasKey('data-edit-uri', $attributes);
 
         self::assertSame(1, $childItems['assignee']['additionalAttributes']['data-current-assignee']);
     }
@@ -229,8 +228,7 @@ final class StatusItemProviderTest extends AbstractFunctionalTestCase
 
         self::assertSame('1:/user_upload/', $attributes['data-folder-identifier']);
         self::assertNotSame('', $attributes['data-folder-status-url']);
-        self::assertNotSame('', $attributes['data-uri']);
-        self::assertNotSame('', $attributes['data-edit-uri']);
+        self::assertArrayNotHasKey('data-edit-uri', $attributes);
     }
 
     #[Test]
@@ -250,8 +248,7 @@ final class StatusItemProviderTest extends AbstractFunctionalTestCase
 
         $attributes = $childItems[2]['additionalAttributes'];
         self::assertSame('1:/brand_new_folder/', $attributes['data-folder-identifier']);
-        self::assertArrayNotHasKey('data-uri', $attributes);
-        self::assertArrayNotHasKey('data-edit-uri', $attributes);
+        self::assertArrayNotHasKey('data-new-comment-uri', $attributes);
     }
 
     #[Test]

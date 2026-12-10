@@ -18,7 +18,8 @@ use TYPO3\CMS\Backend\Utility\BackendUtility;
 use TYPO3\CMS\Core\Domain\Repository\PageRepository;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use Xima\XimaTypo3ContentPlanner\Domain\Model\Status;
-use Xima\XimaTypo3ContentPlanner\Domain\Repository\{BackendUserRepository, CommentRepository, StatusRepository};
+use Xima\XimaTypo3ContentPlanner\Domain\Repository\{BackendUserRepository, CommentRepository, RecordStateRepository, StatusRepository};
+use Xima\XimaTypo3ContentPlanner\Utility\ExtensionUtility;
 
 /**
  * ContentUtility.
@@ -42,7 +43,9 @@ class ContentUtility
      */
     public static function getPage(int $pageId): array|bool
     {
-        return GeneralUtility::makeInstance(PageRepository::class)->getPage($pageId);
+        $page = GeneralUtility::makeInstance(PageRepository::class)->getPage($pageId);
+
+        return [] === $page ? $page : self::withState('pages', $page);
     }
 
     /**
@@ -137,7 +140,23 @@ class ContentUtility
             return null;
         }
 
-        return BackendUtility::getRecord($table, $uid);
+        $record = BackendUtility::getRecord($table, $uid);
+
+        return null === $record || null === $table ? $record : self::withState($table, $record);
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     *
+     * @return array<string, mixed>
+     */
+    private static function withState(string $table, array $row): array
+    {
+        if (!ExtensionUtility::isRegisteredRecordTable($table)) {
+            return $row;
+        }
+
+        return GeneralUtility::makeInstance(RecordStateRepository::class)->mergeInto($table, [$row])[0];
     }
 
     /**

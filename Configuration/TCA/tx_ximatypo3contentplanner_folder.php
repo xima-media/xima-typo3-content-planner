@@ -31,7 +31,7 @@ return [
     ],
     'types' => [
         '0' => [
-            'showitem' => 'folder_identifier, storage_uid, --div--;Content Planner, tx_ximatypo3contentplanner_status, tx_ximatypo3contentplanner_assignee, tx_ximatypo3contentplanner_comments',
+            'showitem' => 'folder_identifier, storage_uid, --div--;Content Planner, tx_ximatypo3contentplanner_comments',
         ],
     ],
     'columns' => [
@@ -50,43 +50,6 @@ return [
                 'type' => 'input',
                 'size' => 10,
                 'readOnly' => true,
-            ],
-        ],
-        'tx_ximatypo3contentplanner_status' => [
-            'label' => 'LLL:EXT:'.Configuration::EXT_KEY.'/Resources/Private/Language/locallang_db.xlf:pages.tx_ximatypo3contentplanner_status',
-            'config' => [
-                'items' => [
-                    ['label' => 'LLL:EXT:'.Configuration::EXT_KEY.'/Resources/Private/Language/locallang_db.xlf:pages.tx_ximatypo3contentplanner_status.empty', 'value' => null],
-                ],
-                'itemsProcFunc' => 'Xima\XimaTypo3ContentPlanner\Utility\Data\StatusRegistry->getStatus',
-                'type' => 'select',
-                'renderType' => 'selectSingle',
-                'resetSelection' => true,
-                'fieldWizard' => [
-                    'selectIcons' => [
-                        'disabled' => false,
-                    ],
-                ],
-                'nullable' => true,
-            ],
-        ],
-        'tx_ximatypo3contentplanner_assignee' => [
-            'exclude' => 1,
-            'label' => 'LLL:EXT:'.Configuration::EXT_KEY.'/Resources/Private/Language/locallang_db.xlf:pages.tx_ximatypo3contentplanner_assignee',
-            'config' => [
-                'type' => 'select',
-                'renderType' => 'selectSingle',
-                'items' => [
-                    [
-                        'label' => 'LLL:EXT:'.Configuration::EXT_KEY.'/Resources/Private/Language/locallang_db.xlf:pages.tx_ximatypo3contentplanner_assignee.empty',
-                        'value' => null,
-                    ],
-                ],
-                'itemsProcFunc' => 'Xima\XimaTypo3ContentPlanner\Utility\Data\StatusRegistry->getAssignableUsers',
-                'resetSelection' => true,
-                'minitems' => 0,
-                'maxitems' => 1,
-                'nullable' => true,
             ],
         ],
         'tx_ximatypo3contentplanner_comments' => [

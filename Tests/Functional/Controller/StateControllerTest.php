@@ -15,9 +15,8 @@ namespace Xima\XimaTypo3ContentPlanner\Tests\Functional\Controller;
 
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Http\Message\ServerRequestInterface;
-use TYPO3\CMS\Core\Database\ConnectionPool;
-use Xima\XimaTypo3ContentPlanner\Configuration;
 use Xima\XimaTypo3ContentPlanner\Controller\StateController;
+use Xima\XimaTypo3ContentPlanner\Domain\Repository\RecordStateRepository;
 use Xima\XimaTypo3ContentPlanner\Tests\Functional\AbstractFunctionalTestCase;
 
 /**
@@ -44,7 +43,7 @@ final class StateControllerTest extends AbstractFunctionalTestCase
         $response = $this->get(StateController::class)->changeAction($this->createRequest(['table' => 'pages', 'uid' => 20, 'status' => 1]));
 
         self::assertSame(200, $response->getStatusCode());
-        self::assertSame(1, $this->legacyStatus(20));
+        self::assertSame(1, $this->get(RecordStateRepository::class)->find('pages', 20)?->status);
     }
 
     #[Test]
@@ -65,7 +64,7 @@ final class StateControllerTest extends AbstractFunctionalTestCase
         self::assertSame(400, $controller->changeAction($this->createRequest(['table' => 'pages', 'uid' => 20, 'status' => -1]))->getStatusCode());
         self::assertSame(400, $controller->changeAction($this->createRequest(['table' => 'pages', 'uid' => 20, 'status' => 'abc']))->getStatusCode());
         self::assertSame(400, $controller->changeAction($this->createRequest(['table' => 'pages', 'uid' => 20, 'assignee' => [1]]))->getStatusCode());
-        self::assertSame(0, $this->legacyStatus(20));
+        self::assertNull($this->get(RecordStateRepository::class)->find('pages', 20)?->status);
     }
 
     #[Test]
@@ -92,13 +91,7 @@ final class StateControllerTest extends AbstractFunctionalTestCase
         $response = $this->get(StateController::class)->changeAction($this->createRequest(['table' => 'pages', 'uid' => 20, 'status' => 1]));
 
         self::assertSame(403, $response->getStatusCode());
-        self::assertSame(0, $this->legacyStatus(20));
-    }
-
-    private function legacyStatus(int $uid): int
-    {
-        return (int) $this->get(ConnectionPool::class)->getConnectionForTable('pages')
-            ->select([Configuration::FIELD_STATUS], 'pages', ['uid' => $uid])->fetchOne();
+        self::assertNull($this->get(RecordStateRepository::class)->find('pages', 20)?->status);
     }
 
     /**

@@ -172,15 +172,9 @@
 			<trans-unit id="button.modal.footer.close">
 				<source>Close</source>
 			</trans-unit>
-			<trans-unit id="button.modal.footer.edit">
-				<source>Edit record</source>
-			</trans-unit>
 			<!-- header info -->
 			<trans-unit id="header.status">
 				<source>Status</source>
-			</trans-unit>
-			<trans-unit id="header.editStatus">
-				<source>Edit status properties</source>
 			</trans-unit>
 			<trans-unit id="header.editContentElement">
 				<source>Edit content element ”%s”</source>

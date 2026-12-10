@@ -15,12 +15,11 @@ namespace Xima\XimaTypo3ContentPlanner\Utility\Routing;
 
 use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Backend\Routing\Exception\RouteNotFoundException;
-use TYPO3\CMS\Backend\Routing\{RouteResult, UriBuilder};
+use TYPO3\CMS\Backend\Routing\UriBuilder;
 use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Http\NormalizedParams;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use Xima\XimaTypo3ContentPlanner\Configuration;
-use Xima\XimaTypo3ContentPlanner\Utility\Compatibility\RouteUtility;
 
 /**
  * UrlUtility.
@@ -30,36 +29,6 @@ use Xima\XimaTypo3ContentPlanner\Utility\Compatibility\RouteUtility;
  */
 class UrlUtility
 {
-    /**
-     * @throws RouteNotFoundException
-     */
-    public static function getContentStatusPropertiesEditUrl(string $table, int $uid, bool $generateReturnUrl = true): string
-    {
-        /** @var ServerRequestInterface $request */
-        $request = $GLOBALS['TYPO3_REQUEST'];
-        $uriBuilder = GeneralUtility::makeInstance(UriBuilder::class);
-
-        $returnUrl = null;
-        if ($generateReturnUrl) {
-            /** @var RouteResult $routing */
-            $routing = $request->getAttribute('routing');
-            $route = $routing->getRoute();
-            if (RouteUtility::isReturnUrlRelevantRoute($route->getOption('_identifier'))) {
-                /** @var NormalizedParams $normalizedParams */
-                $normalizedParams = $request->getAttribute('normalizedParams');
-                $returnUrl = $normalizedParams->getRequestUri();
-            }
-        }
-
-        $params = [
-            'edit' => [$table => [$uid => 'edit']],
-            'returnUrl' => $returnUrl,
-            'columnsOnly' => [$table => [Configuration::FIELD_STATUS, Configuration::FIELD_ASSIGNEE, Configuration::FIELD_COMMENTS]],
-        ];
-
-        return (string) $uriBuilder->buildUriFromRoute('record_edit', $params);
-    }
-
     /**
      * Builds the URL for the inline comment composer (CP-28, #327). Fetched via AJAX and
      * rendered inline in the comments view - no FormEngine/record_edit iframe involved.

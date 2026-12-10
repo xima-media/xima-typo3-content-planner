@@ -182,13 +182,10 @@ class ListSelectionService extends AbstractSelectionService implements Selection
             : $this->getLanguageService()->sL('LLL:EXT:'.Configuration::EXT_KEY.'/Resources/Private/Language/locallang_be.xlf:header.unassigned');
 
         $icon = $this->iconFactory->getIcon('content-planner-user-circle', IconUtility::getDefaultIconSize())->render('inline');
-        $href = UrlUtility::getContentStatusPropertiesEditUrl($table, $uid);
-        $escapedHref = htmlspecialchars($href, \ENT_QUOTES | \ENT_HTML5, 'UTF-8');
         $escapedLabel = htmlspecialchars($label, \ENT_QUOTES | \ENT_HTML5, 'UTF-8');
 
         $selectionEntriesToAdd['assignee'] = sprintf(
-            '<li><a class="dropdown-item" href="%s" data-content-planner-assignees="true" data-force-ajax-url="true" data-table="%s" data-id="%d" data-current-assignee="%d">%s %s</a></li>',
-            $escapedHref,
+            '<li><a class="dropdown-item" href="#" data-content-planner-assignees="true" data-force-ajax-url="true" data-table="%s" data-id="%d" data-current-assignee="%d">%s %s</a></li>',
             $table,
             $uid,
             $currentAssignee,
@@ -212,21 +209,17 @@ class ListSelectionService extends AbstractSelectionService implements Selection
         $commentsCount = PlannerUtility::hasComments($record) ? (int) $record[Configuration::FIELD_COMMENTS] : 0;
 
         $icon = $this->iconFactory->getIcon('content-planner-message-circle', IconUtility::getDefaultIconSize())->render('inline');
-        $href = UrlUtility::getContentStatusPropertiesEditUrl($table, $uid);
         $label = ($commentsCount > 0 ? $commentsCount.' ' : '').$this->getLanguageService()->sL('LLL:EXT:'.Configuration::EXT_KEY.'/Resources/Private/Language/locallang_be.xlf:comments');
-        $escapedHref = htmlspecialchars($href, \ENT_QUOTES | \ENT_HTML5, 'UTF-8');
         $newCommentUri = PermissionUtility::canCreateComment()
             ? htmlspecialchars(UrlUtility::getNewCommentUrl($table, $uid), \ENT_QUOTES | \ENT_HTML5, 'UTF-8')
             : '';
         $escapedLabel = htmlspecialchars($label, \ENT_QUOTES | \ENT_HTML5, 'UTF-8');
 
         $selectionEntriesToAdd['comments'] = sprintf(
-            '<li><a class="dropdown-item" href="%s" data-content-planner-comments="true" data-force-ajax-url="true" data-table="%s" data-id="%d" data-new-comment-uri="%s" data-edit-uri="%s">%s %s</a></li>',
-            $escapedHref,
+            '<li><a class="dropdown-item" href="#" data-content-planner-comments="true" data-force-ajax-url="true" data-table="%s" data-id="%d" data-new-comment-uri="%s">%s %s</a></li>',
             $table,
             $uid,
             $newCommentUri,
-            $escapedHref,
             $icon,
             $escapedLabel,
         );
@@ -251,21 +244,17 @@ class ListSelectionService extends AbstractSelectionService implements Selection
 
         $todoResolved = $this->getCommentsTodoResolved($record, $table);
         $icon = $this->iconFactory->getIcon('content-planner-checkbox', IconUtility::getDefaultIconSize())->render('inline');
-        $href = UrlUtility::getContentStatusPropertiesEditUrl($table, $uid);
         $label = "$todoResolved/$todoTotal ".$this->getLanguageService()->sL('LLL:EXT:'.Configuration::EXT_KEY.'/Resources/Private/Language/locallang_be.xlf:comments.todo');
-        $escapedHref = htmlspecialchars($href, \ENT_QUOTES | \ENT_HTML5, 'UTF-8');
         $newCommentUri = PermissionUtility::canCreateComment()
             ? htmlspecialchars(UrlUtility::getNewCommentUrl($table, $uid), \ENT_QUOTES | \ENT_HTML5, 'UTF-8')
             : '';
         $escapedLabel = htmlspecialchars($label, \ENT_QUOTES | \ENT_HTML5, 'UTF-8');
 
         $selectionEntriesToAdd['commentsTodo'] = sprintf(
-            '<li><a class="dropdown-item" href="%s" data-content-planner-comments="true" data-force-ajax-url="true" data-table="%s" data-id="%d" data-new-comment-uri="%s" data-edit-uri="%s">%s %s</a></li>',
-            $escapedHref,
+            '<li><a class="dropdown-item" href="#" data-content-planner-comments="true" data-force-ajax-url="true" data-table="%s" data-id="%d" data-new-comment-uri="%s">%s %s</a></li>',
             $table,
             $uid,
             $newCommentUri,
-            $escapedHref,
             $icon,
             $escapedLabel,
         );
@@ -344,13 +333,10 @@ class ListSelectionService extends AbstractSelectionService implements Selection
             : $this->getLanguageService()->sL('LLL:EXT:'.Configuration::EXT_KEY.'/Resources/Private/Language/locallang_be.xlf:header.unassigned');
 
         $icon = $this->iconFactory->getIcon('content-planner-user-circle', IconUtility::getDefaultIconSize())->render('inline');
-        $href = UrlUtility::getContentStatusPropertiesEditUrl($table, $uid);
-        $escapedHref = htmlspecialchars($href, \ENT_QUOTES | \ENT_HTML5, 'UTF-8');
         $escapedLabel = htmlspecialchars($label, \ENT_QUOTES | \ENT_HTML5, 'UTF-8');
 
         $selectionEntriesToAdd['assignee'] = sprintf(
-            '<li><a class="dropdown-item" href="%s" data-content-planner-assignees="true" data-force-ajax-url="true" data-table="%s" data-id="%d" data-current-assignee="%d">%s %s</a></li>',
-            $escapedHref,
+            '<li><a class="dropdown-item" href="#" data-content-planner-assignees="true" data-force-ajax-url="true" data-table="%s" data-id="%d" data-current-assignee="%d">%s %s</a></li>',
             $table,
             $uid,
             $currentAssignee,
@@ -378,21 +364,17 @@ class ListSelectionService extends AbstractSelectionService implements Selection
         $commentsCount = PlannerUtility::hasComments($folderRecord) ? $this->commentRepository->countAllByRecord($uid, $table) : 0;
 
         $icon = $this->iconFactory->getIcon('content-planner-message-circle', IconUtility::getDefaultIconSize())->render('inline');
-        $href = UrlUtility::getContentStatusPropertiesEditUrl($table, $uid);
         $label = ($commentsCount > 0 ? $commentsCount.' ' : '').$this->getLanguageService()->sL('LLL:EXT:'.Configuration::EXT_KEY.'/Resources/Private/Language/locallang_be.xlf:comments');
         $newCommentUri = PermissionUtility::canCreateComment()
             ? htmlspecialchars(UrlUtility::getNewCommentUrl($table, $uid), \ENT_QUOTES | \ENT_HTML5, 'UTF-8')
             : '';
-        $editUri = htmlspecialchars($href, \ENT_QUOTES | \ENT_HTML5, 'UTF-8');
         $escapedLabel = htmlspecialchars($label, \ENT_QUOTES | \ENT_HTML5, 'UTF-8');
 
         $selectionEntriesToAdd['comments'] = sprintf(
-            '<li><a class="dropdown-item" href="%s" data-content-planner-comments="true" data-force-ajax-url="true" data-table="%s" data-id="%d" data-new-comment-uri="%s" data-edit-uri="%s">%s %s</a></li>',
-            $href,
+            '<li><a class="dropdown-item" href="#" data-content-planner-comments="true" data-force-ajax-url="true" data-table="%s" data-id="%d" data-new-comment-uri="%s">%s %s</a></li>',
             $table,
             $uid,
             $newCommentUri,
-            $editUri,
             $icon,
             $escapedLabel,
         );

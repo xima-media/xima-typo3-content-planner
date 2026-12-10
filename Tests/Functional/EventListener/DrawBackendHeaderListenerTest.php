@@ -122,8 +122,7 @@ final class DrawBackendHeaderListenerTest extends AbstractFunctionalTestCase
         self::assertStringContainsString('callout callout-info', $event->getHeaderContent());
         self::assertStringContainsString('data-show-todo-comments', $event->getHeaderContent());
         self::assertStringContainsString('Open to-dos on this page: 2', $event->getHeaderContent());
-        // Without these the record modal opened from the callout lacks its Edit and new-comment actions.
-        self::assertMatchesRegularExpression('/data-edit-uri="[^"]+"/', $event->getHeaderContent());
+        // Without this the record modal opened from the callout lacks its new-comment action.
         self::assertMatchesRegularExpression('/data-new-comment-uri="[^"]+"/', $event->getHeaderContent());
     }
 

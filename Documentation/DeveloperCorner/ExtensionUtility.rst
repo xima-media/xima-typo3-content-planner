@@ -19,8 +19,7 @@ from your own code.
 
     ..  php:method:: addContentPlannerTabToTCA($table)
 
-        Add the "Content Planner" tab (status, assignee and comments palette) to
-        the TCA of the given table. Call this in a
+        Add the comments column to the TCA of the given table. Call this in a
         :file:`Configuration/TCA/Overrides/<table>.php` file.
 
         :param string $table: Table name to extend.

@@ -51,12 +51,11 @@ final class RecordStateChangerTest extends AbstractFunctionalTestCase
     }
 
     #[Test]
-    public function changeWritesTheStateAndTheLegacyColumn(): void
+    public function changeWritesTheState(): void
     {
         self::assertTrue($this->subject->change('pages', 1, 2));
 
         self::assertSame(2, $this->states->find('pages', 1)?->status);
-        self::assertSame(2, $this->legacyStatus(1));
     }
 
     #[Test]
@@ -65,7 +64,6 @@ final class RecordStateChangerTest extends AbstractFunctionalTestCase
         self::assertTrue($this->subject->change('pages', 2, null));
 
         self::assertNull($this->states->find('pages', 2));
-        self::assertSame(0, $this->legacyStatus(2));
     }
 
     #[Test]
@@ -111,7 +109,7 @@ final class RecordStateChangerTest extends AbstractFunctionalTestCase
         $this->loginAsEditor();
 
         self::assertTrue($this->subject->change('pages', 2, 2));
-        self::assertSame(2, $this->legacyStatus(2));
+        self::assertSame(2, $this->states->find('pages', 2)?->status);
     }
 
     #[Test]
@@ -120,7 +118,7 @@ final class RecordStateChangerTest extends AbstractFunctionalTestCase
         $this->loginAsEditor(modifyTables: '');
 
         self::assertFalse($this->subject->change('pages', 2, 2));
-        self::assertSame(1, $this->legacyStatus(2));
+        self::assertSame(1, $this->states->find('pages', 2)?->status);
     }
 
     #[Test]
@@ -131,7 +129,7 @@ final class RecordStateChangerTest extends AbstractFunctionalTestCase
         $connection->update('pages', ['perms_user' => 1, 'perms_group' => 1, 'perms_everybody' => 1], ['uid' => 2]);
 
         self::assertFalse($this->subject->change('pages', 2, 2));
-        self::assertSame(1, $this->legacyStatus(2));
+        self::assertSame(1, $this->states->find('pages', 2)?->status);
     }
 
     #[Test]
@@ -148,14 +146,14 @@ final class RecordStateChangerTest extends AbstractFunctionalTestCase
     {
         self::assertFalse($this->subject->change('pages', 2, -1));
         self::assertFalse($this->subject->change('pages', 2, false, -1));
-        self::assertSame(1, $this->legacyStatus(2));
+        self::assertSame(1, $this->states->find('pages', 2)?->status);
     }
 
     #[Test]
     public function anAssigneeWhoCannotBeAssignedIsRefused(): void
     {
         self::assertFalse($this->subject->change('pages', 2, false, 99999));
-        self::assertSame(5, $this->legacyAssignee(2));
+        self::assertSame(5, $this->states->find('pages', 2)?->assignee);
     }
 
     #[Test]
@@ -198,17 +196,5 @@ final class RecordStateChangerTest extends AbstractFunctionalTestCase
         $this->importCSVDataSet(__DIR__.'/../Manager/Fixtures/be_users_assignment.csv');
         $this->get(ConnectionPool::class)->getConnectionForTable('be_groups')->update('be_groups', ['tables_modify' => $modifyTables], ['uid' => 13]);
         $this->setUpBackendUser(13);
-    }
-
-    private function legacyStatus(int $uid): int
-    {
-        return (int) $this->get(ConnectionPool::class)->getConnectionForTable('pages')
-            ->select([Configuration::FIELD_STATUS], 'pages', ['uid' => $uid])->fetchOne();
-    }
-
-    private function legacyAssignee(int $uid): int
-    {
-        return (int) $this->get(ConnectionPool::class)->getConnectionForTable('pages')
-            ->select([Configuration::FIELD_ASSIGNEE], 'pages', ['uid' => $uid])->fetchOne();
     }
 }

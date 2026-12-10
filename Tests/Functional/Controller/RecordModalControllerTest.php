@@ -15,9 +15,8 @@ namespace Xima\XimaTypo3ContentPlanner\Tests\Functional\Controller;
 
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Http\Message\ServerRequestInterface;
-use TYPO3\CMS\Core\Database\ConnectionPool;
 use Xima\XimaTypo3ContentPlanner\Controller\RecordModalController;
-use Xima\XimaTypo3ContentPlanner\Domain\Repository\{CommentRepository, RecordRepository, StatusRepository};
+use Xima\XimaTypo3ContentPlanner\Domain\Repository\{CommentRepository, RecordRepository, RecordStateRepository, StatusRepository};
 use Xima\XimaTypo3ContentPlanner\Service\{RecordStateChanger, WatcherPresentationService};
 use Xima\XimaTypo3ContentPlanner\Tests\Functional\AbstractFunctionalTestCase;
 
@@ -124,7 +123,7 @@ final class RecordModalControllerTest extends AbstractFunctionalTestCase
         $payload = json_decode((string) $response->getBody(), true);
         self::assertSame(200, $response->getStatusCode());
         self::assertSame(1, $payload['status']['uid']);
-        self::assertSame(1, $this->readStatus(1));
+        self::assertSame(1, $this->get(RecordStateRepository::class)->find('pages', 1)?->status);
     }
 
     #[Test]
@@ -137,7 +136,7 @@ final class RecordModalControllerTest extends AbstractFunctionalTestCase
 
         self::assertSame(200, $response->getStatusCode());
         self::assertNull(json_decode((string) $response->getBody(), true)['status']);
-        self::assertSame(0, $this->readStatus(1));
+        self::assertNull($this->get(RecordStateRepository::class)->find('pages', 1)?->status);
     }
 
     #[Test]
@@ -149,7 +148,7 @@ final class RecordModalControllerTest extends AbstractFunctionalTestCase
         $response = $this->createController()->statusAction($this->createRequest([], ['table' => 'pages', 'uid' => 1, 'status' => 9999]));
 
         self::assertSame(400, $response->getStatusCode());
-        self::assertSame(2, $this->readStatus(1));
+        self::assertSame(2, $this->get(RecordStateRepository::class)->find('pages', 1)?->status);
     }
 
     #[Test]
@@ -160,13 +159,7 @@ final class RecordModalControllerTest extends AbstractFunctionalTestCase
         $response = $this->createController()->statusAction($this->createRequest([], ['table' => 'pages', 'uid' => 1, 'status' => 1]));
 
         self::assertSame(403, $response->getStatusCode());
-        self::assertSame(2, $this->readStatus(1));
-    }
-
-    private function readStatus(int $uid): int
-    {
-        return (int) $this->get(ConnectionPool::class)->getConnectionForTable('pages')
-            ->select(['tx_ximatypo3contentplanner_status'], 'pages', ['uid' => $uid])->fetchOne();
+        self::assertSame(2, $this->get(RecordStateRepository::class)->find('pages', 1)?->status);
     }
 
     private function createController(): RecordModalController

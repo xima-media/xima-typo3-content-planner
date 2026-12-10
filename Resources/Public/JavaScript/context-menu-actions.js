@@ -32,14 +32,10 @@ class ContextMenuActions {
     ContextMenuActions.changeStatus(effectiveTable, effectiveUid, "", n.folderStatusUrl);
   }
 
-  load(table, uid, n) {
-    Viewport.ContentContainer.setUrl(n.uri);
-  }
-
   comments(table, uid, n) {
     const effectiveTable = n.effectiveTable || table;
     const effectiveUid = n.effectiveUid || uid;
-    CommentsModal.fetchComments(TYPO3.settings.ajaxUrls.ximatypo3contentplanner_comments, effectiveTable, effectiveUid, n.newCommentUri, n.editUri);
+    CommentsModal.fetchComments(TYPO3.settings.ajaxUrls.ximatypo3contentplanner_comments, effectiveTable, effectiveUid, n.newCommentUri);
   }
 
   assignee(table, uid, n) {

@@ -72,7 +72,7 @@ Note that ``$newStatus`` may be ``null`` when a status is cleared from a record.
     user). Listeners should read this instead of falling back to ``$GLOBALS['BE_USER']``
     themselves, which is not reliably set outside a regular backend request.
 
-    Three code paths deliberately bypass the DataHandler and therefore never dispatch this event
+    Two code paths deliberately bypass ``RecordStateChanger`` and therefore never dispatch this event
     (or ``AssigneeChangedEvent``): ``RecordStateService::write()`` (used by the
     ``BulkUpdateCommand`` CLI command and, via ``PlannerService::updateStatusForRecord()``, by
     third-party integrations) and ``RecordStateService::clearStatus()`` (an
@@ -127,12 +127,8 @@ AssigneeChangedEvent
 
 This event is dispatched whenever the assignee of a record actually changes, including as a side
 effect of auto-assignment (the ``autoAssignment`` feature). It is dispatched from the same place
-as ``StatusChangeEvent`` (``StatusChangeManager::processContentPlannerFields()``), so it shares
-that method's raw-SQL-bypass caveat documented above.
-
-Note that a request which never touches the status field at all is not processed by
-``processContentPlannerFields()`` in the first place, so a pure assignee-only edit unrelated to
-any status change still dispatches nothing - that pre-existing gap is unchanged by this event.
+as ``StatusChangeEvent`` (``RecordStateChanger::change()``), so it shares that path's
+caveat documented above: writes through ``RecordStateService`` dispatch nothing.
 
 ..  code-block:: php
     :caption: Classes/EventListener/AssigneeChangeListener.php

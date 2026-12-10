@@ -45,34 +45,30 @@ final class ContentPlannerFieldsReadOnlyTest extends AbstractFunctionalTestCase
     }
 
     #[Test]
-    public function addDataDoesNotMarkFieldsReadOnlyForUserWithFullAccess(): void
+    public function addDataDoesNotMarkTheCommentsFieldReadOnlyForUserWithFullAccess(): void
     {
         $this->loginBackendUser(1);
 
         $result = $this->subject->addData($this->buildResult('pages'));
 
         $columns = $result['processedTca']['columns'];
-        self::assertArrayNotHasKey('readOnly', $columns[Configuration::FIELD_STATUS]['config']);
-        self::assertArrayNotHasKey('readOnly', $columns[Configuration::FIELD_ASSIGNEE]['config']);
         self::assertArrayNotHasKey('readOnly', $columns[Configuration::FIELD_COMMENTS]['config']);
     }
 
     #[Test]
-    public function addDataMarksAllContentPlannerFieldsReadOnlyForUserWithoutPermissions(): void
+    public function addDataMarksTheCommentsFieldReadOnlyForUserWithoutPermissions(): void
     {
         $this->loginBackendUser(2);
 
         $result = $this->subject->addData($this->buildResult('pages'));
 
         $columns = $result['processedTca']['columns'];
-        self::assertTrue($columns[Configuration::FIELD_STATUS]['config']['readOnly']);
-        self::assertTrue($columns[Configuration::FIELD_ASSIGNEE]['config']['readOnly']);
         self::assertTrue($columns[Configuration::FIELD_COMMENTS]['config']['readOnly']);
         self::assertArrayNotHasKey('readOnly', $columns['title']['config']);
     }
 
     #[Test]
-    public function addDataMarksTheContentPlannerFieldsReadOnlyInAWorkspaceEvenForAnAdmin(): void
+    public function addDataMarksTheCommentsFieldReadOnlyInAWorkspaceEvenForAnAdmin(): void
     {
         $this->loginBackendUser(1);
         $this->currentBackendUser()->workspace = 3;
@@ -80,8 +76,6 @@ final class ContentPlannerFieldsReadOnlyTest extends AbstractFunctionalTestCase
         $result = $this->subject->addData($this->buildResult('pages'));
 
         $columns = $result['processedTca']['columns'];
-        self::assertTrue($columns[Configuration::FIELD_STATUS]['config']['readOnly']);
-        self::assertTrue($columns[Configuration::FIELD_ASSIGNEE]['config']['readOnly']);
         self::assertTrue($columns[Configuration::FIELD_COMMENTS]['config']['readOnly']);
         self::assertArrayNotHasKey('readOnly', $columns['title']['config']);
     }
@@ -114,8 +108,6 @@ final class ContentPlannerFieldsReadOnlyTest extends AbstractFunctionalTestCase
             'tableName' => $tableName,
             'processedTca' => [
                 'columns' => [
-                    Configuration::FIELD_STATUS => ['config' => ['type' => 'select']],
-                    Configuration::FIELD_ASSIGNEE => ['config' => ['type' => 'select']],
                     Configuration::FIELD_COMMENTS => ['config' => ['type' => 'inline']],
                     'title' => ['config' => ['type' => 'input']],
                 ],

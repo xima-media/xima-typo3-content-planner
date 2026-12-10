@@ -40,18 +40,6 @@ final class StatusRegistryTest extends AbstractFunctionalTestCase
     }
 
     #[Test]
-    public function getStatusAddsAllStatusesAsItems(): void
-    {
-        $config = ['items' => []];
-        $this->subject->getStatus($config);
-
-        self::assertCount(3, $config['items']);
-        self::assertSame('Draft', $config['items'][0][0]);
-        self::assertSame(1, $config['items'][0][1]);
-        self::assertSame('flag-blue', $config['items'][0][2]);
-    }
-
-    #[Test]
     public function getStatusIconsAddsAllIcons(): void
     {
         $config = ['items' => []];
@@ -71,33 +59,6 @@ final class StatusRegistryTest extends AbstractFunctionalTestCase
         self::assertCount(count(Configuration\Colors::STATUS_COLORS), $config['items']);
         self::assertSame('black', $config['items'][0][0]);
         self::assertSame('color-black', $config['items'][0][2]);
-    }
-
-    #[Test]
-    public function getAssignableUsersAddsUsersWithLabelAndValue(): void
-    {
-        $config = ['items' => []];
-        $this->subject->getAssignableUsers($config);
-
-        self::assertIsArray($config['items']);
-        foreach ($config['items'] as $item) {
-            self::assertArrayHasKey('label', $item);
-            self::assertArrayHasKey('value', $item);
-        }
-    }
-
-    #[Test]
-    public function getAssignableUsersKeepsTheCurrentAssigneeSelectableWhenNotInThePermittedList(): void
-    {
-        // Editor (uid 2) has no Content Planner permission, like the CLI user a scheduler run assigns.
-        $config = ['items' => [], 'row' => ['tx_ximatypo3contentplanner_assignee' => ['2']]];
-        $this->subject->getAssignableUsers($config);
-
-        $labelsByValue = array_column($config['items'], 'label', 'value');
-        self::assertArrayHasKey(2, $labelsByValue);
-        self::assertStringContainsString('Editor User', $labelsByValue[2]);
-        // Says why this person stays selected, instead of leaving an unexplained entry in the list.
-        self::assertStringContainsString('not assignable anymore', $labelsByValue[2]);
     }
 
     #[Test]

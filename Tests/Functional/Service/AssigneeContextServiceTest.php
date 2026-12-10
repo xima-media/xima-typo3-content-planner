@@ -29,7 +29,7 @@ final class AssigneeContextServiceTest extends AbstractFunctionalTestCase
     {
         parent::setUp();
         $this->importSharedDataSet('be_users.csv');
-        $this->importCSVDataSet(__DIR__.'/../Domain/Repository/Fixtures/sys_history_assignments.csv');
+        $this->importCSVDataSet(__DIR__.'/../Fixtures/record_state_assignments.csv');
     }
 
     #[Test]
@@ -46,7 +46,7 @@ final class AssigneeContextServiceTest extends AbstractFunctionalTestCase
     }
 
     #[Test]
-    public function describeKeepsTheAssigneeWhenNoHistoryExplainsTheAssignment(): void
+    public function describeKeepsTheAssigneeWhenTheStateKnowsNoAssignmentStamp(): void
     {
         $context = $this->get(AssigneeContextService::class)->describe('pages', 3, 1);
 

@@ -39,17 +39,24 @@ final class ContentElementTcaTest extends AbstractFunctionalTestCase
     }
 
     #[Test]
-    public function dataHandlerStoresTheStatusOfAContentElement(): void
+    public function aContentElementHasTheCommentsFieldButNoStatusOrAssigneeField(): void
+    {
+        self::assertArrayHasKey(Configuration::FIELD_COMMENTS, $GLOBALS['TCA']['tt_content']['columns']);
+        self::assertArrayNotHasKey(Configuration::FIELD_STATUS, $GLOBALS['TCA']['tt_content']['columns']);
+        self::assertArrayNotHasKey(Configuration::FIELD_ASSIGNEE, $GLOBALS['TCA']['tt_content']['columns']);
+    }
+
+    #[Test]
+    public function dataHandlerDoesNotStoreAStatusInTheLegacyColumn(): void
     {
         $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
         $dataHandler->start(['tt_content' => [10 => [Configuration::FIELD_STATUS => 2]]], []);
         $dataHandler->process_datamap();
 
-        $status = (int) $this->getConnectionPool()->getConnectionForTable('tt_content')
+        $status = $this->getConnectionPool()->getConnectionForTable('tt_content')
             ->select([Configuration::FIELD_STATUS], 'tt_content', ['uid' => 10])
             ->fetchOne();
 
-        self::assertSame([], $dataHandler->errorLog);
-        self::assertSame(2, $status);
+        self::assertNotSame(2, (int) $status);
     }
 }

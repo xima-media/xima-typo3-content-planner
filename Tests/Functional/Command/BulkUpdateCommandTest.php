@@ -108,7 +108,7 @@ final class BulkUpdateCommandTest extends AbstractFunctionalTestCase
     #[Test]
     public function clearsAssigneeWhenAssigneeIsZero(): void
     {
-        $this->get(RecordRepository::class)->updateStatusByUid('pages', 1, 2, 1);
+        $this->get(RecordStateService::class)->write('pages', 1, 2, 1);
 
         $exitCode = $this->tester->execute([
             'table' => 'pages',
@@ -126,7 +126,7 @@ final class BulkUpdateCommandTest extends AbstractFunctionalTestCase
     #[Test]
     public function clearsStatusWhenStatusIsZero(): void
     {
-        $this->get(RecordRepository::class)->updateStatusByUid('pages', 1, 2, 1);
+        $this->get(RecordStateService::class)->write('pages', 1, 2, 1);
 
         $exitCode = $this->tester->execute([
             'table' => 'pages',

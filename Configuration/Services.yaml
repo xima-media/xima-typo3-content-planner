@@ -52,12 +52,6 @@ services:
   Xima\XimaTypo3ContentPlanner\Service\Header\StatusOptionsBuilder:
     public: true
 
-  Xima\XimaTypo3ContentPlanner\Hooks\LiveStatusWriter:
-    public: true
-
-  Xima\XimaTypo3ContentPlanner\Domain\Repository\AssignmentHistoryRepository:
-    public: true
-
   Xima\XimaTypo3ContentPlanner\Service\AssigneeContextService:
     public: true
 
@@ -140,7 +134,6 @@ services:
     public: true
     arguments:
       $cache: '@cache.ximatypo3contentplanner_cache'
-      $statusChangeManager: '@Xima\XimaTypo3ContentPlanner\Manager\StatusChangeManager'
 
   Xima\XimaTypo3ContentPlanner\Service\Header\InfoGenerator:
     public: true

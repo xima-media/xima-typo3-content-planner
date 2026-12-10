@@ -25,6 +25,7 @@ use TYPO3\CMS\Core\DataHandling\DataHandler;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use Xima\XimaTypo3ContentPlanner\Configuration;
 use Xima\XimaTypo3ContentPlanner\Domain\Repository\{BackendUserRepository, StatusRepository};
+use Xima\XimaTypo3ContentPlanner\Service\RecordStateService;
 
 use function array_map;
 use function array_merge;
@@ -87,6 +88,7 @@ final class SeedDemoContentCommand extends Command
         private readonly ConnectionPool $connectionPool,
         private readonly StatusRepository $statusRepository,
         private readonly BackendUserRepository $backendUserRepository,
+        private readonly RecordStateService $recordStateService,
     ) {
         parent::__construct();
     }
@@ -246,15 +248,12 @@ final class SeedDemoContentCommand extends Command
                     'title' => self::STATUS_PAGE_TITLE,
                     'doktype' => 1,
                     'hidden' => 0,
-                    Configuration::FIELD_STATUS => $statusPageStatusUid,
-                    Configuration::FIELD_ASSIGNEE => $assigneeUid,
                 ],
                 'NEW-draft-page' => [
                     'pid' => 'NEW-root',
                     'title' => self::DRAFT_PAGE_TITLE,
                     'doktype' => 1,
                     'hidden' => 0,
-                    Configuration::FIELD_STATUS => $draftPageStatusUid,
                 ],
             ],
         ];
@@ -264,7 +263,11 @@ final class SeedDemoContentCommand extends Command
         $dataHandler->process_datamap();
         $this->assertNoErrors($dataHandler, 'creating the demo page tree');
 
-        return (int) $dataHandler->substNEWwithIDs['NEW-status-page'];
+        $statusPageUid = (int) $dataHandler->substNEWwithIDs['NEW-status-page'];
+        $this->recordStateService->write('pages', $statusPageUid, $statusPageStatusUid, $assigneeUid);
+        $this->recordStateService->write('pages', (int) $dataHandler->substNEWwithIDs['NEW-draft-page'], $draftPageStatusUid);
+
+        return $statusPageUid;
     }
 
     /**

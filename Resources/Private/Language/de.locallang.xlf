@@ -314,19 +314,11 @@
 				<source>Close</source>
 				<target>Schließen</target>
 			</trans-unit>
-			<trans-unit id="button.modal.footer.edit">
-				<source>Edit record</source>
-				<target>Datensatz bearbeiten</target>
-			</trans-unit>
 
 			<!-- header info -->
 			<trans-unit id="header.status">
 				<source>Status</source>
 				<target>Status</target>
-			</trans-unit>
-			<trans-unit id="header.editStatus">
-				<source>Edit status properties</source>
-				<target>Status Eigenschaften bearbeiten</target>
 			</trans-unit>
 			<trans-unit id="header.editContentElement">
 				<source>Edit content element "%s"</source>
