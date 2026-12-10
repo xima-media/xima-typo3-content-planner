@@ -16,13 +16,11 @@ namespace Xima\XimaTypo3ContentPlanner\Controller;
 use Doctrine\DBAL\Exception;
 use Psr\Http\Message\{ResponseInterface, ServerRequestInterface};
 use TYPO3\CMS\Backend\Utility\BackendUtility;
-use TYPO3\CMS\Core\DataHandling\DataHandler;
 use TYPO3\CMS\Core\Http\JsonResponse;
 use TYPO3\CMS\Core\Localization\LanguageService;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 use Xima\XimaTypo3ContentPlanner\Configuration;
 use Xima\XimaTypo3ContentPlanner\Domain\Repository\{CommentRepository, RecordRepository, StatusRepository};
-use Xima\XimaTypo3ContentPlanner\Service\WatcherPresentationService;
+use Xima\XimaTypo3ContentPlanner\Service\{RecordStateChanger, WatcherPresentationService};
 use Xima\XimaTypo3ContentPlanner\Utility\Data\ContentUtility;
 use Xima\XimaTypo3ContentPlanner\Utility\Rendering\{AssetUtility, IconUtility};
 use Xima\XimaTypo3ContentPlanner\Utility\Security\{PermissionUtility, WorkspaceUtility};
@@ -47,6 +45,7 @@ final readonly class RecordModalController
         private StatusRepository $statusRepository,
         private CommentRepository $commentRepository,
         private WatcherPresentationService $watcherPresentationService,
+        private RecordStateChanger $recordStateChanger,
     ) {}
 
     /**
@@ -90,13 +89,8 @@ final readonly class RecordModalController
             return new JsonResponse(['error' => 'Status not allowed'], 400);
         }
 
-        /** @var DataHandler $dataHandler */
-        $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
-        $dataHandler->start([$table => [$uid => [Configuration::FIELD_STATUS => $statusUid]]], []);
-        $dataHandler->process_datamap();
-
-        if ([] !== $dataHandler->errorLog) {
-            return new JsonResponse(['error' => 'Failed to change the status'], 500);
+        if (!$this->recordStateChanger->change($table, $uid, $statusUid ?: null)) {
+            return new JsonResponse(['error' => 'Failed to change the status'], 403);
         }
 
         $record = $this->recordRepository->findByUid($table, $uid, true);

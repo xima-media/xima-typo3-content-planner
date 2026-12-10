@@ -34,6 +34,12 @@ services:
   Xima\XimaTypo3ContentPlanner\Controller\RecordModalController:
     public: true
 
+  Xima\XimaTypo3ContentPlanner\Controller\StateController:
+    public: true
+
+  Xima\XimaTypo3ContentPlanner\Service\RecordStateChanger:
+    public: true
+
   Xima\XimaTypo3ContentPlanner\Domain\Repository\RecordRepository:
     public: true
 
