@@ -74,6 +74,38 @@
 			"typo3/class-alias-loader": true,
 			"typo3/cms-composer-installers": true
 		},
+		"audit": {
+			"ignore": {
+				"PKSA-769c-kbh8-sdc8": {
+					"apply": "block",
+					"reason": "Affects TYPO3 9.x and 10.x only, Packagist range is read as >=9.0.0"
+				},
+				"PKSA-8qyp-kq69-8m7s": {
+					"apply": "block",
+					"reason": "Affects TYPO3 9.x and 10.x only, Packagist range is read as >=9.0.0"
+				},
+				"PKSA-d1gc-jvn6-g46m": {
+					"apply": "block",
+					"reason": "Affects TYPO3 9.x and 10.x only, Packagist range is read as >=9.0.0"
+				},
+				"PKSA-k1cr-xs53-x3zz": {
+					"apply": "block",
+					"reason": "Affects TYPO3 9.x and 10.x only, Packagist range is read as >=9.0.0"
+				},
+				"PKSA-kzft-dxcq-xwfm": {
+					"apply": "block",
+					"reason": "Affects TYPO3 9.x and 10.x only, Packagist range is read as >=9.0.0"
+				},
+				"PKSA-sy5h-2rr8-prnp": {
+					"apply": "block",
+					"reason": "Affects TYPO3 9.x and 10.x only, Packagist range is read as >=9.0.0"
+				},
+				"PKSA-ttpr-h5zy-14x1": {
+					"apply": "block",
+					"reason": "Affects TYPO3 9.x and 10.x only, Packagist range is read as >=9.0.0"
+				}
+			}
+		},
 		"platform": {
 			"php": "8.2"
 		},
