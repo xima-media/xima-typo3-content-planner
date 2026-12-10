@@ -37,24 +37,6 @@ final class UrlUtilityTest extends AbstractFunctionalTestCase
     }
 
     #[Test]
-    public function getContentStatusPropertiesEditUrlBuildsRecordEditUrl(): void
-    {
-        $url = UrlUtility::getContentStatusPropertiesEditUrl('pages', 1);
-
-        $decoded = urldecode($url);
-        self::assertStringContainsString('edit[pages][1]', $decoded);
-        self::assertStringContainsString('columnsOnly', $decoded);
-    }
-
-    #[Test]
-    public function getContentStatusPropertiesEditUrlWithoutReturnUrl(): void
-    {
-        $url = UrlUtility::getContentStatusPropertiesEditUrl('pages', 1, false);
-
-        self::assertStringContainsString('edit', urldecode($url));
-    }
-
-    #[Test]
     public function getNewCommentUrlBuildsCommentEditorAjaxUrl(): void
     {
         $url = UrlUtility::getNewCommentUrl('pages', 1);

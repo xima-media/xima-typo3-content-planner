@@ -66,17 +66,6 @@ final class RouteUtilityTest extends TestCase
     }
 
     #[Test]
-    public function isReturnUrlRelevantRoute(): void
-    {
-        foreach (['web_layout', 'web_list', 'records', 'record_edit', 'media_management'] as $route) {
-            self::assertTrue(RouteUtility::isReturnUrlRelevantRoute($route), $route);
-        }
-
-        self::assertFalse(RouteUtility::isReturnUrlRelevantRoute('dashboard'));
-        self::assertFalse(RouteUtility::isReturnUrlRelevantRoute(''));
-    }
-
-    #[Test]
     public function isFileListRoute(): void
     {
         self::assertTrue(RouteUtility::isFileListRoute('media_management'));

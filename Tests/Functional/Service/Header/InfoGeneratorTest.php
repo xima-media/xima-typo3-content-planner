@@ -229,8 +229,7 @@ final class InfoGeneratorTest extends AbstractFunctionalTestCase
         // The accessible name ("Status: Draft") is a different thing and stays.
         self::assertDoesNotMatchRegularExpression('/>\s*Status:/', $result);
         self::assertStringContainsString('aria-label="Status: Draft"', $result);
-        // The name links to the content element's own status field, not the page's.
-        self::assertStringContainsString('edit%5Btt_content%5D%5B1%5D=edit', $result);
+        self::assertStringNotContainsString('edit%5Btt_content%5D%5B1%5D=edit', $result);
         // One header per content element: the inline asset tags are emitted once per response
         // by ContentElementHeaderModifier through renderInlineHeaderAssets(), not per header.
         self::assertStringNotContainsString('<script type="module"', $result);

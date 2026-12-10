@@ -16,26 +16,23 @@ namespace Xima\XimaTypo3ContentPlanner\Service;
 use Doctrine\DBAL\Exception;
 use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Database\{Connection, ConnectionPool};
-use TYPO3\CMS\Core\Database\Query\Restriction\{EndTimeRestriction, HiddenRestriction, StartTimeRestriction};
 use Xima\XimaTypo3ContentPlanner\Configuration;
 use Xima\XimaTypo3ContentPlanner\Domain\Model\Dto\RecordState;
 use Xima\XimaTypo3ContentPlanner\Domain\Repository\{RecordRepository, RecordStateRepository};
-use Xima\XimaTypo3ContentPlanner\Utility\Data\RecordRestrictionUtility;
 use Xima\XimaTypo3ContentPlanner\Utility\ExtensionUtility;
 use Xima\XimaTypo3ContentPlanner\Utility\Security\PermissionUtility;
 
-use function array_key_exists;
 use function array_map;
 use function intval;
+use function is_int;
 use function is_numeric;
 
 /**
  * RecordStateService.
  *
- * Single place that keeps the record state table and the legacy status and assignee columns
- * in step, until the columns are removed. Dispatches no events and checks no permissions:
- * the callers are the silent writers (CLI, API) and the DataHandler hooks, which did both
- * before the write.
+ * Single writer of status and assignee of a record, into the record state table. Dispatches no
+ * events and checks no permissions: the callers are the silent writers (CLI, API) and
+ * {@see RecordStateChanger}, which did both before the write.
  *
  * @author Konrad Michalik <hej@konradmichalik.dev>
  * @license GPL-2.0-or-later
@@ -54,30 +51,35 @@ class RecordStateService
      * integrations, which can touch many records per call without a reliable actor, so one
      * event per record would risk an event storm (see Documentation/DeveloperCorner/Events.rst).
      *
+     * The "changed" and "assigned" stamps only move when the value really differs from the stored
+     * row. Tables that are not registered record tables and records that do not exist are left alone.
+     *
      * @param int|bool|null $assignee false leaves the assignee unchanged, null clears it
      *
      * @throws Exception
      */
     public function write(string $table, int $uid, ?int $status, int|bool|null $assignee = false): void
     {
-        $this->recordRepository->updateStatusByUid($table, $uid, $status, $assignee);
-        $this->sync($table, $uid);
-    }
-
-    /**
-     * Takes over what the DataHandler has just written to the legacy columns.
-     *
-     * @param array<string, mixed> $writtenFields fields the core stored, only these trigger a sync
-     *
-     * @throws Exception
-     */
-    public function mirror(string $table, int $liveUid, array $writtenFields): void
-    {
-        if (!array_key_exists(Configuration::FIELD_STATUS, $writtenFields) && !array_key_exists(Configuration::FIELD_ASSIGNEE, $writtenFields)) {
+        if (!ExtensionUtility::isRegisteredRecordTable($table)) {
             return;
         }
 
-        $this->sync($table, $liveUid);
+        if ([] === $this->recordRepository->existingUids($table, [$uid])) {
+            $this->forget($table, $uid);
+
+            return;
+        }
+
+        $current = $this->stateRepository->find($table, $uid) ?? new RecordState($table, $uid);
+        $newStatus = $this->positiveUid($status);
+        $newAssignee = is_int($assignee) || null === $assignee ? $this->positiveUid($assignee) : $current->assignee;
+        $now = $this->now();
+        $by = PermissionUtility::getCurrentUserId() ?? 0;
+
+        [$changedAt, $changedBy] = $this->stamp($current->status, $newStatus, $current->changedAt, $current->changedBy, $now, $by);
+        [$assignedAt, $assignedBy] = $this->stamp($current->assignee, $newAssignee, $current->assignedAt, $current->assignedBy, $now, $by);
+
+        $this->stateRepository->save(new RecordState($table, $uid, $newStatus, $newAssignee, $changedAt, $changedBy, $assignedAt, $assignedBy));
     }
 
     /**
@@ -88,11 +90,9 @@ class RecordStateService
      */
     public function clearStatus(string $table, ?int $status = null, ?int $pid = null): void
     {
-        $uids = $this->clearStatusColumn($table, $status, $pid);
-        $states = $this->stateRepository->findMany($table, $uids);
         $now = $this->now();
 
-        foreach ($states as $state) {
+        foreach ($this->stateRepository->findMany($table, $this->uidsWithStatus($table, $status, $pid)) as $state) {
             $this->stateRepository->save($state->withoutStatus($now));
         }
     }
@@ -106,66 +106,6 @@ class RecordStateService
     }
 
     /**
-     * Copies status and assignee of the record into its state row. The "changed" and "assigned"
-     * stamps only move when the value really differs from the stored row. Tables that are not
-     * registered record tables are left alone, the record lookup could not find their rows.
-     *
-     * @throws Exception
-     */
-    public function sync(string $table, int $uid): void
-    {
-        if (!ExtensionUtility::isRegisteredRecordTable($table)) {
-            return;
-        }
-
-        $legacy = $this->legacyState($table, $uid);
-        if (null === $legacy) {
-            $this->forget($table, $uid);
-
-            return;
-        }
-
-        $status = $this->positiveUid($legacy['status']);
-        $assignee = $this->positiveUid($legacy['assignee']);
-        $current = $this->stateRepository->find($table, $uid) ?? new RecordState($table, $uid);
-        $now = $this->now();
-        $by = PermissionUtility::getCurrentUserId() ?? 0;
-
-        [$changedAt, $changedBy] = $this->stamp($current->status, $status, $current->changedAt, $current->changedBy, $now, $by);
-        [$assignedAt, $assignedBy] = $this->stamp($current->assignee, $assignee, $current->assignedAt, $current->assignedBy, $now, $by);
-
-        $this->stateRepository->save(new RecordState($table, $uid, $status, $assignee, $changedAt, $changedBy, $assignedAt, $assignedBy));
-    }
-
-    /**
-     * Status and assignee as the legacy columns hold them, null when the live record does not
-     * exist. Hidden and scheduled records count, like for every status.
-     *
-     * @return array{status: int, assignee: int}|null
-     *
-     * @throws Exception
-     */
-    private function legacyState(string $table, int $uid): ?array
-    {
-        $queryBuilder = $this->connectionPool->getQueryBuilderForTable($table);
-        $queryBuilder->getRestrictions()->removeByType(HiddenRestriction::class);
-        $queryBuilder->getRestrictions()->removeByType(StartTimeRestriction::class);
-        $queryBuilder->getRestrictions()->removeByType(EndTimeRestriction::class);
-        $queryBuilder
-            ->select(Configuration::FIELD_STATUS, Configuration::FIELD_ASSIGNEE)
-            ->from($table)
-            ->andWhere($queryBuilder->expr()->eq('uid', $queryBuilder->createNamedParameter($uid, Connection::PARAM_INT)));
-        RecordRestrictionUtility::applyLiveRestrictions($queryBuilder, $table);
-
-        $row = $queryBuilder->executeQuery()->fetchAssociative();
-
-        return false === $row ? null : [
-            'status' => (int) $row[Configuration::FIELD_STATUS],
-            'assignee' => (int) $row[Configuration::FIELD_ASSIGNEE],
-        ];
-    }
-
-    /**
      * @return array{int, int} the stored stamp while the value is unchanged, otherwise now and the actor
      */
     private function stamp(?int $old, ?int $new, int $at, int $by, int $now, int $actor): array
@@ -174,36 +114,34 @@ class RecordStateService
     }
 
     /**
-     * @return list<int> UIDs of the records whose status was set before
+     * UIDs of the records whose status is set, also of hidden, scheduled and soft-deleted ones:
+     * a record keeps its status like any other, so the cascade must reach it as well.
+     *
+     * @return list<int>
      *
      * @throws Exception
      */
-    private function clearStatusColumn(string $table, ?int $status, ?int $pid): array
+    private function uidsWithStatus(string $table, ?int $status, ?int $pid): array
     {
-        $queryBuilder = $this->connectionPool->getQueryBuilderForTable($table);
-        // A hidden, scheduled or soft-deleted record keeps its status like any other, so the
-        // cascade must reach it as well.
+        $queryBuilder = $this->connectionPool->getQueryBuilderForTable(Configuration::TABLE_RECORD_STATE);
         $queryBuilder->getRestrictions()->removeAll();
-        $queryBuilder->select('uid')->from($table)->where($queryBuilder->expr()->isNotNull(Configuration::FIELD_STATUS));
+        $queryBuilder
+            ->select('s.record_uid')
+            ->from(Configuration::TABLE_RECORD_STATE, 's')
+            ->where(
+                $queryBuilder->expr()->eq('s.tablename', $queryBuilder->createNamedParameter($table)),
+                $queryBuilder->expr()->isNotNull('s.status'),
+            );
         if ((bool) $status) {
-            $queryBuilder->andWhere($queryBuilder->expr()->eq(Configuration::FIELD_STATUS, $queryBuilder->createNamedParameter($status, Connection::PARAM_INT)));
+            $queryBuilder->andWhere($queryBuilder->expr()->eq('s.status', $queryBuilder->createNamedParameter($status, Connection::PARAM_INT)));
         }
         if ((bool) $pid) {
-            $queryBuilder->andWhere($queryBuilder->expr()->eq('pid', $queryBuilder->createNamedParameter($pid, Connection::PARAM_INT)));
-        }
-        $uids = array_map(intval(...), $queryBuilder->executeQuery()->fetchFirstColumn());
-        if ([] === $uids) {
-            return [];
+            $queryBuilder
+                ->innerJoin('s', $table, 't', $queryBuilder->expr()->eq('t.uid', $queryBuilder->quoteIdentifier('s.record_uid')))
+                ->andWhere($queryBuilder->expr()->eq('t.pid', $queryBuilder->createNamedParameter($pid, Connection::PARAM_INT)));
         }
 
-        $update = $this->connectionPool->getQueryBuilderForTable($table);
-        $update
-            ->update($table)
-            ->set(Configuration::FIELD_STATUS, null)
-            ->where($update->expr()->in('uid', $update->createNamedParameter($uids, Connection::PARAM_INT_ARRAY)))
-            ->executeStatement();
-
-        return $uids;
+        return array_map(intval(...), $queryBuilder->executeQuery()->fetchFirstColumn());
     }
 
     private function positiveUid(mixed $value): ?int

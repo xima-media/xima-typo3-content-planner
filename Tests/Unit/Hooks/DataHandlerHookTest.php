@@ -18,10 +18,9 @@ use Psr\EventDispatcher\EventDispatcherInterface;
 use TYPO3\CMS\Core\Cache\Frontend\FrontendInterface;
 use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Database\ConnectionPool;
-use Xima\XimaTypo3ContentPlanner\Configuration;
 use Xima\XimaTypo3ContentPlanner\Domain\Repository\{CommentRepository, RecordRepository};
-use Xima\XimaTypo3ContentPlanner\Hooks\{DataHandlerHook, LiveStatusWriter};
-use Xima\XimaTypo3ContentPlanner\Manager\{StatusChangeManager, StatusDefaultManager};
+use Xima\XimaTypo3ContentPlanner\Hooks\DataHandlerHook;
+use Xima\XimaTypo3ContentPlanner\Manager\StatusDefaultManager;
 use Xima\XimaTypo3ContentPlanner\Service\Notification\ContentChangeNotificationService;
 use Xima\XimaTypo3ContentPlanner\Service\RecordStateService;
 
@@ -33,34 +32,6 @@ use Xima\XimaTypo3ContentPlanner\Service\RecordStateService;
  */
 final class DataHandlerHookTest extends TestCase
 {
-    public function testRefreshesPageTreeWhenPageStatusIsChanged(): void
-    {
-        self::assertTrue(
-            $this->createHook()->shouldRefreshPageTree('pages', [Configuration::FIELD_STATUS => 2]),
-        );
-    }
-
-    public function testRefreshesPageTreeWhenPageStatusIsReset(): void
-    {
-        self::assertTrue(
-            $this->createHook()->shouldRefreshPageTree('pages', [Configuration::FIELD_STATUS => null]),
-        );
-    }
-
-    public function testDoesNotRefreshWhenStatusFieldIsAbsent(): void
-    {
-        self::assertFalse(
-            $this->createHook()->shouldRefreshPageTree('pages', ['title' => 'New title']),
-        );
-    }
-
-    public function testDoesNotRefreshForNonPageTable(): void
-    {
-        self::assertFalse(
-            $this->createHook()->shouldRefreshPageTree('tx_news_domain_model_news', [Configuration::FIELD_STATUS => 2]),
-        );
-    }
-
     public function testClearCachePostProcForwardsCoreTags(): void
     {
         $cache = $this->createMock(FrontendInterface::class);
@@ -75,13 +46,11 @@ final class DataHandlerHookTest extends TestCase
     {
         return new DataHandlerHook(
             $cache ?? $this->createMock(FrontendInterface::class),
-            $this->createMock(StatusChangeManager::class),
             $this->createMock(RecordRepository::class),
             $this->createMock(CommentRepository::class),
             $this->createMock(EventDispatcherInterface::class),
             new StatusDefaultManager($this->createMock(ConnectionPool::class), $this->createMock(FrontendInterface::class)),
             $this->createMock(ContentChangeNotificationService::class),
-            new LiveStatusWriter($this->createMock(ConnectionPool::class)),
             new Context(),
             $this->createMock(RecordStateService::class),
         );

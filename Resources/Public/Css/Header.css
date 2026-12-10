@@ -129,7 +129,7 @@
     text-decoration: none;
 }
 
-.content-planner-strip__status:hover {
+button.content-planner-strip__status:hover {
     color: var(--cp-text);
     text-decoration: underline;
 }

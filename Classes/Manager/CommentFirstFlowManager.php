@@ -17,6 +17,7 @@ use Doctrine\DBAL\Exception;
 use Xima\XimaTypo3ContentPlanner\Configuration;
 use Xima\XimaTypo3ContentPlanner\Domain\Model\Status;
 use Xima\XimaTypo3ContentPlanner\Domain\Repository\StatusRepository;
+use Xima\XimaTypo3ContentPlanner\Service\RecordStateChanger;
 use Xima\XimaTypo3ContentPlanner\Utility\PlannerUtility;
 use Xima\XimaTypo3ContentPlanner\Utility\Security\PermissionUtility;
 
@@ -38,7 +39,19 @@ final readonly class CommentFirstFlowManager
 {
     public function __construct(
         private StatusRepository $statusRepository,
+        private RecordStateChanger $recordStateChanger,
     ) {}
+
+    /**
+     * Sets the status that came with a first comment, through the same rules as every status change.
+     * Nothing to set counts as done.
+     *
+     * @throws Exception
+     */
+    public function applyStatus(string $table, int $uid, ?int $statusUid): bool
+    {
+        return null === $statusUid || $this->recordStateChanger->change($table, $uid, $statusUid);
+    }
 
     /**
      * @param array<string, mixed> $record

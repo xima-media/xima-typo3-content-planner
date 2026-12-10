@@ -275,7 +275,6 @@ class InfoGenerator
             'newCommentUri' => PermissionUtility::canCreateComment()
                 ? UrlUtility::getNewCommentUrl($table, $record['uid'])
                 : '',
-            'editUri' => UrlUtility::getContentStatusPropertiesEditUrl($table, $record['uid']),
         ]);
     }
 
@@ -322,10 +321,6 @@ class InfoGenerator
                 'newCommentUri' => PermissionUtility::canCreateComment()
                     ? UrlUtility::getNewCommentUrl($table, $record['uid'])
                     : '',
-                'editUri' => UrlUtility::getContentStatusPropertiesEditUrl(
-                    $table,
-                    $record['uid'],
-                ),
                 ...$todoCounts,
                 'todoName' => CountLabelUtility::todos($todoCounts['todoResolved'], $todoCounts['todoTotal']),
             ],
@@ -390,7 +385,6 @@ class InfoGenerator
                 'newCommentUri' => PermissionUtility::canCreateComment()
                     ? UrlUtility::getNewCommentUrl($table, $uid)
                     : '',
-                'editUri' => UrlUtility::getContentStatusPropertiesEditUrl($table, $uid),
                 ...$todoCounts,
                 'todoName' => CountLabelUtility::todos($todoCounts['todoResolved'], $todoCounts['todoTotal']),
             ],

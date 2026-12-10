@@ -341,14 +341,6 @@ class CommentEditorController extends ActionController
             ],
         ];
 
-        // CP-27 (#326): comment-first flow - status and comment are written in the same
-        // process_datamap() call, so DataHandlerHook applies the normal status-change
-        // machinery (StatusChangeManager, auto-assignment, StatusChangeEvent) to $table/$id
-        // exactly as it would for a standalone status change.
-        if (null !== $statusUidResult) {
-            $data[$table][$id] = [Configuration::FIELD_STATUS => $statusUidResult];
-        }
-
         // DataHandler is inherently a per-operation, stateful object, never a shared service -
         // creating it via makeInstance() here (rather than injecting it) is the correct TYPO3
         // pattern, not a DI shortcut (see PlannerService::addCommentsToRecord()).
@@ -364,6 +356,13 @@ class CommentEditorController extends ActionController
         $resolvedUid = $dataHandler->substNEWwithIDs[$newId] ?? null;
         if (null === $resolvedUid) {
             return new JsonResponse(['error' => 'Failed to save comment'], 500);
+        }
+
+        // CP-27 (#326): comment-first flow. The comment is stored first, then the status changes
+        // through the same rules (permissions, auto-assignment, StatusChangeEvent) as a standalone
+        // status change. A rejected status leaves the comment, which the editor can resend.
+        if (!$this->commentFirstFlowManager->applyStatus($table, $id, $statusUidResult)) {
+            return new JsonResponse(['error' => 'Failed to change status'], 403);
         }
 
         return $this->renderSavedComment((int) $resolvedUid, $table, $id, $listRef);

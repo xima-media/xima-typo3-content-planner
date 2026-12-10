@@ -230,8 +230,6 @@ class SysFileMetadataRepository
                 'sys_file.name as title',
                 'sys_file.identifier',
                 'sys_file.uid as file_uid',
-                'sys_file_metadata.'.Configuration::FIELD_STATUS,
-                'sys_file_metadata.'.Configuration::FIELD_ASSIGNEE,
                 'sys_file_metadata.'.Configuration::FIELD_COMMENTS,
             )
             ->from(self::TABLE)

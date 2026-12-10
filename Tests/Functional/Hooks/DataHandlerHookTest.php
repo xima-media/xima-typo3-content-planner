@@ -21,10 +21,10 @@ use TYPO3\CMS\Core\DataHandling\DataHandler;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use Xima\XimaTypo3ContentPlanner\Configuration;
 use Xima\XimaTypo3ContentPlanner\Domain\Model\WatchSource;
-use Xima\XimaTypo3ContentPlanner\Domain\Repository\{CommentRepository, RecordRepository};
+use Xima\XimaTypo3ContentPlanner\Domain\Repository\{CommentRepository, RecordRepository, RecordStateRepository};
 use Xima\XimaTypo3ContentPlanner\Event\{CommentCreatedEvent, CommentResolvedEvent};
-use Xima\XimaTypo3ContentPlanner\Hooks\{DataHandlerHook, LiveStatusWriter};
-use Xima\XimaTypo3ContentPlanner\Manager\{StatusChangeManager, StatusDefaultManager};
+use Xima\XimaTypo3ContentPlanner\Hooks\DataHandlerHook;
+use Xima\XimaTypo3ContentPlanner\Manager\StatusDefaultManager;
 use Xima\XimaTypo3ContentPlanner\Service\Notification\ContentChangeNotificationService;
 use Xima\XimaTypo3ContentPlanner\Service\{RecordStateService, WatcherService};
 use Xima\XimaTypo3ContentPlanner\Tests\Functional\AbstractFunctionalTestCase;
@@ -544,11 +544,7 @@ final class DataHandlerHookTest extends AbstractFunctionalTestCase
 
     private function statusOfPage(int $uid): ?int
     {
-        $value = $this->getConnectionPool()->getConnectionForTable('pages')
-            ->select([Configuration::FIELD_STATUS], 'pages', ['uid' => $uid])
-            ->fetchOne();
-
-        return null === $value || 0 === (int) $value ? null : (int) $value;
+        return $this->get(RecordStateRepository::class)->find('pages', $uid)?->status;
     }
 
     /**
@@ -566,13 +562,11 @@ final class DataHandlerHookTest extends AbstractFunctionalTestCase
     {
         return new DataHandlerHook(
             $this->createMock(FrontendInterface::class),
-            $this->get(StatusChangeManager::class),
             $this->get(RecordRepository::class),
             $this->get(CommentRepository::class),
             $this->get(EventDispatcherInterface::class),
             $this->get(StatusDefaultManager::class),
             $this->get(ContentChangeNotificationService::class),
-            $this->get(LiveStatusWriter::class),
             $this->get(Context::class),
             $this->get(RecordStateService::class),
         );
@@ -582,13 +576,11 @@ final class DataHandlerHookTest extends AbstractFunctionalTestCase
     {
         return new DataHandlerHook(
             $this->createMock(FrontendInterface::class),
-            $this->get(StatusChangeManager::class),
             $this->get(RecordRepository::class),
             $this->get(CommentRepository::class),
             $dispatcher,
             $this->get(StatusDefaultManager::class),
             $this->get(ContentChangeNotificationService::class),
-            $this->get(LiveStatusWriter::class),
             $this->get(Context::class),
             $this->get(RecordStateService::class),
         );

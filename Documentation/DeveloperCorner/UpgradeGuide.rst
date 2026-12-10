@@ -20,14 +20,30 @@ Status and assignee move into a record state table
 --------------------------------------------------
 
 Status and assignee are stored in the new table
-``tx_ximatypo3contentplanner_record_state``, one row per planned record. The old columns on
-``pages``, ``tt_content``, ``sys_file_metadata`` and the folder table stay in place for now and
-are still written, but the page tree, the records module, the status counts, the page tree facets,
-``RecordRepository::findByUid()`` and ``findByPid()`` and the readers of files and folders
-(``SysFileMetadataRepository``, ``FolderStatusRepository``) already read the state table. They
-return status and assignee as integers, ``0`` for none, and ``findByPid()`` only lists records that
-have a status row. ``SysFileMetadataRepository::updateStatus()`` is removed, use
-``RecordStateService::write()``. The old columns are removed in the last 3.0 step.
+``tx_ximatypo3contentplanner_record_state``, one row per planned record, and nowhere else. The
+fields ``tx_ximatypo3contentplanner_status`` and ``tx_ximatypo3contentplanner_assignee`` are removed
+from the TCA of pages, content elements, files, folders and every table registered through
+``ExtensionUtility::addContentPlannerTabToTCA()``, which now only adds the comments field. The form
+has no "Content Planner" tab anymore and the DataHandler does not know the two fields. A datamap that
+contains them is ignored, so an integration that set a status or assignee through the DataHandler
+has to call ``PlannerUtility::updateStatusForRecord()`` or
+``Xima\XimaTypo3ContentPlanner\Service\RecordStateService::write()`` instead. The columns stay in
+``ext_tables.sql`` for the upgrade wizard below and are no longer written. The page tree, the records
+module, the status counts, the page tree facets, ``RecordRepository::findByUid()`` and ``findByPid()``
+and the readers of files and folders (``SysFileMetadataRepository``, ``FolderStatusRepository``)
+read the state table. They return status and assignee as integers, ``0`` for none, and
+``findByPid()`` only lists records that have a status row. Removed:
+``SysFileMetadataRepository::updateStatus()``, ``RecordRepository::updateStatusByUid()``,
+``RecordStateService::sync()`` and ``mirror()``, ``LiveStatusWriter``,
+``AssignmentHistoryRepository`` (the record modal reads who assigned a record and when from the
+state table), ``StatusRegistry::getStatus()`` and ``getAssignableUsers()`` and
+``UrlUtility::getContentStatusPropertiesEditUrl()``, together with the "Edit properties" links,
+which led to the removed form tab. ``RecordStateService::write()`` skips records that do not exist
+and tables that are not registered.
+
+A status or assignee that was changed in a workspace applied to the live record before and still does.
+Undeleting a record does not bring its status back: the state row is removed when the record is
+deleted, like its comments.
 
 After updating, run the database schema update, then the upgrade wizard once::
 
@@ -37,19 +53,20 @@ After updating, run the database schema update, then the upgrade wizard once::
 The wizard copies status and assignee of every record that has one, including hidden records.
 Records marked as deleted and workspace versions are skipped, the live record carries the state.
 Pages, content elements, files and folders are copied even if their support is switched off in
-the extension configuration. It can be run again at any time: rows that already exist are not
-touched. ``typo3 upgrade:list`` shows the wizard, it is also available in the Admin Tools upgrade
+the extension configuration. Rows that already exist are not touched. The wizard is not repeatable, because
+a record whose status and assignee were both cleared afterwards has no state row and a second run
+would copy the old column values back. ``typo3 upgrade:list`` shows the wizard, it is also available in the Admin Tools upgrade
 module. Copied rows carry the last change of the record as their time and no user.
 
-Write status and assignee through ``PlannerUtility::updateStatusForRecord()`` or
-``Xima\XimaTypo3ContentPlanner\Service\RecordStateService``, not with your own SQL on the old
-columns, otherwise the state table falls out of step.
+Run the wizard before you apply database changes that remove unused columns. Tables registered by
+other extensions lose their two columns with the TCA, a schema update that removes them before the
+wizard ran drops the status and assignee of those records.
 
 The record modal changes status and assignee through ``RecordStateChanger::change()`` instead of
 the DataHandler. The new AJAX route ``ximatypo3contentplanner_state`` (``StateController``) does the
 same for other callers. Both check what the DataHandler checked for a record update (the table in the
 modify list, the edit permission on the page, language access and edit lock), but no longer the
-field right on the status and assignee fields, which leave the TCA in a later 3.0 step. The
+field right on the status and assignee fields, which no longer exist as TCA fields. The
 permissions of the extension (change, unset, assign) apply as before, and an assignee has to be a user
 who may be assigned.
 

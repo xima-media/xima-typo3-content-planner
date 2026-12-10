@@ -40,21 +40,6 @@
                 </button>
             </li>
         </f:if>
-        <f:if condition="{editLink}">
-            <li><hr class="dropdown-divider"></li>
-            <li>
-                <be:link.editRecord
-                    uid="{data.uid}"
-                    table="{table}"
-                    fields="tx_ximatypo3contentplanner_status,tx_ximatypo3contentplanner_assignee,tx_ximatypo3contentplanner_comments"
-                    returnUrl="{returnUrl}"
-                    class="dropdown-item"
-                >
-                    <core:icon identifier="actions-flag-edit" size="small" alternativeMarkupIdentifier="inline"/>
-                    <f:translate key="header.editStatus" extensionName="xima_typo3_content_planner"/>
-                </be:link.editRecord>
-            </li>
-        </f:if>
     </ul>
 </div>
 </html>

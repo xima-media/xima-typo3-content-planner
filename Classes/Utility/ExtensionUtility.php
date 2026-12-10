@@ -35,54 +35,6 @@ class ExtensionUtility
         ExtensionManagementUtility::addTCAcolumns(
             $table,
             [
-                Configuration::FIELD_STATUS => [
-                    'label' => 'LLL:EXT:'.Configuration::EXT_KEY.
-                        '/Resources/Private/Language/locallang_db.xlf:pages.tx_ximatypo3contentplanner_status',
-                    'description' => 'LLL:EXT:'.Configuration::EXT_KEY.
-                        '/Resources/Private/Language/locallang_db.xlf:pages.tx_ximatypo3contentplanner_status.description',
-                    'config' => [
-                        'items' => [
-                            [
-                                'label' => 'LLL:EXT:'.Configuration::EXT_KEY.
-                                    '/Resources/Private/Language/locallang_db.xlf:pages.tx_ximatypo3contentplanner_status.empty',
-                                'value' => null,
-                            ],
-                        ],
-                        'itemsProcFunc' => 'Xima\XimaTypo3ContentPlanner\Utility\Data\StatusRegistry->getStatus',
-                        'type' => 'select',
-                        'renderType' => 'selectSingle',
-                        'resetSelection' => true,
-                        'fieldWizard' => [
-                            'selectIcons' => [
-                                'disabled' => false,
-                            ],
-                        ],
-                        'nullable' => true,
-                    ],
-                ],
-                Configuration::FIELD_ASSIGNEE => [
-                    'exclude' => 1,
-                    'label' => 'LLL:EXT:'.Configuration::EXT_KEY.
-                        '/Resources/Private/Language/locallang_db.xlf:pages.tx_ximatypo3contentplanner_assignee',
-                    'description' => 'LLL:EXT:'.Configuration::EXT_KEY.
-                        '/Resources/Private/Language/locallang_db.xlf:pages.tx_ximatypo3contentplanner_assignee.description',
-                    'config' => [
-                        'type' => 'select',
-                        'renderType' => 'selectSingle',
-                        'items' => [
-                            [
-                                'label' => 'LLL:EXT:'.Configuration::EXT_KEY.
-                                    '/Resources/Private/Language/locallang_db.xlf:pages.tx_ximatypo3contentplanner_assignee.empty',
-                                'value' => null,
-                            ],
-                        ],
-                        'itemsProcFunc' => 'Xima\XimaTypo3ContentPlanner\Utility\Data\StatusRegistry->getAssignableUsers',
-                        'resetSelection' => true,
-                        'minitems' => 0,
-                        'maxitems' => 1,
-                        'nullable' => true,
-                    ],
-                ],
                 Configuration::FIELD_COMMENTS => [
                     'label' => 'LLL:EXT:'.Configuration::EXT_KEY.
                         '/Resources/Private/Language/locallang_db.xlf:pages.tx_ximatypo3contentplanner_comments',
@@ -100,15 +52,6 @@ class ExtensionUtility
                     ],
                 ],
             ],
-        );
-
-        $GLOBALS['TCA'][$table]['palettes']['tx_ximatypo3contentplanner'] = [
-            'showitem' => 'tx_ximatypo3contentplanner_status,tx_ximatypo3contentplanner_assignee',
-        ];
-
-        ExtensionManagementUtility::addToAllTCAtypes(
-            $table,
-            '--div--;Content Planner,--palette--;;tx_ximatypo3contentplanner',
         );
     }
 

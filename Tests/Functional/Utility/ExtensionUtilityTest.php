@@ -198,25 +198,15 @@ final class ExtensionUtilityTest extends AbstractFunctionalTestCase
     }
 
     #[Test]
-    public function addContentPlannerTabToTcaAddsColumnsAndPalette(): void
+    public function addContentPlannerTabToTcaAddsTheCommentsFieldOnly(): void
     {
-        $GLOBALS['TCA']['tt_content']['palettes']['tx_ximatypo3contentplanner'] = null;
+        unset($GLOBALS['TCA']['tt_content']['columns'][Configuration::FIELD_COMMENTS]);
 
         ExtensionUtility::addContentPlannerTabToTCA('tt_content');
 
-        self::assertArrayHasKey(Configuration::FIELD_STATUS, $GLOBALS['TCA']['tt_content']['columns']);
-        self::assertArrayHasKey(Configuration::FIELD_ASSIGNEE, $GLOBALS['TCA']['tt_content']['columns']);
         self::assertArrayHasKey(Configuration::FIELD_COMMENTS, $GLOBALS['TCA']['tt_content']['columns']);
-        self::assertArrayHasKey('tx_ximatypo3contentplanner', $GLOBALS['TCA']['tt_content']['palettes']);
-    }
-
-    #[Test]
-    public function addContentPlannerTabToTcaSaysWhatAChangeTriggers(): void
-    {
-        ExtensionUtility::addContentPlannerTabToTCA('tt_content');
-
-        foreach ([Configuration::FIELD_STATUS, Configuration::FIELD_ASSIGNEE] as $field) {
-            self::assertStringEndsWith(Configuration::FIELD_STATUS === $field ? 'tx_ximatypo3contentplanner_status.description' : 'tx_ximatypo3contentplanner_assignee.description', (string) ($GLOBALS['TCA']['tt_content']['columns'][$field]['description'] ?? ''));
-        }
+        self::assertArrayNotHasKey(Configuration::FIELD_STATUS, $GLOBALS['TCA']['tt_content']['columns']);
+        self::assertArrayNotHasKey(Configuration::FIELD_ASSIGNEE, $GLOBALS['TCA']['tt_content']['columns']);
+        self::assertArrayNotHasKey('tx_ximatypo3contentplanner', $GLOBALS['TCA']['tt_content']['palettes'] ?? []);
     }
 }

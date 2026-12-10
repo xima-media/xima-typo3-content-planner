@@ -18,7 +18,7 @@ use TYPO3\CMS\Core\EventDispatcher\EventDispatcher;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
 use Xima\XimaTypo3ContentPlanner\Configuration;
 use Xima\XimaTypo3ContentPlanner\Domain\Model\{WatchMode, WatchSource};
-use Xima\XimaTypo3ContentPlanner\Domain\Repository\{CommentRepository, RecordRepository, WatcherRepository};
+use Xima\XimaTypo3ContentPlanner\Domain\Repository\{CommentRepository, RecordRepository, RecordStateRepository, WatcherRepository};
 use Xima\XimaTypo3ContentPlanner\Event\{AssigneeChangedEvent, StatusChangeEvent};
 use Xima\XimaTypo3ContentPlanner\Manager\{ContentPlannerFieldAuthorizer, StatusChangeManager};
 use Xima\XimaTypo3ContentPlanner\Service\RecordStateService;
@@ -477,9 +477,8 @@ final class StatusChangeManagerTest extends AbstractFunctionalTestCase
         $fields = $this->subject->processContentPlannerFields($fields, 'pages', 2);
         $this->subject->applyStatusChangeSideEffects('pages', 2, $fields);
 
-        $connection = $this->getConnectionPool()->getConnectionForTable('tt_content');
-        self::assertNull($connection->select(['tx_ximatypo3contentplanner_status'], 'tt_content', ['uid' => 1])->fetchOne());
-        self::assertNull($connection->select(['tx_ximatypo3contentplanner_status'], 'tt_content', ['uid' => 2])->fetchOne());
+        self::assertNull($this->get(RecordStateRepository::class)->find('tt_content', 1)?->status);
+        self::assertNull($this->get(RecordStateRepository::class)->find('tt_content', 2)?->status);
     }
 
     #[Test]

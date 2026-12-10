@@ -182,11 +182,9 @@ class StatusItemProvider extends AbstractProvider
 
         // A folder only has edit/comment URLs once its record exists (it has been assigned a status before)
         if (!$this->isFolder || $this->effectiveIdentifier > 0) {
-            $attributes['data-uri'] = UrlUtility::getContentStatusPropertiesEditUrl($this->effectiveTable, $this->effectiveIdentifier, false);
             $attributes['data-new-comment-uri'] = PermissionUtility::canCreateComment()
                 ? UrlUtility::getNewCommentUrl($this->effectiveTable, $this->effectiveIdentifier)
                 : '';
-            $attributes['data-edit-uri'] = UrlUtility::getContentStatusPropertiesEditUrl($this->effectiveTable, $this->effectiveIdentifier);
         }
 
         // Add current assignee for assignee modal

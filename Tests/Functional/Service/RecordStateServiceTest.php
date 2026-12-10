@@ -14,7 +14,6 @@ declare(strict_types=1);
 namespace Xima\XimaTypo3ContentPlanner\Tests\Functional\Service;
 
 use PHPUnit\Framework\Attributes\Test;
-use Xima\XimaTypo3ContentPlanner\Configuration;
 use Xima\XimaTypo3ContentPlanner\Domain\Model\Dto\RecordState;
 use Xima\XimaTypo3ContentPlanner\Domain\Repository\RecordStateRepository;
 use Xima\XimaTypo3ContentPlanner\Service\RecordStateService;
@@ -28,7 +27,6 @@ use Xima\XimaTypo3ContentPlanner\Tests\Functional\AbstractFunctionalTestCase;
  */
 final class RecordStateServiceTest extends AbstractFunctionalTestCase
 {
-    protected bool $migrateLegacyStateAfterImport = false;
     private RecordStateService $subject;
     private RecordStateRepository $states;
 
@@ -44,12 +42,10 @@ final class RecordStateServiceTest extends AbstractFunctionalTestCase
     }
 
     #[Test]
-    public function writeStoresStatusAndAssigneeInColumnsAndStateRow(): void
+    public function writeStoresStatusAndAssigneeInTheStateRow(): void
     {
         $this->subject->write('pages', 1, 2, 7);
 
-        self::assertSame(2, $this->column('pages', 1, Configuration::FIELD_STATUS));
-        self::assertSame(7, $this->column('pages', 1, Configuration::FIELD_ASSIGNEE));
         $state = $this->states->find('pages', 1);
         self::assertNotNull($state);
         self::assertSame(2, $state->status);
@@ -113,6 +109,14 @@ final class RecordStateServiceTest extends AbstractFunctionalTestCase
     }
 
     #[Test]
+    public function writeForARecordThatDoesNotExistStoresNothing(): void
+    {
+        $this->subject->write('pages', 999, 2);
+
+        self::assertNull($this->states->find('pages', 999));
+    }
+
+    #[Test]
     public function writeCoversHiddenRecords(): void
     {
         $this->subject->write('pages', 4, 2);
@@ -121,41 +125,13 @@ final class RecordStateServiceTest extends AbstractFunctionalTestCase
     }
 
     #[Test]
-    public function mirrorTakesOverTheColumnsTheDataHandlerWrote(): void
-    {
-        $this->subject->mirror('pages', 2, [Configuration::FIELD_STATUS => 1]);
-
-        $state = $this->states->find('pages', 2);
-        self::assertNotNull($state);
-        self::assertSame(1, $state->status);
-        self::assertSame(5, $state->assignee);
-    }
-
-    #[Test]
-    public function syncRestoresTheRowOfARecordThatHasStatusInItsColumns(): void
-    {
-        $this->subject->sync('pages', 2);
-
-        $state = $this->states->find('pages', 2);
-        self::assertSame(1, $state?->status);
-    }
-
-    #[Test]
     public function writeToATableThatIsNotRegisteredKeepsTheStateRow(): void
     {
         $this->states->save(new RecordState('tx_unregistered', 1, 2));
 
-        $this->subject->sync('tx_unregistered', 1);
+        $this->subject->write('tx_unregistered', 1, 3);
 
-        self::assertNotNull($this->states->find('tx_unregistered', 1));
-    }
-
-    #[Test]
-    public function mirrorIgnoresWritesWithoutStatusOrAssignee(): void
-    {
-        $this->subject->mirror('pages', 2, ['title' => 'New']);
-
-        self::assertNull($this->states->find('pages', 2));
+        self::assertSame(2, $this->states->find('tx_unregistered', 1)?->status);
     }
 
     #[Test]
@@ -164,7 +140,7 @@ final class RecordStateServiceTest extends AbstractFunctionalTestCase
         $this->subject->clearStatus('tt_content');
 
         foreach ([1, 2] as $uid) {
-            self::assertNull($this->column('tt_content', $uid, Configuration::FIELD_STATUS));
+            self::assertNull($this->states->find('tt_content', $uid)?->status);
         }
     }
 
@@ -176,9 +152,8 @@ final class RecordStateServiceTest extends AbstractFunctionalTestCase
 
         $this->subject->clearStatus('pages', status: 2);
 
-        self::assertNull($this->column('pages', 4, Configuration::FIELD_STATUS));
-        self::assertNull($this->column('pages', 5, Configuration::FIELD_STATUS));
         self::assertNull($this->states->find('pages', 4)?->status);
+        self::assertNull($this->states->find('pages', 5)?->status);
     }
 
     #[Test]
@@ -186,9 +161,9 @@ final class RecordStateServiceTest extends AbstractFunctionalTestCase
     {
         $this->subject->clearStatus('tt_content', pid: 2);
 
-        self::assertNull($this->column('tt_content', 1, Configuration::FIELD_STATUS));
-        self::assertNull($this->column('tt_content', 2, Configuration::FIELD_STATUS));
-        self::assertSame(1, $this->column('pages', 2, Configuration::FIELD_STATUS));
+        self::assertNull($this->states->find('tt_content', 1)?->status);
+        self::assertNull($this->states->find('tt_content', 2)?->status);
+        self::assertSame(1, $this->states->find('pages', 2)?->status);
     }
 
     #[Test]
@@ -196,8 +171,8 @@ final class RecordStateServiceTest extends AbstractFunctionalTestCase
     {
         $this->subject->clearStatus('tt_content', status: 1);
 
-        self::assertNull($this->column('tt_content', 1, Configuration::FIELD_STATUS));
-        self::assertSame(2, $this->column('tt_content', 2, Configuration::FIELD_STATUS));
+        self::assertNull($this->states->find('tt_content', 1)?->status);
+        self::assertSame(2, $this->states->find('tt_content', 2)?->status);
     }
 
     #[Test]
@@ -231,14 +206,5 @@ final class RecordStateServiceTest extends AbstractFunctionalTestCase
         $this->subject->forget('pages', 2);
 
         self::assertNull($this->states->find('pages', 2));
-    }
-
-    private function column(string $table, int $uid, string $field): ?int
-    {
-        $value = $this->getConnectionPool()->getConnectionForTable($table)
-            ->select([$field], $table, ['uid' => $uid])
-            ->fetchOne();
-
-        return false === $value || null === $value ? null : (int) $value;
     }
 }

@@ -14,7 +14,7 @@ Guidance for coding agents working in this repository.
 
 - `Classes/Domain/`: models (Status, BackendUser, DTOs such as StatusItem, CommentItem, HistoryItem) and repositories
 - `Classes/Controller/`, `Classes/Manager/`: backend controllers and business logic (StatusChangeManager, StatusSelectionManager)
-- `Classes/Service/`: services by concern (ContentModifier, SelectionBuilder, Header, FileList). Status and assignee are written only through `RecordStateService`, which keeps the record state table and the legacy columns in step. The backend UI changes them through `RecordStateChanger` (permissions, reset and auto-assignment rules, events), via `StateController` or the record modal
+- `Classes/Service/`: services by concern (ContentModifier, SelectionBuilder, Header, FileList). Status and assignee live only in the record state table and are written only through `RecordStateService` (the legacy columns stay in `ext_tables.sql` for `RecordStateUpgradeWizard`, nothing reads or writes them). They are not TCA fields, the DataHandler ignores them. The backend UI changes them through `RecordStateChanger` (permissions, reset and auto-assignment rules, events), via `StateController` or the record modal
 - `Classes/EventListener/`, `Classes/Hooks/`, `Classes/Middleware/`: integration into the TYPO3 backend
 - `Classes/Upgrade/`: upgrade wizards (`RecordStateUpgradeWizard` copies status and assignee into the record state table)
 - `Classes/Event/`: PSR-14 events (StatusChangeEvent, PrepareStatusSelectionEvent, CommentCreatedEvent, CommentResolvedEvent)
@@ -90,7 +90,7 @@ ddev composer cgl analyze           # composer-dependency-analyser
 
 Comments are threaded through `parent_uid`. Reply-to-reply is flattened to one level in `DataHandlerHook::flattenNestedReply()`, and deleting a root comment deletes its replies. In Fluid, `{comment.replies}` resolves through `getReplies()`, not the public property.
 
-To add status tracking to another record type, add the TCA tab and register the table:
+To add status tracking to another record type, add the TCA comments column and register the table:
 
 ```php
 // Configuration/TCA/Overrides/tx_news_domain_model_news.php

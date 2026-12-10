@@ -674,18 +674,14 @@ Workspaces
 
 A status and an assignee are not content of a workspace version: in a workspace, every change of either
 applies to the live record, which is also the record the header, the lists and the record modal read.
-`LiveStatusWriter <https://github.com/xima-media/xima-typo3-content-planner/blob/main/Classes/Hooks/LiveStatusWriter.php>`__
-takes both fields out of a workspace save before the DataHandler processes it and writes them to
-the live record afterwards, through a DataHandler that runs as the same user in the live workspace.
-A version of the record that already exists gets the same value, so the page tree, which reads the
-workspace overlay, never shows an outdated status.
-The status change events and their notifications therefore fire for the live record, when the change
-is made. The Content Planner fields in the form are read-only in a workspace, the record modal and
-the header write the status.
+The state table is keyed by the live record, so `RecordStateChanger` resolves a version to its live
+record before it writes. The status change events and their notifications therefore fire for the
+live record, when the change is made. The record modal and the header write the status, the form
+has no status and assignee field.
 
-`AssigneeChangedEvent` and `CommentCreatedEvent` (and `StatusChangeEvent` for a save outside a workspace) are dispatched from inside
-`DataHandlerHook`, which runs on every save - including a save into a workspace, i.e. on
-creating/editing a versioned draft record. None of them are gated on that draft later being
+`CommentCreatedEvent` is dispatched from inside `DataHandlerHook`, which runs on every save - including a save into
+a workspace, i.e. on creating/editing a versioned draft record. `AssigneeChangedEvent` and `StatusChangeEvent` are
+dispatched by `RecordStateChanger`, when the status or assignee is changed. None of them are gated on that draft later being
 published. Notifications for planner events on versioned records therefore fire **on save, not
 on publish**, and this remains the deliberate, permanent behavior for these three event types -
 see :ref:`Content change notifications <content-change-notifications>` above for the one

@@ -116,7 +116,6 @@ class RecordModal {
    * @param {string|number} context.uid
    * @param {string} [context.commentsUrl] override for the comments AJAX endpoint
    * @param {string} [context.assigneeUrl] override for the assignee AJAX endpoint
-   * @param {string|false} [context.editUri]
    * @param {string|number|false} [context.currentAssignee]
    * @param {string|null} [context.scrollToCommentUid]
    * @param {boolean} [context.showResolvedComments]
@@ -362,19 +361,6 @@ class RecordModal {
 
   buildFooterButtons() {
     const buttons = []
-
-    if (this.context.editUri) {
-      buttons.push({
-        text: TYPO3.lang?.['button.modal.footer.edit'] || 'Edit record',
-        name: 'edit',
-        icon: 'actions-flag-edit',
-        btnClass: 'btn-default',
-        trigger: (event, modal) => {
-          modal.hideModal()
-          setTimeout(() => window.location.href = this.context.editUri, 100)
-        }
-      })
-    }
 
     buttons.push({
       text: TYPO3.lang?.['button.modal.footer.close'] || 'Close',

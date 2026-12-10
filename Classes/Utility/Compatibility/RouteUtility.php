@@ -69,15 +69,6 @@ class RouteUtility
     }
 
     /**
-     * Check if a route identifier is relevant for generating return URLs.
-     * Accepts both old and new identifiers for the record list module.
-     */
-    public static function isReturnUrlRelevantRoute(string $route): bool
-    {
-        return in_array($route, ['web_layout', 'web_list', 'records', 'record_edit', 'media_management'], true);
-    }
-
-    /**
      * Check if a route identifier matches the file list module.
      * The identifier is 'media_management' in both TYPO3 13 and 14.
      */

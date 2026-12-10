@@ -288,8 +288,6 @@ class FolderStatusRepository
                 'pid' => 0,
                 'storage_uid' => $parsed['storageUid'],
                 'folder_identifier' => $parsed['path'],
-                Configuration::FIELD_STATUS => $status,
-                Configuration::FIELD_ASSIGNEE => $assignee,
                 Configuration::FIELD_COMMENTS => 0,
                 'tstamp' => $now,
                 'crdate' => $now,
@@ -302,7 +300,7 @@ class FolderStatusRepository
         // cache backend's row, not this method's.
         $uid = (int) $queryBuilder->getConnection()->lastInsertId();
 
-        $this->recordStateService->sync(self::TABLE, $uid);
+        $this->recordStateService->write(self::TABLE, $uid, $status, $assignee);
         $this->invalidateCacheForStorage($parsed['storageUid']);
 
         return $uid;
@@ -323,19 +321,14 @@ class FolderStatusRepository
         $queryBuilder = $this->connectionPool->getQueryBuilderForTable(self::TABLE);
         $queryBuilder
             ->update(self::TABLE)
-            ->set(Configuration::FIELD_STATUS, $status)
             ->set('tstamp', $this->context->getPropertyFromAspect('date', 'timestamp'))
             ->where(
                 $queryBuilder->expr()->eq('uid', $queryBuilder->createNamedParameter($uid, Connection::PARAM_INT)),
             );
 
-        if (false !== $assignee) {
-            $queryBuilder->set(Configuration::FIELD_ASSIGNEE, $assignee);
-        }
-
         $queryBuilder->executeStatement();
 
-        $this->recordStateService->sync(self::TABLE, $uid);
+        $this->recordStateService->write(self::TABLE, $uid, $status, $assignee);
         if (null !== $storageUid) {
             $this->invalidateCacheForStorage($storageUid);
         }

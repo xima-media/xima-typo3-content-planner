@@ -27,21 +27,13 @@
 >
     <f:if condition="{statusOptions.statuses}">
         <f:then>
-            <f:variable name="stripReturnUrl" value="{f:be.uri(route: 'web_layout', parameters: '{\'id\': pid}')}"/>
-            <f:render partial="StatusMenu" arguments="{status: status, statusOptions: statusOptions, table: table, data: data, showIcon: true, iconSize: 'small', nameClass: 'content-planner-strip__name', toggleClass: 'content-planner-strip__status', editLink: 0, returnUrl: stripReturnUrl}"/>
+            <f:render partial="StatusMenu" arguments="{status: status, statusOptions: statusOptions, table: table, data: data, showIcon: true, iconSize: 'small', nameClass: 'content-planner-strip__name', toggleClass: 'content-planner-strip__status'}"/>
         </f:then>
         <f:else>
-        <be:link.editRecord
-            uid="{data.uid}"
-            table="{table}"
-            fields="tx_ximatypo3contentplanner_status,tx_ximatypo3contentplanner_assignee,tx_ximatypo3contentplanner_comments"
-            returnUrl="{f:be.uri(route: 'web_layout', parameters: '{\'id\': pid}')}"
-            title="{f:translate(key: 'header.editStatus', extensionName: 'xima_typo3_content_planner')}"
-            class="content-planner-strip__status"
-        >
+        <span class="content-planner-strip__status">
             <core:icon identifier="{status.icon}" size="small" alternativeMarkupIdentifier="inline"/>
             <strong class="content-planner-strip__name" title="{status.title}">{status.title}</strong>
-        </be:link.editRecord>
+        </span>
         </f:else>
     </f:if>
 
@@ -60,7 +52,6 @@
                 data-table="{table}"
                 data-id="{data.uid}"
                 data-new-comment-uri="{comments.newCommentUri}"
-                data-edit-uri="{comments.editUri}"
             >
                 <core:icon identifier="content-planner-checkbox" size="small" alternativeMarkupIdentifier="inline"/>
                 <span class="badge content-planner-strip__count" data-status="{f:if(condition: comments.todoOpen, then: 'pending', else: 'resolved')}" aria-hidden="true">{comments.todoResolved}/{comments.todoTotal}</span>
@@ -78,7 +69,6 @@
                 data-table="{table}"
                 data-id="{data.uid}"
                 data-new-comment-uri="{comments.newCommentUri}"
-                data-edit-uri="{comments.editUri}"
             >
                 <core:icon identifier="content-planner-message-circle" size="small" alternativeMarkupIdentifier="inline"/>
                 <span class="badge content-planner-strip__count" data-status="none" aria-hidden="true">{comments.count}</span>
@@ -126,18 +116,6 @@
             <core:icon identifier="content-planner-dots" size="small" alternativeMarkupIdentifier="inline"/>
         </button>
         <ul class="dropdown-menu dropdown-menu-end">
-            <li>
-                <be:link.editRecord
-                    uid="{data.uid}"
-                    table="{table}"
-                    fields="tx_ximatypo3contentplanner_status,tx_ximatypo3contentplanner_assignee,tx_ximatypo3contentplanner_comments"
-                    returnUrl="{f:be.uri(route: 'web_layout', parameters: '{\'id\': pid}')}"
-                    class="dropdown-item"
-                >
-                    <core:icon identifier="actions-flag-edit" size="small" alternativeMarkupIdentifier="inline"/>
-                    <f:translate key="header.editStatus" extensionName="xima_typo3_content_planner"/>
-                </be:link.editRecord>
-            </li>
             <f:if condition="{comments.todoTotal}">
                 <li>
                     <button
@@ -149,7 +127,6 @@
                         data-table="{table}"
                         data-id="{data.uid}"
                         data-new-comment-uri="{comments.newCommentUri}"
-                        data-edit-uri="{comments.editUri}"
                     >
                         <core:icon identifier="content-planner-checkbox" size="small" alternativeMarkupIdentifier="inline"/>
                         {comments.todoName}
@@ -166,7 +143,6 @@
                     data-table="{table}"
                     data-id="{data.uid}"
                     data-new-comment-uri="{comments.newCommentUri}"
-                    data-edit-uri="{comments.editUri}"
                 >
                     <core:icon identifier="content-planner-message-circle" size="small" alternativeMarkupIdentifier="inline"/>
                     {comments.name}

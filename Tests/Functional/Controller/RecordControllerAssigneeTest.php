@@ -223,8 +223,8 @@ final class RecordControllerAssigneeTest extends AbstractFunctionalTestCase
     {
         $this->loginBackendUser(1);
         $this->setUpBackendRequest();
+        $this->importCSVDataSet(__DIR__.'/../Fixtures/record_state_assignments.csv');
         $this->importCSVDataSet(__DIR__.'/Fixtures/pages.csv');
-        $this->importCSVDataSet(__DIR__.'/../Domain/Repository/Fixtures/sys_history_assignments.csv');
 
         $response = $this->createController()->assigneeSelectionAction(
             $this->createRequest(['table' => 'pages', 'uid' => 1, 'currentAssignee' => 1]),

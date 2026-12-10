@@ -19,7 +19,7 @@ By default the Content Planner supports the status functionality only for pages.
 
 Follow the steps below to extend the Content Planner to support additional records, e.g. *news* or *tt_content* records:
 
-1. Extend the additional record TCA (e.g. for news records):
+1. Extend the additional record TCA (e.g. for news records). This adds the comments field:
 
 ..  code-block:: php
     :caption: Configuration/TCA/Overrides/tx_news_domain_model_news.php
@@ -27,20 +27,19 @@ Follow the steps below to extend the Content Planner to support additional recor
     \Xima\XimaTypo3ContentPlanner\Utility\ExtensionUtility::addContentPlannerTabToTCA('tx_news_domain_model_news');
 
 
-2. Extend the necessary database fields:
+2. Extend the necessary database field:
 
 ..  code-block:: sql
     :caption: ext_tables.sql
 
     CREATE TABLE tx_news_domain_model_news
     (
-        tx_ximatypo3contentplanner_status   int(11) DEFAULT NULL,
-        tx_ximatypo3contentplanner_assignee int(11) DEFAULT NULL,
         tx_ximatypo3contentplanner_comments int(11) unsigned default '0' not null,
     );
 
 ..  note::
-    As of TYPO3 v13, the database fields are generated automatically, so you no longer need to define them yourself: `Feature: #101553 - Auto-create DB fields from TCA columns <https://docs.typo3.org/permalink/changelog:feature-101553-1691166389>`_
+    As of TYPO3 v13, the database field is generated automatically, so you no longer need to define it yourself: `Feature: #101553 - Auto-create DB fields from TCA columns <https://docs.typo3.org/permalink/changelog:feature-101553-1691166389>`_
+    Status and assignee are stored in the record state table, the record needs no columns for them.
 
 3. Register the additional record:
 

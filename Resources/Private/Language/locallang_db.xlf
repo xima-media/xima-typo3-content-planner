@@ -3,29 +3,8 @@
 	<file source-language="en" datatype="plaintext" original="messages">
 		<header/>
 		<body>
-			<trans-unit id="pages.tx_ximatypo3contentplanner_status">
-				<source>Status</source>
-			</trans-unit>
-			<trans-unit id="pages.tx_ximatypo3contentplanner_status.empty">
-				<source>No status</source>
-			</trans-unit>
-			<trans-unit id="pages.tx_ximatypo3contentplanner_status.description">
-				<source>Changing the status here notifies everyone watching this record.</source>
-			</trans-unit>
-			<trans-unit id="pages.tx_ximatypo3contentplanner_assignee.description">
-				<source>Only users with Content Planner access are offered. A former assignee stays visible until changed. A change notifies the new assignee.</source>
-			</trans-unit>
-			<trans-unit id="pages.tx_ximatypo3contentplanner_assignee.unavailable">
-				<source>not assignable anymore</source>
-			</trans-unit>
 			<trans-unit id="pages.tx_ximatypo3contentplanner_comments">
 				<source>Comments</source>
-			</trans-unit>
-			<trans-unit id="pages.tx_ximatypo3contentplanner_assignee">
-				<source>Assignee</source>
-			</trans-unit>
-			<trans-unit id="pages.tx_ximatypo3contentplanner_assignee.empty">
-				<source>Unassigned</source>
 			</trans-unit>
 			<trans-unit id="tx_ximatypo3contentplanner_comment.content">
 				<source>Content</source>

@@ -19,7 +19,7 @@ use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Database\Query\QueryBuilder;
 use TYPO3\CMS\Install\Attribute\UpgradeWizard;
-use TYPO3\CMS\Install\Updates\{DatabaseUpdatedPrerequisite, RepeatableInterface, UpgradeWizardInterface};
+use TYPO3\CMS\Install\Updates\{DatabaseUpdatedPrerequisite, UpgradeWizardInterface};
 use Xima\XimaTypo3ContentPlanner\Configuration;
 use Xima\XimaTypo3ContentPlanner\Utility\Data\RecordRestrictionUtility;
 use Xima\XimaTypo3ContentPlanner\Utility\ExtensionUtility;
@@ -35,15 +35,16 @@ use function sprintf;
  * RecordStateUpgradeWizard.
  *
  * Copies status and assignee from the legacy columns into the record state table. Rows that
- * already exist are left alone (RecordStateService keeps them current since 3.0), so the wizard
- * can run any number of times. The stamps of copied rows are the best known values: the last
+ * already exist are left alone (RecordStateService keeps them current since 3.0). The wizard is
+ * not repeatable: the legacy columns are never written again, so a second run would copy back
+ * values that were cleared since. The stamps of copied rows are the best known values: the last
  * change of the record and no user.
  *
  * @author Konrad Michalik <hej@konradmichalik.dev>
  * @license GPL-2.0-or-later
  */
 #[UpgradeWizard('xima_typo3_content_planner_recordState')]
-final readonly class RecordStateUpgradeWizard implements UpgradeWizardInterface, RepeatableInterface
+final readonly class RecordStateUpgradeWizard implements UpgradeWizardInterface
 {
     private const BUILT_IN_TABLES = ['pages', 'tt_content', 'sys_file_metadata', Configuration::TABLE_FOLDER];
 
@@ -187,8 +188,8 @@ final readonly class RecordStateUpgradeWizard implements UpgradeWizardInterface,
     /**
      * The built-in tables are always migrated, also while their feature is switched off: the old
      * columns go away later, and a feature enabled afterwards must not start without its state.
-     * Their columns come from ext_tables.sql. Tables registered by other extensions get them
-     * through the TCA tab.
+     * Their columns come from ext_tables.sql. Tables registered by other extensions had them from
+     * the TCA tab of earlier versions, so they are migrated while the database still holds the columns.
      *
      * @return list<string>
      */
@@ -196,10 +197,28 @@ final readonly class RecordStateUpgradeWizard implements UpgradeWizardInterface,
     {
         $registered = array_filter(
             ExtensionUtility::getRecordTables(),
-            static fn (string $table): bool => !in_array($table, self::BUILT_IN_TABLES, true)
-                && isset($GLOBALS['TCA'][$table]['columns'][Configuration::FIELD_STATUS], $GLOBALS['TCA'][$table]['columns'][Configuration::FIELD_ASSIGNEE]),
+            fn (string $table): bool => !in_array($table, self::BUILT_IN_TABLES, true)
+                && $this->hasLegacyColumns($table),
         );
 
         return [...self::BUILT_IN_TABLES, ...array_values($registered)];
+    }
+
+    /**
+     * @throws Exception
+     */
+    private function hasLegacyColumns(string $table): bool
+    {
+        if ('' === $table) {
+            return false;
+        }
+
+        $schema = $this->connectionPool->getConnectionForTable($table)->createSchemaManager();
+        if (!$schema->tableExists($table)) {
+            return false;
+        }
+        $definition = $schema->introspectTableByUnquotedName($table);
+
+        return $definition->hasColumn(Configuration::FIELD_STATUS) && $definition->hasColumn(Configuration::FIELD_ASSIGNEE);
     }
 }

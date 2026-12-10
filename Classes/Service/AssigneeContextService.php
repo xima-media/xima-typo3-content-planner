@@ -14,7 +14,7 @@ declare(strict_types=1);
 namespace Xima\XimaTypo3ContentPlanner\Service;
 
 use Doctrine\DBAL\Exception;
-use Xima\XimaTypo3ContentPlanner\Domain\Repository\{AssignmentHistoryRepository, BackendUserRepository};
+use Xima\XimaTypo3ContentPlanner\Domain\Repository\{BackendUserRepository, RecordStateRepository};
 use Xima\XimaTypo3ContentPlanner\Utility\Data\ContentUtility;
 
 use function is_array;
@@ -23,7 +23,7 @@ use function is_array;
  * AssigneeContextService.
  *
  * Describes a record's current assignee for the assignee tab of the record modal: who it is and,
- * when the history knows it, since when and by whom the assignment was made.
+ * when the state knows it, since when and by whom the assignment was made.
  *
  * @author Konrad Michalik <hej@konradmichalik.dev>
  * @license GPL-2.0-or-later
@@ -32,7 +32,7 @@ class AssigneeContextService
 {
     public function __construct(
         private readonly BackendUserRepository $backendUserRepository,
-        private readonly AssignmentHistoryRepository $assignmentHistoryRepository,
+        private readonly RecordStateRepository $recordStateRepository,
     ) {}
 
     /**
@@ -51,14 +51,15 @@ class AssigneeContextService
             return null;
         }
 
-        $assignment = $this->assignmentHistoryRepository->findLatest($table, $uid, $assignee);
-        $author = null === $assignment ? false : $this->backendUserRepository->findByUid($assignment['userUid']);
+        $state = $this->recordStateRepository->find($table, $uid);
+        $assignment = null !== $state && $state->assignee === $assignee && $state->assignedAt > 0 ? $state : null;
+        $author = null === $assignment || $assignment->assignedBy <= 0 ? false : $this->backendUserRepository->findByUid($assignment->assignedBy);
 
         return [
             'uid' => $assignee,
             'name' => ContentUtility::generateDisplayName($user),
             'shortName' => ContentUtility::generateShortDisplayName($user),
-            'since' => $assignment['timestamp'] ?? null,
+            'since' => $assignment?->assignedAt,
             'by' => is_array($author) ? ContentUtility::generateDisplayName($author) : '',
         ];
     }

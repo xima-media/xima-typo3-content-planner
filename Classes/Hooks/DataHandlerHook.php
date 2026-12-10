@@ -27,7 +27,7 @@ use TYPO3\CMS\Core\Utility\{GeneralUtility, MathUtility};
 use Xima\XimaTypo3ContentPlanner\Configuration;
 use Xima\XimaTypo3ContentPlanner\Domain\Repository\{CommentRepository, RecordRepository};
 use Xima\XimaTypo3ContentPlanner\Event\{CommentCreatedEvent, CommentResolvedEvent};
-use Xima\XimaTypo3ContentPlanner\Manager\{StatusChangeManager, StatusDefaultManager};
+use Xima\XimaTypo3ContentPlanner\Manager\StatusDefaultManager;
 use Xima\XimaTypo3ContentPlanner\Service\Notification\ContentChangeNotificationService;
 use Xima\XimaTypo3ContentPlanner\Service\RecordStateService;
 use Xima\XimaTypo3ContentPlanner\Utility\ExtensionUtility;
@@ -35,7 +35,6 @@ use Xima\XimaTypo3ContentPlanner\Utility\Security\{CommentCreationGuard, Permiss
 
 use function array_key_exists;
 use function is_array;
-use function is_int;
 use function is_string;
 use function strlen;
 
@@ -51,13 +50,11 @@ final readonly class DataHandlerHook // @phpstan-ignore complexity.classLike (al
 
     public function __construct(
         private FrontendInterface $cache,
-        private StatusChangeManager $statusChangeManager,
         private RecordRepository $recordRepository,
         private CommentRepository $commentRepository,
         private EventDispatcherInterface $eventDispatcher,
         private StatusDefaultManager $statusDefaultManager,
         private ContentChangeNotificationService $contentChangeNotificationService,
-        private LiveStatusWriter $liveStatusWriter,
         private Context $context,
         private RecordStateService $recordStateService,
     ) {}
@@ -90,14 +87,6 @@ final readonly class DataHandlerHook // @phpstan-ignore complexity.classLike (al
         // Keyed on the field instead of the registered tables, so a table without registration is covered too.
         if (isset($GLOBALS['TCA'][$table]['columns'][Configuration::FIELD_COMMENTS])) {
             $incomingFieldArray = $this->dropForeignInlineComments($incomingFieldArray, $table, $id, $dataHandler);
-        }
-
-        if (!MathUtility::canBeInterpretedAsInteger($id)) {
-            return;
-        }
-
-        if (ExtensionUtility::isRegisteredRecordTable($table)) {
-            $incomingFieldArray = $this->statusChangeManager->processContentPlannerFields($incomingFieldArray, $table, (int) $id);
         }
     }
 
@@ -132,12 +121,6 @@ final readonly class DataHandlerHook // @phpstan-ignore complexity.classLike (al
     {
         $this->notifyContentChangeOnPublish($command, $table, $id, $value);
 
-        if ('undelete' === $command && MathUtility::canBeInterpretedAsInteger($id)) {
-            $this->recordStateService->sync($table, (int) $id);
-
-            return;
-        }
-
         if ('delete' !== $command || !MathUtility::canBeInterpretedAsInteger($id)) {
             return;
         }
@@ -163,23 +146,6 @@ final readonly class DataHandlerHook // @phpstan-ignore complexity.classLike (al
     }
 
     /**
-     * Hook: processDatamap_beforeStart.
-     */
-    public function processDatamap_beforeStart(DataHandler $dataHandler): void
-    {
-        $this->liveStatusWriter->defer($dataHandler);
-    }
-
-    /**
-     * Hook: processDatamap_afterAllOperations. Writes the statuses {@see LiveStatusWriter} took
-     * out of a workspace save to the live records.
-     */
-    public function processDatamap_afterAllOperations(DataHandler $dataHandler): void
-    {
-        $this->liveStatusWriter->apply();
-    }
-
-    /**
      * Hook: processDatamap_afterDatabaseOperations.
      *
      * @param string               $status
@@ -200,37 +166,7 @@ final readonly class DataHandlerHook // @phpstan-ignore complexity.classLike (al
             $this->statusDefaultManager->enforceUniqueDefaultAfterSave($id, $fieldArray, $dataHandler);
         }
 
-        // Only reached for records the core has authorized, and $fieldArray holds just the fields it changed. In a workspace the core
-        // passes the id of the versioned record, while the side effects were collected under the live id.
-        if ('update' === $status && MathUtility::canBeInterpretedAsInteger($id) && ExtensionUtility::isRegisteredRecordTable($table)) {
-            $liveUid = BackendUtility::getLiveVersionIdOfRecord($table, (int) $id) ?? (int) $id;
-            $this->recordStateService->mirror($table, $liveUid, $fieldArray);
-            $this->statusChangeManager->applyStatusChangeSideEffects($table, $liveUid, $fieldArray);
-        }
-
-        if ('new' === $status && ExtensionUtility::isRegisteredRecordTable($table)) {
-            $newUid = $dataHandler->substNEWwithIDs[$id] ?? null;
-            if (is_int($newUid)) {
-                $this->recordStateService->mirror($table, $newUid, $fieldArray);
-            }
-        }
-
-        if ($this->shouldRefreshPageTree($table, $fieldArray)) {
-            BackendUtility::setUpdateSignal('updatePageTree');
-        }
-
         $this->notifyContentChangeOnLiveSave($status, $table, $id, $fieldArray, $dataHandler);
-    }
-
-    /**
-     * The page tree node color is derived from the content planner status field, but the core does
-     * not treat this custom field as tree-relevant — so a FormEngine save would not refresh the tree.
-     *
-     * @param array<string, mixed> $fieldArray
-     */
-    public function shouldRefreshPageTree(string $table, array $fieldArray): bool
-    {
-        return 'pages' === $table && array_key_exists(Configuration::FIELD_STATUS, $fieldArray);
     }
 
     /**
@@ -279,7 +215,7 @@ final readonly class DataHandlerHook // @phpstan-ignore complexity.classLike (al
      * Fields that count as an actual content change.
      *
      * Two kinds of write reach this hook without an editor having changed any content:
-     * the content planner's own status/assignee/comment bookkeeping, which already has
+     * the content planner's own comment bookkeeping, which already has
      * dedicated notifications and would otherwise produce a second one for the same action,
      * and pure housekeeping such as a drag in the page module, which only moves a record.
      *
@@ -290,8 +226,6 @@ final readonly class DataHandlerHook // @phpstan-ignore complexity.classLike (al
     private function contentFieldsOf(array $fieldArray): array
     {
         $ignored = [
-            Configuration::FIELD_STATUS,
-            Configuration::FIELD_ASSIGNEE,
             Configuration::FIELD_COMMENTS,
             'sorting',
             'tstamp',

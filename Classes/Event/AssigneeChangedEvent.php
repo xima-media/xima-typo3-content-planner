@@ -16,14 +16,9 @@ namespace Xima\XimaTypo3ContentPlanner\Event;
 /**
  * AssigneeChangedEvent.
  *
- * Dispatched from {@see \Xima\XimaTypo3ContentPlanner\Manager\StatusChangeManager::processContentPlannerFields()}
- * whenever the assignee field actually changes, including as a side effect of auto-assignment
+ * Dispatched from {@see \Xima\XimaTypo3ContentPlanner\Service\RecordStateChanger::change()}
+ * whenever the assignee actually changes, including as a side effect of auto-assignment
  * ({@see \Xima\XimaTypo3ContentPlanner\Utility\ExtensionUtility} feature `autoAssignment`).
- *
- * Only dispatched when the incoming field array touches the assignee field at all - a request
- * that never sets the status field is not processed by `processContentPlannerFields()` in the
- * first place (see its early return), so a pure assignee-only edit unrelated to any status
- * change still emits nothing. That pre-existing gap is out of scope for this event.
  *
  * @author Konrad Michalik <hej@konradmichalik.dev>
  * @license GPL-2.0-or-later

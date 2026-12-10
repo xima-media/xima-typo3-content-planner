@@ -62,7 +62,7 @@ final readonly class DrawBackendHeaderListener
             return;
         }
 
-        $content = $this->headerInfoGenerator->generateStatusHeader(HeaderMode::WEB_LAYOUT, $pageInfo, 'pages');
+        $content = $this->headerInfoGenerator->generateStatusHeader(HeaderMode::WEB_LAYOUT, null, 'pages', $id);
         if (!$content) {
             return;
         }

@@ -188,7 +188,6 @@ final readonly class ChipTrioButtonBuilder
                 'data-id' => (string) $uid,
                 'data-table' => $table,
                 'data-new-comment-uri' => PermissionUtility::canCreateComment() ? UrlUtility::getNewCommentUrl($table, $uid) : '',
-                'data-edit-uri' => UrlUtility::getContentStatusPropertiesEditUrl($table, $uid),
                 'data-content-planner-comments' => '1',
                 'data-force-ajax-url' => '1',
             ]);

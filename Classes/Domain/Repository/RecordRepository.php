@@ -356,29 +356,6 @@ class RecordRepository
     }
 
     /**
-     * Raw-SQL write of the legacy status and assignee columns, bypassing the DataHandler.
-     * Only {@see \Xima\XimaTypo3ContentPlanner\Service\RecordStateService::write()} may call it,
-     * so the state table stays in step.
-     *
-     * @internal
-     */
-    public function updateStatusByUid(string $table, int $uid, ?int $status, int|bool|null $assignee = false): void
-    {
-        $queryBuilder = $this->connectionPool->getQueryBuilderForTable($table);
-        $queryBuilder
-            ->update($table)
-            ->set(Configuration::FIELD_STATUS, $status)
-            ->where(
-                $queryBuilder->expr()->eq('uid', $queryBuilder->createNamedParameter($uid, Connection::PARAM_INT)),
-            );
-
-        if (false !== $assignee) {
-            $queryBuilder->set(Configuration::FIELD_ASSIGNEE, $assignee);
-        }
-        $queryBuilder->executeStatement();
-    }
-
-    /**
      * @throws Exception
      */
     public function updateCommentsRelationByRecord(string $table, int $uid): void
