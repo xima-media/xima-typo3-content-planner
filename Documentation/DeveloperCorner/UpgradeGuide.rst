@@ -45,6 +45,14 @@ Write status and assignee through ``PlannerUtility::updateStatusForRecord()`` or
 ``Xima\XimaTypo3ContentPlanner\Service\RecordStateService``, not with your own SQL on the old
 columns, otherwise the state table falls out of step.
 
+The record modal changes status and assignee through ``RecordStateChanger::change()`` instead of
+the DataHandler. The new AJAX route ``ximatypo3contentplanner_state`` (``StateController``) does the
+same for other callers. Both check what the DataHandler checked for a record update (the table in the
+modify list, the edit permission on the page, language access and edit lock), but no longer the
+field right on the status and assignee fields, which leave the TCA in a later 3.0 step. The
+permissions of the extension (change, unset, assign) apply as before, and an assignee has to be a user
+who may be assigned.
+
 Page tree without XCLASS
 ------------------------
 

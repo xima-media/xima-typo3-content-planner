@@ -29,6 +29,11 @@ return [
         'methods' => ['POST'],
         'target' => Xima\XimaTypo3ContentPlanner\Controller\RecordModalController::class.'::statusAction',
     ],
+    'ximatypo3contentplanner_state' => [
+        'path' => '/content-planner/state',
+        'methods' => ['POST'],
+        'target' => Xima\XimaTypo3ContentPlanner\Controller\StateController::class.'::changeAction',
+    ],
     'ximatypo3contentplanner_assignees' => [
         'path' => '/content-planner/assignees',
         'target' => Xima\XimaTypo3ContentPlanner\Controller\RecordController::class.'::assigneeSelectionAction',
