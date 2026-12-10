@@ -53,6 +53,7 @@ class AssigneeSelect {
     const ctx = {
       modal,
       listbox,
+      container,
       options: Array.from(listbox.querySelectorAll('[data-assignee-option]')),
       search: scope.querySelector('[data-assignee-search]'),
       emptyState: scope.querySelector('[data-assignee-empty]'),
@@ -81,7 +82,7 @@ class AssigneeSelect {
     scope.querySelectorAll('[data-action-assignee]').forEach(item => {
       item.addEventListener('click', event => {
         event.preventDefault()
-        this.changeAssignee(item.dataset.url, item.hasAttribute('data-action-assignee-unset'), modal)
+        this.changeAssignee(ctx, item.dataset.assignee, modal)
       })
     })
   }
@@ -237,16 +238,18 @@ class AssigneeSelect {
     }
     ctx.state.activeIndex = ctx.options.indexOf(option)
     this.updateActiveDescendant(ctx)
-    if ('true' === option.getAttribute('aria-current') || !option.dataset.assigneeUrl) {
+    if ('true' === option.getAttribute('aria-current')) {
       return
     }
-    this.changeAssignee(option.dataset.assigneeUrl, '0' === option.dataset.assigneeUid, ctx.modal, option)
+    this.changeAssignee(ctx, option.dataset.assigneeUid, ctx.modal, option)
   }
 
-  changeAssignee(url, unset = false, modal = null, option = null) {
-    if (!url) {
+  changeAssignee(ctx, assignee, modal = null, option = null) {
+    const {table, uid} = ctx.container?.dataset ?? {}
+    if (!table || !uid || !/^\d+$/.test(String(assignee))) {
       return
     }
+    const unset = '0' === String(assignee)
 
     // The pending CSS only suppresses pointer events, so a keyboard user could still confirm
     // a second assignment while the first request was in flight. Guard the request itself and
@@ -259,7 +262,7 @@ class AssigneeSelect {
 
     OptimisticUpdate.run({
       apply: () => this.applyOptimistically(option, modal),
-      request: () => new AjaxRequest(url).get().then(result => {
+      request: () => new AjaxRequest(TYPO3.settings.ajaxUrls.ximatypo3contentplanner_state).post({table, uid, assignee}).then(result => {
         if (!result.response.ok) {
           throw new Error('Content Planner: assignee change request failed')
         }

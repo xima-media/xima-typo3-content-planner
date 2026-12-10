@@ -185,11 +185,9 @@ final class RecordControllerAssigneeTest extends AbstractFunctionalTestCase
 
         // The restriction is the point of this test, so assert it rather than just that a
         // listbox came back: the user may pick themselves, but every other entry must be
-        // inert - no action URL to follow and marked disabled for assistive technology.
-        self::assertMatchesRegularExpression(
-            '/data-assignee-uid="5"[^>]*data-assignee-url="[^"]+"/',
-            $payload['result'],
-        );
+        // inert: marked disabled for assistive technology.
+        self::assertMatchesRegularExpression('/data-assignee-uid="5"[^>]*>/', $payload['result']);
+        self::assertDoesNotMatchRegularExpression('/data-assignee-uid="5"[^>]*aria-disabled/', $payload['result']);
         preg_match_all('/data-assignee-uid="(\d+)"[^>]*>/', $payload['result'], $matches, \PREG_SET_ORDER);
         self::assertGreaterThan(1, count($matches), 'Expected other backend users to be listed as well.');
 
@@ -200,7 +198,6 @@ final class RecordControllerAssigneeTest extends AbstractFunctionalTestCase
                 continue;
             }
 
-            self::assertStringNotContainsString('data-assignee-url="', $match[0]);
             self::assertStringContainsString('aria-disabled="true"', $match[0]);
         }
     }

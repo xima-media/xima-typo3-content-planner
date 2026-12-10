@@ -201,15 +201,14 @@ class RecordController extends ActionController
             'Default/Assignees.html',
             [
                 'recordId' => $recordId,
+                'table' => $recordTable,
                 'assignees' => $assignees,
                 'assignee' => [
                     'current' => $currentAssignee,
-                    'assignToCurrentUser' => $permissions['canAssignSelf'] && InfoGenerator::checkAssignToCurrentUser($record)
-                        ? UrlUtility::assignToUser($recordTable, $record['uid'])
-                        : false,
-                    'unassign' => InfoGenerator::canUnassignRecord($record) && InfoGenerator::checkUnassign($record)
-                        ? UrlUtility::assignToUser($recordTable, $record['uid'], null, true)
-                        : null,
+                    'assignToUserId' => $permissions['canAssignSelf'] && InfoGenerator::checkAssignToCurrentUser($record)
+                        ? (PermissionUtility::getCurrentUserId() ?? 0)
+                        : 0,
+                    'unassign' => InfoGenerator::canUnassignRecord($record) && InfoGenerator::checkUnassign($record),
                 ],
                 'currentInfo' => $this->assigneeContextService->describe($recordTable, $recordId, $currentAssignee),
                 'canChangeAssignee' => $permissions['canChangeAssignee'],
@@ -334,9 +333,7 @@ class RecordController extends ActionController
             $assignee['uid'] = $assigneeUid;
             $assignee['name'] = ContentUtility::generateDisplayName($assignee);
             $assignee['isCurrent'] = $assigneeUid === $currentAssignee;
-            $assignee['url'] = $this->canAssignToUser($assigneeUid, $currentUserId, $currentAssignee, $permissions)
-                ? UrlUtility::assignToUser($table, $recordId, $assigneeUid)
-                : '';
+            $assignee['canAssign'] = $this->canAssignToUser($assigneeUid, $currentUserId, $currentAssignee, $permissions);
         }
 
         usort($assignees, static fn ($a, $b) => ((int) $b['uid'] === $currentAssignee) <=> ((int) $a['uid'] === $currentAssignee));

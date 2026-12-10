@@ -63,6 +63,23 @@ final class ListSelectionServiceTest extends AbstractFunctionalTestCase
     }
 
     #[Test]
+    public function statusEntriesCarryTheRecordForTheStateEndpointInsteadOfALink(): void
+    {
+        $status = new Status(uid: 1, title: 'Draft', icon: 'flag', color: 'blue', isDefault: false);
+
+        $entry = (string) current($this->subject->addStatusItemToSelection([], $status, null, 'pages', 7));
+        $reset = (string) $this->subject->addStatusResetItemToSelection([], 'pages', 7)['reset'];
+
+        self::assertStringContainsString('data-content-planner-status-change="true"', $entry);
+        self::assertStringContainsString('data-content-planner-table="pages"', $entry);
+        self::assertStringContainsString('data-content-planner-uid="7"', $entry);
+        self::assertStringContainsString('data-content-planner-status="1"', $entry);
+        self::assertStringNotContainsString('tce_db', $entry);
+        self::assertStringContainsString('data-content-planner-status-reset="true"', $reset);
+        self::assertStringContainsString('data-content-planner-status="0"', $reset);
+    }
+
+    #[Test]
     public function generateSelectionReturnsEntriesForPageWithStatus(): void
     {
         $result = $this->subject->generateSelection('pages', 1);

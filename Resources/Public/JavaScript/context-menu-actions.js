@@ -57,14 +57,10 @@ class ContextMenuActions {
    * iframe and lost scroll position, open panels and form state on every status change.
    */
   static changeStatus(table, uid, status, folderStatusUrl, statusMeta) {
-    let url;
-
-    // For folders, use the custom folder status endpoint
-    if (folderStatusUrl) {
-      url = folderStatusUrl + "&status=" + (status || "0");
-    } else {
-      url = top.TYPO3.settings.RecordCommit.moduleUrl + "&data[" + table + "][" + uid + "][tx_ximatypo3contentplanner_status]=" + status;
-    }
+    // Folders have their own endpoint, records post to the state endpoint
+    const send = folderStatusUrl
+      ? () => new AjaxRequest(folderStatusUrl + "&status=" + (status || "0")).get()
+      : () => new AjaxRequest(TYPO3.settings.ajaxUrls.ximatypo3contentplanner_state).post({table, uid, status: status || 0});
 
     const isReset = status === "" || status === "0";
     const messageKey = isReset ? "status.reset" : "status.changed";
@@ -74,7 +70,7 @@ class ContextMenuActions {
       // request roll back over the result of a newer one.
       scope: table + ":" + uid,
       apply: () => ContextMenuActions.applyStatusOptimistically(table, uid, isReset, statusMeta),
-      request: () => new AjaxRequest(url).get().then(result => {
+      request: () => send().then(result => {
         if (!result.response.ok) {
           throw new Error("Content Planner: status change request failed");
         }

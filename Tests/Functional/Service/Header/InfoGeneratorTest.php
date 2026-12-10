@@ -114,10 +114,13 @@ final class InfoGeneratorTest extends AbstractFunctionalTestCase
         self::assertStringContainsString('content-planner-status-menu__toggle', $result);
         self::assertStringContainsString('data-bs-toggle="dropdown"', $result);
         self::assertStringContainsString('Status: In Progress, change', $result);
-        // The current status is marked, the others and "Remove status" link to the change.
+        // The current status is marked, the others and "Remove status" post the change to the state endpoint.
         self::assertStringContainsString('aria-current="true"', $result);
         self::assertStringContainsString('Remove status', $result);
-        self::assertStringContainsString('record/commit', $result);
+        self::assertStringContainsString('data-content-planner-table="pages"', $result);
+        self::assertStringContainsString('data-content-planner-uid="1"', $result);
+        self::assertStringContainsString('data-content-planner-status-reset="true"', $result);
+        self::assertStringNotContainsString('record/commit', $result);
     }
 
     #[Test]

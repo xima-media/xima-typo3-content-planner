@@ -16,7 +16,6 @@ namespace Xima\XimaTypo3ContentPlanner\Utility\Routing;
 use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Backend\Routing\Exception\RouteNotFoundException;
 use TYPO3\CMS\Backend\Routing\{RouteResult, UriBuilder};
-use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Http\NormalizedParams;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -177,37 +176,5 @@ class UrlUtility
         }
 
         return (string) GeneralUtility::makeInstance(UriBuilder::class)->buildUriFromRoute('ximatypo3contentplanner_share', $params);
-    }
-
-    /**
-     * @throws RouteNotFoundException
-     */
-    public static function assignToUser(string $table, int $uid, int|string|null $userId = null, bool $unassign = false): string
-    {
-        /** @var ServerRequestInterface $request */
-        $request = $GLOBALS['TYPO3_REQUEST'];
-        $uriBuilder = GeneralUtility::makeInstance(UriBuilder::class);
-
-        if (null === $userId) {
-            /** @var BackendUserAuthentication $backendUser */
-            $backendUser = $GLOBALS['BE_USER'];
-            $userId = $backendUser->user['uid'];
-            if (0 === $userId) {
-                return '';
-            }
-        }
-
-        if ($unassign) {
-            $userId = '';
-        }
-
-        /** @var NormalizedParams $normalizedParams */
-        $normalizedParams = $request->getAttribute('normalizedParams');
-        $params = [
-            'data' => [$table => [$uid => [Configuration::FIELD_ASSIGNEE => $userId]]],
-            'redirect' => $normalizedParams->getRequestUri(),
-        ];
-
-        return (string) $uriBuilder->buildUriFromRoute('tce_db', $params);
     }
 }

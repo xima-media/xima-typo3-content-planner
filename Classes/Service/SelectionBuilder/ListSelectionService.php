@@ -26,6 +26,7 @@ use Xima\XimaTypo3ContentPlanner\Utility\Rendering\IconUtility;
 use Xima\XimaTypo3ContentPlanner\Utility\Routing\UrlUtility;
 use Xima\XimaTypo3ContentPlanner\Utility\Security\PermissionUtility;
 
+use function implode;
 use function sprintf;
 
 /**
@@ -108,8 +109,6 @@ class ListSelectionService extends AbstractSelectionService implements Selection
      * @param array<string, mixed>|bool|null $record
      *
      * @return array<string|int, mixed>
-     *
-     * @throws RouteNotFoundException
      */
     public function addStatusItemToSelection(array $selectionEntriesToAdd, Status $status, Status|int|null $currentStatus = null, ?string $table = null, array|int|null $uid = null, array|bool|null $record = null): array
     {
@@ -118,12 +117,12 @@ class ListSelectionService extends AbstractSelectionService implements Selection
         }
 
         $icon = $this->iconFactory->getIcon($status->getColoredIcon(), IconUtility::getDefaultIconSize())->render();
-        $href = $this->buildUriForStatusChange($table, $uid, $status)->__toString();
+        $attributes = $this->renderAttributes($this->statusChangeAttributes($table, $uid, $status));
         $title = htmlspecialchars($status->getTitle(), \ENT_QUOTES | \ENT_HTML5, 'UTF-8');
 
         $selectionEntriesToAdd[(string) $status->getUid()] = sprintf(
-            '<li><a class="dropdown-item" href="%s" data-content-planner-status-change="true">%s %s</a></li>',
-            $href,
+            '<li><button type="button" class="dropdown-item" %s>%s %s</button></li>',
+            $attributes,
             $icon,
             $title,
         );
@@ -149,18 +148,16 @@ class ListSelectionService extends AbstractSelectionService implements Selection
      * @param array<string, mixed>|bool|null $record
      *
      * @return array<string, mixed>
-     *
-     * @throws RouteNotFoundException
      */
     public function addStatusResetItemToSelection(array $selectionEntriesToAdd, ?string $table = null, array|int|null $uid = null, array|bool|null $record = null): array
     {
         $icon = $this->iconFactory->getIcon('content-planner-x', IconUtility::getDefaultIconSize())->render('inline');
-        $href = $this->buildUriForStatusChange($table, $uid, null)->__toString();
+        $attributes = $this->renderAttributes($this->statusChangeAttributes($table, $uid, null));
         $title = htmlspecialchars($this->getLanguageService()->sL('LLL:EXT:xima_typo3_content_planner/Resources/Private/Language/locallang_be.xlf:reset'), \ENT_QUOTES | \ENT_HTML5, 'UTF-8');
 
         $selectionEntriesToAdd['reset'] = sprintf(
-            '<li><a class="dropdown-item" href="%s" data-content-planner-status-change="true" data-content-planner-status-reset="true">%s %s</a></li>',
-            $href,
+            '<li><button type="button" class="dropdown-item" %s>%s %s</button></li>',
+            $attributes,
             $icon,
             $title,
         );
@@ -408,7 +405,6 @@ class ListSelectionService extends AbstractSelectionService implements Selection
         $configuration = [
             'idField' => 'uid',
             'tableName' => $table,
-            'field' => Configuration::FIELD_STATUS,
             'status' => $statusUid,
         ];
 
@@ -419,5 +415,18 @@ class ListSelectionService extends AbstractSelectionService implements Selection
             $this->iconFactory->getIcon($iconIdentifier, IconUtility::getDefaultIconSize())->render(),
             htmlspecialchars($label, \ENT_QUOTES | \ENT_HTML5, 'UTF-8'),
         );
+    }
+
+    /**
+     * @param array<string, string> $attributes
+     */
+    private function renderAttributes(array $attributes): string
+    {
+        $rendered = [];
+        foreach ($attributes as $name => $value) {
+            $rendered[] = $name.'="'.htmlspecialchars($value, \ENT_QUOTES | \ENT_HTML5, 'UTF-8').'"';
+        }
+
+        return implode(' ', $rendered);
     }
 }

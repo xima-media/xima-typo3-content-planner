@@ -13,18 +13,15 @@ declare(strict_types=1);
 
 namespace Xima\XimaTypo3ContentPlanner\Service\Header;
 
-use TYPO3\CMS\Backend\Routing\Exception\RouteNotFoundException;
 use Xima\XimaTypo3ContentPlanner\Domain\Repository\StatusRepository;
-use Xima\XimaTypo3ContentPlanner\Service\SelectionBuilder\SelectionUriBuilder;
 use Xima\XimaTypo3ContentPlanner\Utility\Security\PermissionUtility;
 
 /**
  * StatusOptionsBuilder.
  *
  * The statuses a record can be switched to from the status of the banner or the content element
- * strip: every status the user may set, the current one marked, and the link that removes the
- * status. The links are the ones the doc header dropdown uses ({@see SelectionUriBuilder}), so
- * both change a status the same way.
+ * strip: every status the user may set, the current one marked, and whether the status can be
+ * removed. The menu posts the change like the doc header dropdown does (record-list-status.js).
  *
  * @author Konrad Michalik <hej@konradmichalik.dev>
  * @license GPL-2.0-or-later
@@ -33,18 +30,15 @@ class StatusOptionsBuilder
 {
     public function __construct(
         private readonly StatusRepository $statusRepository,
-        private readonly SelectionUriBuilder $selectionUriBuilder,
     ) {}
 
     /**
-     * @return array{statuses: list<array{uid: int, title: string, icon: string, current: bool, url: string}>, resetUrl: string|null}
-     *
-     * @throws RouteNotFoundException
+     * @return array{statuses: list<array{uid: int, title: string, icon: string, current: bool}>, canReset: bool}
      */
-    public function build(string $table, int $uid, int $currentStatusUid): array
+    public function build(int $currentStatusUid): array
     {
         if (!PermissionUtility::canChangeStatus()) {
-            return ['statuses' => [], 'resetUrl' => null];
+            return ['statuses' => [], 'canReset' => false];
         }
 
         $statuses = [];
@@ -58,15 +52,12 @@ class StatusOptionsBuilder
                 'title' => $status->getTitle(),
                 'icon' => $status->getColoredIcon(),
                 'current' => $status->getUid() === $currentStatusUid,
-                'url' => (string) $this->selectionUriBuilder->buildUriForStatusChange($table, $uid, $status),
             ];
         }
 
         return [
             'statuses' => $statuses,
-            'resetUrl' => $currentStatusUid > 0 && PermissionUtility::canUnsetStatus()
-                ? (string) $this->selectionUriBuilder->buildUriForStatusChange($table, $uid, null)
-                : null,
+            'canReset' => $currentStatusUid > 0 && PermissionUtility::canUnsetStatus(),
         ];
     }
 }

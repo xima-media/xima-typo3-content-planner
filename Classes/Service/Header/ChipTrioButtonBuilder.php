@@ -60,6 +60,9 @@ final readonly class ChipTrioButtonBuilder
             return;
         }
 
+        // The items post their change through this module, whichever display mode renders the header
+        $this->pageRenderer->loadJavaScriptModule(Configuration::JAVASCRIPT_MODULE_PREFIX.'record-list-status.js');
+
         $isChipMode = !ExtensionUtility::isBannerDisplayModeEnabled();
         [$label, $title] = $this->resolveDropdownTexts($status, $isChipMode);
 

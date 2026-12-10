@@ -70,8 +70,6 @@ class DropDownSelectionService extends AbstractSelectionService implements Selec
      * @param array<string, mixed>|bool|null $record
      *
      * @return array<string|int, mixed>
-     *
-     * @throws RouteNotFoundException
      */
     public function addStatusItemToSelection(array $selectionEntriesToAdd, Status $status, Status|int|null $currentStatus = null, ?string $table = null, array|int|null $uid = null, array|bool|null $record = null): array
     {
@@ -81,8 +79,8 @@ class DropDownSelectionService extends AbstractSelectionService implements Selec
         $statusDropDownItem = ComponentFactoryUtility::createDropDownItem()
             ->setLabel($status->getTitle())
             ->setIcon($this->iconFactory->getIcon($status->getColoredIcon()))
-            ->setAttributes(['data-content-planner-status-change' => 'true'])
-            ->setHref($this->buildUriForStatusChange($table, $uid, $status)->__toString());
+            ->setAttributes($this->statusChangeAttributes($table, $uid, $status))
+            ->setHref('#');
         $selectionEntriesToAdd[(string) $status->getUid()] = $statusDropDownItem;
 
         return $selectionEntriesToAdd;
@@ -106,16 +104,14 @@ class DropDownSelectionService extends AbstractSelectionService implements Selec
      * @param array<string, mixed>|bool|null $record
      *
      * @return array<string, mixed>
-     *
-     * @throws RouteNotFoundException
      */
     public function addStatusResetItemToSelection(array $selectionEntriesToAdd, ?string $table = null, array|int|null $uid = null, array|bool|null $record = null): array
     {
         $statusDropDownItem = ComponentFactoryUtility::createDropDownItem()
             ->setLabel($this->getLanguageService()->sL('LLL:EXT:'.Configuration::EXT_KEY.'/Resources/Private/Language/locallang_be.xlf:reset'))
             ->setIcon(IconUtility::withInlineMarkup($this->iconFactory->getIcon('content-planner-x')))
-            ->setAttributes(['data-content-planner-status-change' => 'true', 'data-content-planner-status-reset' => 'true'])
-            ->setHref($this->buildUriForStatusChange($table, $uid, null)->__toString());
+            ->setAttributes($this->statusChangeAttributes($table, $uid, null))
+            ->setHref('#');
         $selectionEntriesToAdd['reset'] = $statusDropDownItem;
 
         return $selectionEntriesToAdd;
