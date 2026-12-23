@@ -3,7 +3,9 @@ orphans:
   #   - timeAgo.*                    DiffUtility builds 'timeAgo.' . $unit
   #   - history.*                    DiffUtility builds 'history.record|comment|reply.' . $parts
   #   - comment.actions.{status}.*   Fluid resolves {status} (resolve|unresolve) at render time
+  #   - pagetreeFacets.*             ContentPlannerFacet builds $lll.'status' etc.
   suppressions:
     - 'timeAgo.*'
     - 'history.*'
     - 'comment.actions.*'
+    - 'pagetreeFacets.*'
