@@ -54,9 +54,11 @@ ddev composer test:coverage    # both suites, merged with phpcov into .Build/cov
 - Functional tests extend `Tests\Functional\AbstractFunctionalTestCase` (loads the extension, provides `loginBackendUser()` and `setUpBackendRequest()`). CSV fixtures live in `Fixtures/` subfolders.
 - `RecordRepository::findAllByFilter()` builds raw UNION SQL that is invalid on SQLite. Its tests skip on SQLite and run in CI against MySQL and MariaDB. Locally against the DDEV MariaDB: `ddev exec env typo3DatabaseDriver=mysqli typo3DatabaseHost=db typo3DatabaseUsername=root typo3DatabasePassword=root typo3DatabaseName=ft vendor/bin/phpunit -c phpunit.functional.xml`
 - The testing framework sets `ONLY_FULL_GROUP_BY` on MySQL and MariaDB, so `SELECT table.* ... GROUP BY uid` passes on SQLite but fails on MariaDB.
-- CI also runs CGL, a security workflow and OpenSSF Scorecard
+- CI also runs CGL, a translation check, a security workflow and OpenSSF Scorecard
 - CI (`.github/workflows/tests.yml`, reusable workflow) runs unit and functional tests on SQLite with PHP 8.2 to 8.6, TYPO3 13.4 and 14.3, highest and lowest dependencies, plus the functional suite on MySQL 8.4 and MariaDB 11.4 with PHP 8.5 and highest dependencies.
 - CI runs on pushes to `main` and `renovate/**` and on pull requests, so a feature branch is checked once it has a pull request.
+
+The translation check runs `composer lint:translations` (keys used by no code, references to missing keys, XLIFF structure). CI installs `move-elevator/typo3-translation-validator` for it, see CONTRIBUTING.md to run it locally. Keys built at runtime go into `Configuration/TranslationValidator.yaml` under `orphans.suppressions`, each with a comment.
 
 ## Code style and static analysis
 
