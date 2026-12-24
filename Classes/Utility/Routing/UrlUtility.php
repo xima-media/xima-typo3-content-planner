@@ -62,13 +62,14 @@ class UrlUtility
         return (string) $uriBuilder->buildUriFromRoute('record_edit', $params);
     }
 
-    public static function getNewCommentUrl(string $table, int $uid, ?int $parentCommentUid = null): string
+    public static function getNewCommentUrl(string $table, int $uid, ?int $parentCommentUid = null, ?int $pid = null): string
     {
         /** @var ServerRequestInterface $request */
         $request = $GLOBALS['TYPO3_REQUEST'];
         $uriBuilder = GeneralUtility::makeInstance(UriBuilder::class);
-        $pid = $uid;
-        if ('pages' !== $table) {
+        if ('pages' === $table) {
+            $pid = $uid;
+        } elseif (null === $pid) {
             $record = ContentUtility::getExtensionRecord($table, $uid);
             $pid = (int) $record['pid'];
         }

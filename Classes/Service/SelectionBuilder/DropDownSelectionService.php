@@ -159,13 +159,13 @@ class DropDownSelectionService extends AbstractSelectionService implements Selec
     public function addCommentsItemToSelection(array $selectionEntriesToAdd, array $record, string $table, int $uid): array
     {
         $commentsLabel = PlannerUtility::hasComments($record)
-            ? $this->commentRepository->countAllByRecord($record['uid'], $table).' '
+            ? (int) $record[Configuration::FIELD_COMMENTS].' '
             : '';
 
         $commentsDropDownItem = ComponentFactoryUtility::createDropDownItem()
             ->setLabel($commentsLabel.$this->getLanguageService()->sL('LLL:EXT:'.Configuration::EXT_KEY.'/Resources/Private/Language/locallang_be.xlf:comments'))
             ->setIcon($this->iconFactory->getIcon('actions-message'))
-            ->setAttributes(['data-id' => $uid, 'data-table' => $table, 'data-new-comment-uri' => PermissionUtility::canCreateComment() ? UrlUtility::getNewCommentUrl($table, $uid) : '', 'data-edit-uri' => UrlUtility::getContentStatusPropertiesEditUrl($table, $uid), 'data-content-planner-comments' => true, 'data-force-ajax-url' => true]) // @phpstan-ignore argument.type (true is cast to "1" when rendered, the PHPDoc allows strings only)
+            ->setAttributes(['data-id' => $uid, 'data-table' => $table, 'data-new-comment-uri' => $this->getNewCommentUri($table, $uid, $record), 'data-edit-uri' => UrlUtility::getContentStatusPropertiesEditUrl($table, $uid), 'data-content-planner-comments' => true, 'data-force-ajax-url' => true]) // @phpstan-ignore argument.type (true is cast to "1" when rendered, the PHPDoc allows strings only)
             ->setHref(UrlUtility::getContentStatusPropertiesEditUrl($table, $uid));
         $selectionEntriesToAdd['comments'] = $commentsDropDownItem;
 
@@ -182,16 +182,15 @@ class DropDownSelectionService extends AbstractSelectionService implements Selec
      */
     public function addCommentsTodoItemToSelection(array $selectionEntriesToAdd, array $record, string $table, int $uid): array
     {
-        $todoTotal = $this->getCommentsTodoTotal($record, $table);
+        ['total' => $todoTotal, 'resolved' => $todoResolved] = $this->getCommentsTodoCounts($record, $table);
         if (0 === $todoTotal) {
             return $selectionEntriesToAdd;
         }
 
-        $todoResolved = $this->getCommentsTodoResolved($record, $table);
         $commentsDropDownItem = ComponentFactoryUtility::createDropDownItem()
             ->setLabel("$todoResolved/$todoTotal ".$this->getLanguageService()->sL('LLL:EXT:'.Configuration::EXT_KEY.'/Resources/Private/Language/locallang_be.xlf:comments.todo'))
             ->setIcon($this->iconFactory->getIcon('actions-check-square'))
-            ->setAttributes(['data-id' => $uid, 'data-table' => $table, 'data-new-comment-uri' => PermissionUtility::canCreateComment() ? UrlUtility::getNewCommentUrl($table, $uid) : '', 'data-edit-uri' => UrlUtility::getContentStatusPropertiesEditUrl($table, $uid), 'data-content-planner-comments' => true, 'data-force-ajax-url' => true]) // @phpstan-ignore argument.type (true is cast to "1" when rendered, the PHPDoc allows strings only)
+            ->setAttributes(['data-id' => $uid, 'data-table' => $table, 'data-new-comment-uri' => $this->getNewCommentUri($table, $uid, $record), 'data-edit-uri' => UrlUtility::getContentStatusPropertiesEditUrl($table, $uid), 'data-content-planner-comments' => true, 'data-force-ajax-url' => true]) // @phpstan-ignore argument.type (true is cast to "1" when rendered, the PHPDoc allows strings only)
             ->setHref(UrlUtility::getContentStatusPropertiesEditUrl($table, $uid));
         $selectionEntriesToAdd['commentsTodo'] = $commentsDropDownItem;
 
@@ -294,5 +293,19 @@ class DropDownSelectionService extends AbstractSelectionService implements Selec
         $selectionEntriesToAdd['comments'] = $commentsDropDownItem;
 
         return $selectionEntriesToAdd;
+    }
+
+    /**
+     * @param array<string, mixed> $record
+     *
+     * @throws RouteNotFoundException
+     */
+    private function getNewCommentUri(string $table, int $uid, array $record): string
+    {
+        if (!PermissionUtility::canCreateComment()) {
+            return '';
+        }
+
+        return UrlUtility::getNewCommentUrl($table, $uid, null, isset($record['pid']) ? (int) $record['pid'] : null);
     }
 }
