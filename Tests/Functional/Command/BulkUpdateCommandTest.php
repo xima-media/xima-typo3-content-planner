@@ -150,6 +150,56 @@ final class BulkUpdateCommandTest extends AbstractFunctionalTestCase
     }
 
     #[Test]
+    public function failsForNonNumericStatusWithoutResettingRecord(): void
+    {
+        $this->get(RecordRepository::class)->updateStatusByUid('pages', 1, 2, 1);
+
+        $exitCode = $this->tester->execute([
+            'table' => 'pages',
+            'uid' => '1',
+            'status' => 'Done',
+        ]);
+
+        self::assertSame(Command::FAILURE, $exitCode);
+        self::assertStringContainsString('Invalid status "Done"', $this->tester->getDisplay());
+
+        $record = $this->get(RecordRepository::class)->findByUid('pages', 1);
+        self::assertIsArray($record);
+        self::assertSame(2, (int) $record[Configuration::FIELD_STATUS]);
+    }
+
+    #[Test]
+    public function failsForNonNumericStatusWithoutDeletingComments(): void
+    {
+        $this->enableExtensionFeature(Configuration::FEATURE_CLEAR_COMMENTS_ON_STATUS_RESET);
+        $commentsBefore = $this->get(CommentRepository::class)->countAllByRecord(1, 'pages');
+
+        $exitCode = $this->tester->execute([
+            'table' => 'pages',
+            'uid' => '1',
+            'status' => 'Done',
+            '--recursive' => true,
+        ]);
+
+        self::assertSame(Command::FAILURE, $exitCode);
+        self::assertGreaterThan(0, $commentsBefore);
+        self::assertSame($commentsBefore, $this->get(CommentRepository::class)->countAllByRecord(1, 'pages'));
+    }
+
+    #[Test]
+    public function failsForNonNumericUid(): void
+    {
+        $exitCode = $this->tester->execute([
+            'table' => 'pages',
+            'uid' => 'abc',
+            'status' => '2',
+        ]);
+
+        self::assertSame(Command::FAILURE, $exitCode);
+        self::assertStringContainsString('Invalid uid "abc"', $this->tester->getDisplay());
+    }
+
+    #[Test]
     public function failsForInvalidAssigneeValue(): void
     {
         $exitCode = $this->tester->execute([
