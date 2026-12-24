@@ -43,12 +43,12 @@ class WebLayoutModifier extends AbstractModifier implements ModifierInterface
         $response = $handler->handle($request);
         $content = $response->getBody()->__toString();
 
-        $pid = $request->getQueryParams()['id'] ?? 0;
+        $pid = (int) ($request->getQueryParams()['id'] ?? 0);
         if (0 === $pid) {
             return $response;
         }
 
-        return $this->replaceBody($response, $content.$this->addStatusHintToContentElement((int) $pid));
+        return $this->replaceBody($response, $content.$this->addStatusHintToContentElement($pid));
     }
 
     private function addStatusHintToContentElement(int $pid): string

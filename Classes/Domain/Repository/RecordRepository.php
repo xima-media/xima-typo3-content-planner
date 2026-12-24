@@ -146,7 +146,7 @@ class RecordRepository
             $query->addOrderBy('tstamp', 'DESC');
         }
 
-        if ((bool) $pid) {
+        if (null !== $pid) {
             $query->andWhere(
                 $queryBuilder->expr()->eq('pid', $queryBuilder->createNamedParameter($pid, Connection::PARAM_INT)),
             );
