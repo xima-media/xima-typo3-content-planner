@@ -80,8 +80,14 @@ final class BulkUpdateCommand extends Command
         $uidArgument = $input->getArgument('uid');
         $recursive = false !== $input->getOption('recursive');
 
-        $statusEntity = $this->resolveStatusEntity((int) $input->getArgument('status'), $output);
-        if (null === $statusEntity && 0 !== (int) $input->getArgument('status')) {
+        $statusArgument = $input->getArgument('status');
+        $statusUid = null === $statusArgument ? 0 : $this->parseIntegerArgument('status', $statusArgument, $output);
+        if (null === $statusUid) {
+            return Command::FAILURE;
+        }
+
+        $statusEntity = $this->resolveStatusEntity($statusUid, $output);
+        if (null === $statusEntity && 0 !== $statusUid) {
             return Command::FAILURE;
         }
 
@@ -106,7 +112,11 @@ final class BulkUpdateCommand extends Command
             return $this->executeFolderUpdate($uidArgument, $status, $assignee, $statusEntity, $output);
         }
 
-        $uid = (int) $uidArgument;
+        $uid = $this->parseIntegerArgument('uid', $uidArgument, $output);
+        if (null === $uid) {
+            return Command::FAILURE;
+        }
+
         $uids = $this->collectTargetUids($uid, $table, $recursive);
         $count = $this->performBulkUpdate($uids, $table, $status, $assignee);
 
@@ -146,6 +156,17 @@ final class BulkUpdateCommand extends Command
         ));
 
         return Command::SUCCESS;
+    }
+
+    private function parseIntegerArgument(string $name, string $value, OutputInterface $output): ?int
+    {
+        $validated = filter_var($value, \FILTER_VALIDATE_INT, ['flags' => \FILTER_NULL_ON_FAILURE]);
+
+        if (null === $validated) {
+            $output->writeln(sprintf('<error>Invalid %s "%s". Must be an integer (e.g., 0, 1, 123).</error>', $name, $value));
+        }
+
+        return $validated;
     }
 
     private function resolveStatusEntity(int $status, OutputInterface $output): ?Status
