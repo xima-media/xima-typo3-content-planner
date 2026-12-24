@@ -321,18 +321,14 @@ class AbstractSelectionService
 
     /**
      * @param array<string, mixed> $record
+     *
+     * @return array{total: int, resolved: int}
      */
-    protected function getCommentsTodoResolved(array $record, string $table): int
+    protected function getCommentsTodoCounts(array $record, string $table): array
     {
-        return PlannerUtility::hasComments($record) ? $this->commentRepository->countTodoAllByRecord((int) $record['uid'], $table) : 0;
-    }
-
-    /**
-     * @param array<string, mixed> $record
-     */
-    protected function getCommentsTodoTotal(array $record, string $table): int
-    {
-        return PlannerUtility::hasComments($record) ? $this->commentRepository->countTodoAllByRecord((int) $record['uid'], $table, 'todo_total') : 0;
+        return PlannerUtility::hasComments($record)
+            ? $this->commentRepository->countTodosByRecord((int) $record['uid'], $table)
+            : ['total' => 0, 'resolved' => 0];
     }
 
     /**

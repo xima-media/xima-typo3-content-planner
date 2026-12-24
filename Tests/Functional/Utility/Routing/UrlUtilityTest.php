@@ -65,6 +65,14 @@ final class UrlUtilityTest extends AbstractFunctionalTestCase
     }
 
     #[Test]
+    public function getNewCommentUrlForOtherTableUsesGivenPidWithoutRecordLookup(): void
+    {
+        $url = UrlUtility::getNewCommentUrl('tt_content', 9999, null, 42);
+
+        self::assertStringContainsString('tx_ximatypo3contentplanner_comment][42]=new', urldecode($url));
+    }
+
+    #[Test]
     public function getNewCommentUrlWithParentCommentUidAddsParentUid(): void
     {
         $url = UrlUtility::getNewCommentUrl('pages', 1, 7);
