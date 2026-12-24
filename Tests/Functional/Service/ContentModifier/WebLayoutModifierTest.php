@@ -49,4 +49,19 @@ final class WebLayoutModifierTest extends AbstractFunctionalTestCase
         // body was actually rebuilt, not just passed through unchanged.
         self::assertStringContainsString('data-uid="1"', $body);
     }
+
+    #[Test]
+    public function modifyLeavesTheBodyUntouchedForRootLevelId(): void
+    {
+        $this->importSharedDataSet('status.csv');
+        $this->importCSVDataSet(__DIR__.'/Fixtures/tt_content.csv');
+
+        $modifier = $this->get(WebLayoutModifier::class);
+        $request = (new ServerRequest('https://example.com/typo3/index.php', 'GET'))
+            ->withQueryParams(['id' => '0']);
+
+        $response = $modifier->modify($request, $this->buildResponseHandler('<html></html>'));
+
+        self::assertSame('<html></html>', (string) $response->getBody());
+    }
 }
