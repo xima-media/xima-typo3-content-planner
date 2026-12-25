@@ -37,6 +37,7 @@ use Xima\XimaTypo3ContentPlanner\Utility\Security\PermissionUtility;
 use function array_key_exists;
 use function in_array;
 use function is_array;
+use function is_string;
 
 /**
  * RecordController.
@@ -106,7 +107,7 @@ class RecordController extends ActionController
     {
         $recordId = (int) ($request->getQueryParams()['uid'] ?? 0);
         $recordTable = $request->getQueryParams()['table'] ?? '';
-        $sortComments = $request->getQueryParams()['sortComments'] ?? 'DESC';
+        $sortComments = $this->normalizeSortDirection($request->getQueryParams()['sortComments'] ?? null);
         $commentFilter = CommentFilter::fromQueryParams($request->getQueryParams());
         $showResolvedComments = $commentFilter->showResolved;
         $showTodoComments = $commentFilter->showTodo;
@@ -431,5 +432,10 @@ class RecordController extends ActionController
         }
 
         return $record;
+    }
+
+    private function normalizeSortDirection(mixed $value): string
+    {
+        return is_string($value) && 'ASC' === strtoupper($value) ? 'ASC' : 'DESC';
     }
 }
