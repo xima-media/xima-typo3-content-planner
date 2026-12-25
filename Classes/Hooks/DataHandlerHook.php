@@ -204,11 +204,32 @@ final readonly class DataHandlerHook // @phpstan-ignore complexity.classLike (al
             return;
         }
 
-        if (!MathUtility::canBeInterpretedAsInteger($id)) {
+        if (!MathUtility::canBeInterpretedAsInteger($id) || !$this->swapHappened($table, (int) $id, $value['swapWith'] ?? null)) {
             return;
         }
 
         $this->contentChangeNotificationService->recordChange($table, (int) $id, $this->currentBackendUserUid());
+    }
+
+    /**
+     * The core runs processCmdmap_postProcess for refused swaps too. EXT:workspaces deletes the
+     * version row on a successful publish, or turns it live for a new record, so a version that
+     * is still pending in its workspace means the swap did not happen.
+     */
+    private function swapHappened(string $table, int $id, mixed $swapWith): bool
+    {
+        if (!MathUtility::canBeInterpretedAsInteger($swapWith)) {
+            return false;
+        }
+
+        $liveRecord = BackendUtility::getRecord($table, $id);
+        if (!is_array($liveRecord) || 0 !== (int) ($liveRecord['t3ver_wsid'] ?? 0)) {
+            return false;
+        }
+
+        $version = BackendUtility::getRecord($table, (int) $swapWith);
+
+        return !is_array($version) || 0 === (int) ($version['t3ver_wsid'] ?? 0);
     }
 
     /**
