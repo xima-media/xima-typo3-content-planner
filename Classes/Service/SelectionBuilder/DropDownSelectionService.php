@@ -156,7 +156,7 @@ class DropDownSelectionService extends AbstractSelectionService implements Selec
     public function addCommentsItemToSelection(array $selectionEntriesToAdd, array $record, string $table, int $uid): array
     {
         $commentsLabel = PlannerUtility::hasComments($record)
-            ? $this->commentRepository->countAllByRecord($record['uid'], $table).' '
+            ? (int) $record[Configuration::FIELD_COMMENTS].' '
             : '';
 
         $commentsDropDownItem = ComponentFactoryUtility::createDropDownItem()
@@ -179,12 +179,11 @@ class DropDownSelectionService extends AbstractSelectionService implements Selec
      */
     public function addCommentsTodoItemToSelection(array $selectionEntriesToAdd, array $record, string $table, int $uid): array
     {
-        $todoTotal = $this->getCommentsTodoTotal($record, $table);
+        ['total' => $todoTotal, 'resolved' => $todoResolved] = $this->getCommentsTodoCounts($record, $table);
         if (0 === $todoTotal) {
             return $selectionEntriesToAdd;
         }
 
-        $todoResolved = $this->getCommentsTodoResolved($record, $table);
         $commentsDropDownItem = ComponentFactoryUtility::createDropDownItem()
             ->setLabel("$todoResolved/$todoTotal ".$this->getLanguageService()->sL('LLL:EXT:'.Configuration::EXT_KEY.'/Resources/Private/Language/locallang_be.xlf:comments.todo'))
             ->setIcon(IconUtility::withInlineMarkup($this->iconFactory->getIcon('content-planner-checkbox')))
