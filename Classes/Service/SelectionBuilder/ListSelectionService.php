@@ -237,12 +237,11 @@ class ListSelectionService extends AbstractSelectionService implements Selection
      */
     public function addCommentsTodoItemToSelection(array $selectionEntriesToAdd, array $record, string $table, int $uid): array
     {
-        $todoTotal = $this->getCommentsTodoTotal($record, $table);
+        ['total' => $todoTotal, 'resolved' => $todoResolved] = $this->getCommentsTodoCounts($record, $table);
         if (0 === $todoTotal) {
             return $selectionEntriesToAdd;
         }
 
-        $todoResolved = $this->getCommentsTodoResolved($record, $table);
         $icon = $this->iconFactory->getIcon('content-planner-checkbox', IconUtility::getDefaultIconSize())->render('inline');
         $label = "$todoResolved/$todoTotal ".$this->getLanguageService()->sL('LLL:EXT:'.Configuration::EXT_KEY.'/Resources/Private/Language/locallang_be.xlf:comments.todo');
         $newCommentUri = PermissionUtility::canCreateComment()

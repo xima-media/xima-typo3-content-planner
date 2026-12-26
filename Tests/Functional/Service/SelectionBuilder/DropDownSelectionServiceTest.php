@@ -126,6 +126,15 @@ final class DropDownSelectionServiceTest extends AbstractFunctionalTestCase
     }
 
     #[Test]
+    public function addCommentsItemToSelectionReadsCommentCountFromRecord(): void
+    {
+        $record = ['uid' => 1, Configuration::FIELD_COMMENTS => 7];
+        $entries = $this->subject->addCommentsItemToSelection([], $record, 'pages', 1);
+
+        self::assertStringStartsWith('7 ', $entries['comments']->getLabel());
+    }
+
+    #[Test]
     public function addCommentsTodoItemToSelectionSkipsWhenNoTodos(): void
     {
         $entries = [];
