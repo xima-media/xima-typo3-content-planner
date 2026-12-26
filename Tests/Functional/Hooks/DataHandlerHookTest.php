@@ -487,6 +487,36 @@ final class DataHandlerHookTest extends AbstractFunctionalTestCase
     }
 
     #[Test]
+    public function contentChangeNotificationIgnoresARefusedSwap(): void
+    {
+        $this->importCSVDataSet(__DIR__.'/Fixtures/pages.csv');
+        $this->importCSVDataSet(__DIR__.'/Fixtures/pages_pending_version.csv');
+        $this->enableExtensionFeature(Configuration::FEATURE_NOTIFICATION_CONTENT_CHANGED, '1');
+        $this->enableExtensionFeature(Configuration::FEATURE_NOTIFICATION_CHANNEL_DATABASE, '1');
+        $this->get(WatcherService::class)->watch('pages', 10, 2, WatchSource::Manual);
+
+        // EXT:workspaces deletes the version row on success, so a row still in workspace 3 means the swap was refused.
+        $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
+        $this->get(DataHandlerHook::class)->processCmdmap_postProcess('version', 'pages', 10, ['action' => 'swap', 'swapWith' => 11], $dataHandler);
+
+        self::assertCount(0, $this->fetchContentChangeNotifications());
+    }
+
+    #[Test]
+    public function contentChangeNotificationIgnoresASwapOfAMissingRecord(): void
+    {
+        $this->importCSVDataSet(__DIR__.'/Fixtures/pages.csv');
+        $this->enableExtensionFeature(Configuration::FEATURE_NOTIFICATION_CONTENT_CHANGED, '1');
+        $this->enableExtensionFeature(Configuration::FEATURE_NOTIFICATION_CHANNEL_DATABASE, '1');
+        $this->get(WatcherService::class)->watch('pages', 9999, 2, WatchSource::Manual);
+
+        $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
+        $this->get(DataHandlerHook::class)->processCmdmap_postProcess('version', 'pages', 9999, ['action' => 'swap', 'swapWith' => 10000], $dataHandler);
+
+        self::assertCount(0, $this->fetchContentChangeNotifications());
+    }
+
+    #[Test]
     public function contentChangeNotificationIgnoresNonSwapVersionCommands(): void
     {
         $this->importCSVDataSet(__DIR__.'/Fixtures/pages.csv');
