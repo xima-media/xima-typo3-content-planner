@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace Xima\XimaTypo3ContentPlanner\Tests\Functional\Controller;
 
-use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\{DataProvider, Test};
 use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Core\RequestId;
@@ -83,6 +83,35 @@ final class RecordControllerTest extends AbstractFunctionalTestCase
         );
 
         self::assertSame(403, $response->getStatusCode());
+    }
+
+    /**
+     * @return iterable<string, array{mixed, string}>
+     */
+    public static function sortDirectionProvider(): iterable
+    {
+        yield 'lowercase asc' => ['asc', 'ASC'];
+        yield 'uppercase ASC' => ['ASC', 'ASC'];
+        yield 'unknown value' => ['sideways', 'DESC'];
+        yield 'array' => [['ASC'], 'DESC'];
+    }
+
+    #[Test]
+    #[DataProvider('sortDirectionProvider')]
+    public function commentsActionNormalisesTheSortDirection(mixed $sortComments, string $expected): void
+    {
+        $this->loginBackendUser(1);
+        $this->setUpBackendRequest();
+        $this->importCSVDataSet(__DIR__.'/Fixtures/pages.csv');
+        $this->importCSVDataSet(__DIR__.'/Fixtures/comments.csv');
+
+        $response = $this->createController()->commentsAction(
+            $this->createRequest(['table' => 'pages', 'uid' => 1, 'sortComments' => $sortComments]),
+        );
+
+        $payload = json_decode((string) $response->getBody(), true);
+        self::assertSame(200, $response->getStatusCode());
+        self::assertStringContainsString('value="'.$expected.'" selected', $payload['result']);
     }
 
     #[Test]
