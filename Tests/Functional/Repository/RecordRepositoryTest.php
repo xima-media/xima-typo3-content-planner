@@ -120,6 +120,15 @@ final class RecordRepositoryTest extends AbstractFunctionalTestCase
     }
 
     #[Test]
+    public function findByPidWithRootPidReturnsOnlyRecordsOnRootLevel(): void
+    {
+        $result = $this->subject->findByPid('pages', 0);
+
+        $uids = array_map(static fn (array $row): int => (int) $row['uid'], $result);
+        self::assertSame([1], $uids);
+    }
+
+    #[Test]
     public function findByPidStillQueriesTableWithoutTcaLabel(): void
     {
         // TCA does not force a ctrl.label; without a fallback the select list would read
